@@ -28,6 +28,24 @@ export type Identity =
   | { state: "deferred"; detail: string }
   | { state: "mismatch"; detail: string };
 
+export interface KeyPos {
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  led: number | null;
+  shape: "key" | "knob";
+}
+
+export interface Layout {
+  width: number;
+  height: number;
+  led_slots: number;
+  keys: KeyPos[];
+}
+
 export interface DeviceInfo {
   id: string;
   adapter: string | null;
@@ -43,6 +61,7 @@ export interface DeviceInfo {
   interfaces: number;
   conflicts: string[];
   capabilities: { pages: Page[]; features: Feature[] };
+  layout: Layout | null;
 }
 
 export const SUPPORT_LABEL: Record<Support, string> = {

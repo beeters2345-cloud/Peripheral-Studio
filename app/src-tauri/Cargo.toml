@@ -19,3 +19,11 @@ log.workspace = true
 tauri = { version = "2.13", features = ["tray-icon"] }
 tauri-plugin-single-instance = "2.5"
 env_logger = "0.11"
+aula-f75.workspace = true
+ps-hid.workspace = true
+ps-rgb.workspace = true
+ps-profiles.workspace = true
+tauri-plugin-dialog = "2.9"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_UI_Input", "Win32_UI_WindowsAndMessaging", "Win32_System_LibraryLoader", "Win32_Graphics_Gdi"] }

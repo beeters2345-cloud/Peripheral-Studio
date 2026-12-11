@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { hasBackend, listDevices, onDevices } from "./backend";
 import { NavBar, Pills, TabStrip, tabKey, type Tab } from "./components/Chrome";
+import { LightingProvider } from "./lighting/state";
 import { DevicePage, DeviceSubnav } from "./pages/Device";
 import { Dashboard, DeviceList, GlobalShortcuts, HOME_TABS, type HomeTab } from "./pages/Home";
 import { Settings, SETTINGS_TABS, type SettingsTab } from "./pages/Settings";
@@ -89,6 +90,14 @@ export default function App() {
     body = <DevicePage device={activeDevice} page={loc.sub} />;
   }
 
+  // Lighting state lives per device tab, above the sub navigation (profiles) and the page.
+  const main = (
+    <>
+      {subnav}
+      <main className="content">{body}</main>
+    </>
+  );
+
   return (
     <div className="app">
       <TabStrip tabs={tabs} active={loc.tab} devices={devices} onSelect={openTab} />
@@ -101,8 +110,7 @@ export default function App() {
         onRefresh={refresh}
         onSettings={() => openTab({ kind: "settings" })}
       />
-      {subnav}
-      <main className="content">{body}</main>
+      {activeDevice?.layout ? <LightingProvider key={activeDevice.id} device={activeDevice}>{main}</LightingProvider> : main}
     </div>
   );
 }

@@ -45,6 +45,7 @@ impl Adapter for NagaPro {
             interfaces: cols.len(),
             conflicts,
             capabilities: capabilities(),
+            layout: None,
         }
     }
 }

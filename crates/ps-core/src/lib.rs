@@ -42,7 +42,8 @@ pub enum Support {
     PhysicallyUnsupported,
     /// The hardware can, Peripheral Studio does not yet.
     NotImplemented,
-    /// Protocol known but not yet verified on this device and firmware; controls stay disabled.
+    /// Implemented from a verified protocol capture, but not yet tested end to end on this device.
+    /// Editing and preview work; sending to the device stays off until hardware output is enabled.
     NotVerified,
 }
 
@@ -99,6 +100,81 @@ impl Identity {
     }
 }
 
+/// 8-bit RGB colour. Serialized as `"#rrggbb"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub struct Rgb {
+    pub r: u8,
+    pub g: u8,
+    pub b: u8,
+}
+
+impl Rgb {
+    pub const BLACK: Rgb = Rgb::new(0, 0, 0);
+    pub const WHITE: Rgb = Rgb::new(255, 255, 255);
+
+    pub const fn new(r: u8, g: u8, b: u8) -> Self {
+        Self { r, g, b }
+    }
+
+    pub fn hex(self) -> String {
+        format!("#{:02x}{:02x}{:02x}", self.r, self.g, self.b)
+    }
+
+    pub fn parse(s: &str) -> Option<Self> {
+        let s = s.strip_prefix('#').unwrap_or(s);
+        if s.len() != 6 || !s.is_ascii() {
+            return None;
+        }
+        let v = u32::from_str_radix(s, 16).ok()?;
+        Some(Self::new((v >> 16) as u8, (v >> 8) as u8, v as u8))
+    }
+}
+
+impl Serialize for Rgb {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> std::result::Result<S::Ok, S::Error> {
+        s.serialize_str(&self.hex())
+    }
+}
+
+impl<'de> Deserialize<'de> for Rgb {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> std::result::Result<Self, D::Error> {
+        let s = String::deserialize(d)?;
+        Rgb::parse(&s).ok_or_else(|| serde::de::Error::custom(format!("invalid colour {s:?}")))
+    }
+}
+
+/// One key or control of a device drawing, in key units (1u = one alphanumeric key).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct KeyPos {
+    pub id: String,
+    pub label: String,
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+    /// LED slot in the device's colour tables; `None` for unlit controls.
+    pub led: Option<u16>,
+    /// `key` or `knob`.
+    pub shape: String,
+}
+
+/// Physical layout of a device: the single source for drawings, selection and spatial effects.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Layout {
+    pub width: f32,
+    pub height: f32,
+    /// Number of LED slots in the device's colour tables (may exceed the number of keys).
+    pub led_slots: u16,
+    pub keys: Vec<KeyPos>,
+}
+
+impl Layout {
+    /// Keys that carry an LED, with their slot.
+    pub fn leds(&self) -> impl Iterator<Item = (&KeyPos, u16)> {
+        self.keys.iter().filter_map(|k| k.led.map(|l| (k, l)))
+    }
+}
+
 /// One physical device, however many HID interfaces it exposes.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DeviceInfo {
@@ -121,6 +197,8 @@ pub struct DeviceInfo {
     /// Software currently known to drive this device (e.g. "AULA F75 app", "Razer Synapse").
     pub conflicts: Vec<String>,
     pub capabilities: Capabilities,
+    /// Physical layout when the adapter defines one.
+    pub layout: Option<Layout>,
 }
 
 /// One HID top-level collection as enumerated by the transport.

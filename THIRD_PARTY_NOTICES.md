@@ -19,3 +19,7 @@ Dependencies (Rust crates, npm packages) are checked with `cargo-deny` and `carg
 ## Protocol facts and their sources
 
 Interoperability facts (command numbers, report layouts) learned from references are recorded with their source in `research/`. Every fact our code relies on is verified against the official vendor app's own USB traffic on the owner's hardware (`research/aula-f75.md`, `research/razer-naga-pro.md`).
+
+### Ideas credited (no code copied)
+
+- **Keylux** (SibteProf/keylux, Apache-2.0, commit f2411f9). Our F75 live-output design follows three findings it documents: a minimum gap of about 46 ms between live frames on the cable, switching to per-key mode once before streaming, and re-sending an unchanged frame as a keepalive. The code in `crates/adapters/aula-f75/src/device.rs` was written independently and checked against our own captures of the official AULA app.

@@ -1,49 +1,6 @@
 // Original device drawings. No vendor artwork is used.
-import { F75_HEIGHT, F75_KEYS, F75_KNOB, F75_WIDTH } from "./f75Layout";
+import { KeyboardCanvas } from "./KeyboardCanvas";
 import type { DeviceInfo } from "../types";
-
-const U = 40; // px per key unit at scale 1
-const PAD = 0.45;
-
-/** AULA F75. `colors` maps an LED index to a CSS colour (used by later stages for previews). */
-export function F75({ width = 720, colors }: { width?: number; colors?: Record<number, string> }) {
-  const W = (F75_WIDTH + PAD * 2) * U;
-  const H = (F75_HEIGHT + PAD * 2) * U;
-  const gap = 3;
-  return (
-    <svg width={width} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="AULA F75 keyboard">
-      <rect x={1} y={1} width={W - 2} height={H - 2} rx={10} fill="#0d0d0d" stroke="#3a3a3a" strokeWidth={2} />
-      <rect x={10} y={10} width={W - 20} height={H - 20} rx={6} fill="#151515" />
-      {F75_KEYS.map((k) => {
-        const x = (k.x + PAD) * U + gap;
-        const y = (k.y + PAD) * U + gap;
-        const w = k.w * U - gap * 2;
-        const h = U - gap * 2;
-        const glow = colors?.[k.led];
-        return (
-          <g key={k.id}>
-            <rect x={x} y={y} width={w} height={h} rx={3} fill="#232323" stroke={glow ?? "#353535"} strokeWidth={glow ? 2 : 1} />
-            <rect x={x + 3} y={y + 2} width={w - 6} height={h - 8} rx={2} fill="#2b2b2b" />
-            {k.label && (
-              <text x={x + 7} y={y + 15} fill={glow ?? "#bdbdbd"} fontSize={k.label.length > 3 ? 9 : 11} fontFamily="Segoe UI, sans-serif">
-                {k.label}
-              </text>
-            )}
-          </g>
-        );
-      })}
-      <g>
-        <circle cx={(F75_KNOB.x + PAD + 0.5) * U} cy={(F75_KNOB.y + PAD + 0.5) * U} r={U * 0.44} fill="#1c1c1c" stroke="#4a4a4a" strokeWidth={2} />
-        {Array.from({ length: 18 }, (_, i) => {
-          const a = (i / 18) * Math.PI * 2;
-          const cx = (F75_KNOB.x + PAD + 0.5) * U;
-          const cy = (F75_KNOB.y + PAD + 0.5) * U;
-          return <line key={i} x1={cx + Math.cos(a) * U * 0.34} y1={cy + Math.sin(a) * U * 0.34} x2={cx + Math.cos(a) * U * 0.42} y2={cy + Math.sin(a) * U * 0.42} stroke="#3a3a3a" strokeWidth={2} />;
-        })}
-      </g>
-    </svg>
-  );
-}
 
 /** Razer Naga Pro, top view, simplified. */
 export function NagaPro({ width = 150 }: { width?: number }) {
@@ -60,7 +17,7 @@ export function NagaPro({ width = 150 }: { width?: number }) {
 }
 
 export function DeviceArt({ device, size = "tile" }: { device: DeviceInfo; size?: "tile" | "page" | "tab" }) {
-  if (device.adapter === "aula-f75") return <F75 width={size === "page" ? 760 : 250} />;
+  if (device.layout) return <KeyboardCanvas layout={device.layout} width={size === "page" ? 760 : 250} labels={size === "page"} />;
   if (device.adapter === "razer-naga-pro") return <NagaPro width={size === "page" ? 190 : 92} />;
   return null;
 }

@@ -4,6 +4,8 @@ members = [
     "crates/ps-core",
     "crates/ps-hid",
     "crates/ps-discovery",
+    "crates/ps-rgb",
+    "crates/ps-profiles",
     "crates/adapters/aula-f75",
     "crates/adapters/razer-naga-pro",
     "app/src-tauri",
@@ -20,6 +22,8 @@ publish = false
 ps-core = { path = "crates/ps-core" }
 ps-hid = { path = "crates/ps-hid" }
 ps-discovery = { path = "crates/ps-discovery" }
+ps-rgb = { path = "crates/ps-rgb" }
+ps-profiles = { path = "crates/ps-profiles" }
 aula-f75 = { path = "crates/adapters/aula-f75" }
 razer-naga-pro = { path = "crates/adapters/razer-naga-pro" }
 serde = { version = "1", features = ["derive"] }

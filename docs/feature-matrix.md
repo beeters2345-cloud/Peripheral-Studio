@@ -31,12 +31,12 @@ Nothing below is implemented yet, so every row is also TODO. The class column de
 | | Hypershift-style secondary layer | Synapse concept | map onto FN layer (HW) |
 | | Knob: media vs lighting mode | lighting block byte 26 | HW: Unverified |
 | | Essential-key lockout protection + recovery | — | SW (our safeguard) |
-| **Lighting** | 18 hardware effects + Off | Light effect list | HW (ids to verify) |
-| | Brightness 0-9, speed 0-4, colour / multicolour | sliders, swatches | HW |
-| | Per-effect palette colours | colour wheel, custom colours | HW (`0x0A`): Unverified |
-| | Per-key static colours (Self-define) | drag-select painting | HW wired `0x06`: **Unverified, conflicting reports** |
+| **Lighting** | 14 hardware effects + per-key + Off (the AULA app's list) | Light effect list | HW: implemented, **awaiting hardware test** |
+| | Brightness 0-9, speed 0-4, colour / multicolour | sliders, swatches | HW: implemented, awaiting test. No direction setting exists in firmware |
+| | Per-effect palette colours | colour wheel, custom colours | HW (`0x0A`): implemented from capture, awaiting test |
+| | Per-key static colours (Self-define) | drag-select painting | HW wired `0x06`: implemented from capture, awaiting test |
 | | Side light bar mode | lighting block byte 18 | HW: Unverified |
-| | Advanced effects → RGB Studio | Synapse "Advanced Effects" | SW (live stream `0x08`, about 20 fps wired) + Svc |
+| | Advanced effects → RGB Studio | Synapse "Advanced Effects" | SW (live stream `0x08`, ≤21 fps wired): implemented, awaiting test |
 | | Switch off lighting when display off / idle | Synapse feature | SW + Svc |
 | **Performance** | Debounce (stages) | Settings › Debounce | HW: Unverified (offset unknown) |
 | | Adjustable actuation / rapid trigger | Synapse (analog keyboards) | **N/A** (mechanical switches) |

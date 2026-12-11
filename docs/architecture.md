@@ -28,11 +28,12 @@ crates/
                  live frames; layout + LED index map; safety allow-list of commands
     razer-naga-pro   (Stage 6)
     example      documented SDK example adapter
-  ps-render      RGB engine: layers, blend modes, effects, per-LED frame at 30-60 fps internal,
-                 per-device downsampling to the verified transmit rate
+  ps-rgb         RGB engine (built Stage 3): layers, blend modes, masks, effects, per-LED frames
+                 at 30 fps; the app sends only the latest frame at each device's verified rate
   ps-capture-screen  DXGI Desktop Duplication / Windows.Graphics.Capture, GPU downscale, region→LED mapping
   ps-capture-audio   WASAPI loopback, FFT bands, beat detection
-  ps-profiles    local JSON profiles, backups, import/export, app-based auto switching
+  ps-profiles    local JSON profiles, import/export (built Stage 3); app-based auto switching later.
+                 Backups are written by each adapter (aula-f75: device.rs)
   ps-macro       recording (low-level hooks) and software playback
   ps-service     orchestrates everything. IPC to the UI (Tauri commands/events)
 app/             Tauri shell + UI

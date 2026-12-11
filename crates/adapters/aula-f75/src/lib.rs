@@ -1,14 +1,28 @@
 //! AULA F75 adapter.
 //!
 //! Protocol reference: the official AULA F75 v2.0 app's own USB traffic, captured on the owner's
-//! board (firmware V11.0.0) on 2026-12-11, see `research/aula-f75.md`. Stage 2 uses only the
-//! read-only identity query; configuration reads and writes arrive in Stage 3.
+//! board (firmware V11.0.0) on 2026-12-11, see `research/aula-f75.md`.
+//!
+//! * [`protocol`]: pure encoders/decoders, tested against the captured bytes.
+//! * [`device`]: allow-listed I/O, read-modify-write with read-back, backup, live frames.
+//! * [`layout`]: physical layout and LED slots.
+//! * [`sim`]: a simulated board for tests.
+//!
+//! Stage 3 covers lighting only. Keymap and macro writes are not on the allow-list.
+
+pub mod device;
+pub mod layout;
+pub mod lighting;
+pub mod protocol;
+pub mod sim;
 
 use ps_core::{
     feature, page, Adapter, Capabilities, Collection, Connection, DeviceInfo, DeviceKind, Error,
     Identity, ProbeContext, Result, Support,
 };
 use ps_hid::FeatureChannel;
+
+pub use device::{F75, FeatureIo, Timing};
 
 pub const VID_WIRED: u16 = 0x258A;
 pub const PID_WIRED: u16 = 0x010C;
@@ -17,59 +31,30 @@ pub const PID_RECEIVER: u16 = 0xFA09;
 pub const PID_BT_LE: u16 = 0xFA07;
 pub const PID_BT_CLASSIC: u16 = 0xFA08;
 
-const REPORT_ID: u8 = 0x06;
-const REPORT_LEN: usize = 520;
-const HEADER: usize = 8;
-/// Reply to the id query for the tri-mode F75 (`Dev\kb\1\KB.ini`, `Psd=3,0,0,0,0,cd`).
-const TRI_MODE_ID: [u8; 6] = [0x03, 0x00, 0x00, 0x00, 0x00, 0xCD];
-const OFFICIAL_APP: &str = "oemdrv.exe";
+pub const OFFICIAL_APP: &str = "oemdrv.exe";
 
-/// Wired commands this adapter may send in the current stage. Everything else is refused before it
-/// reaches the transport. (Firmware-region reads 0x88/0x8B/0x8E/0x91 and reset 0x11 never appear.)
-const ALLOWED: &[u8] = &[0x82];
-
-/// Wired feature-report channel with the allow-list applied.
-pub struct Wired {
-    ch: FeatureChannel,
+/// Opens the configuration collection among a device's collections: the vendor (0xFF00)
+/// collection whose descriptor declares feature report 6 with 519 data bytes. Exactly one must
+/// exist, as in `tools/f75_backup.py`.
+pub fn open_config_channel(collections: &[Collection]) -> Result<FeatureChannel> {
+    let mut found = Vec::new();
+    for c in collections.iter().filter(|c| c.usage_page == 0xFF00) {
+        let Ok(ch) = FeatureChannel::open(&c.path) else { continue };
+        let Ok(desc) = ch.report_descriptor() else { continue };
+        // 85 06 (report id 6) ... 96 07 02 (report count 519)
+        if contains(&desc, &[0x85, 0x06]) && contains(&desc, &[0x96, 0x07, 0x02]) {
+            found.push(ch);
+        }
+    }
+    match found.len() {
+        1 => Ok(found.pop().expect("one")),
+        n => Err(Error::Hid(format!("expected one configuration collection, found {n}"))),
+    }
 }
 
-impl Wired {
-    /// Opens the configuration collection among a device's collections: the vendor (0xFF00)
-    /// collection whose descriptor declares feature report 6 with 519 data bytes.
-    /// Exactly one such collection must exist, as in `tools/f75_backup.py`.
-    pub fn open(collections: &[Collection]) -> Result<Self> {
-        let mut found = Vec::new();
-        for c in collections.iter().filter(|c| c.usage_page == 0xFF00) {
-            let Ok(ch) = FeatureChannel::open(&c.path) else { continue };
-            let Ok(desc) = ch.report_descriptor() else { continue };
-            // 85 06 (report id 6) ... 96 07 02 (report count 519)
-            if contains(&desc, &[0x85, 0x06]) && contains(&desc, &[0x96, 0x07, 0x02]) {
-                found.push(ch);
-            }
-        }
-        match found.len() {
-            1 => Ok(Self { ch: found.pop().expect("one") }),
-            n => Err(Error::Hid(format!("expected one configuration collection, found {n}"))),
-        }
-    }
-
-    /// SET_FEATURE with the read request, then GET_FEATURE (the official app's read pattern).
-    pub fn read(&self, cmd: u8, sub: u8, len: u16) -> Result<Vec<u8>> {
-        if !ALLOWED.contains(&cmd) || cmd & 0x80 == 0 {
-            return Err(Error::NotAllowed(cmd));
-        }
-        let mut pkt = [0u8; REPORT_LEN];
-        pkt[..HEADER].copy_from_slice(&[REPORT_ID, cmd, sub, 0, 1, 0, len as u8, (len >> 8) as u8]);
-        self.ch.set_feature(&pkt)?;
-        std::thread::sleep(std::time::Duration::from_millis(30));
-        let mut buf = [0u8; REPORT_LEN];
-        buf[0] = REPORT_ID;
-        let n = self.ch.get_feature(&mut buf)?;
-        if n < HEADER || buf[0] != REPORT_ID || buf[1] != cmd || buf[2] != sub {
-            return Err(Error::Reply(format!("0x{cmd:02X} reply did not echo the request")));
-        }
-        Ok(buf[HEADER..HEADER + len as usize].to_vec())
-    }
+/// Opens and verifies a wired F75 from its collections.
+pub fn open_wired(collections: &[Collection]) -> Result<F75<FeatureChannel>> {
+    F75::open_verified(open_config_channel(collections)?, Timing::default())
 }
 
 fn contains(hay: &[u8], needle: &[u8]) -> bool {
@@ -79,6 +64,14 @@ fn contains(hay: &[u8], needle: &[u8]) -> bool {
 /// bcdDevice 0x1100 → "V11.0.0", as the official app displays it.
 fn firmware(release: u16) -> String {
     format!("V{:X}.{:X}.{:X}", release >> 8, (release >> 4) & 0xF, release & 0xF)
+}
+
+pub fn connection_of(vid: u16, pid: u16) -> Connection {
+    match (vid, pid) {
+        (VID_WIRED, PID_WIRED) => Connection::Wired,
+        (_, PID_RECEIVER) => Connection::Receiver,
+        _ => Connection::Bluetooth,
+    }
 }
 
 pub struct AulaF75;
@@ -95,17 +88,17 @@ impl Adapter for AulaF75 {
 
     fn describe(&self, physical_id: &str, cols: &[Collection], ctx: &ProbeContext) -> DeviceInfo {
         let first = &cols[0];
-        let connection = match (first.vid, first.pid) {
-            (VID_WIRED, PID_WIRED) => Connection::Wired,
-            (_, PID_RECEIVER) => Connection::Receiver,
-            _ => Connection::Bluetooth,
-        };
+        let connection = connection_of(first.vid, first.pid);
         let mut conflicts = Vec::new();
         if ctx.running(OFFICIAL_APP) {
             conflicts.push("AULA F75 app".to_string());
         }
         let identity = match connection {
-            Connection::Wired if conflicts.is_empty() && ctx.allow_probe => probe(cols),
+            Connection::Wired if conflicts.is_empty() && ctx.allow_probe => match open_wired(cols) {
+                Ok(_) => Identity::Confirmed("Tri-mode AULA F75 (id 03 00 00 00 00 CD, lighting block signed 5A A5)".into()),
+                Err(Error::Reply(m)) => Identity::Mismatch(format!("{m}: treated as unsupported, read-only")),
+                Err(e) => Identity::Deferred(format!("Identity check could not run: {e}")),
+            },
             Connection::Wired if !conflicts.is_empty() => Identity::Deferred(
                 "The AULA F75 app is running and shares the keyboard's configuration channel. Quit it to let Peripheral Studio check the keyboard.".into(),
             ),
@@ -136,57 +129,50 @@ impl Adapter for AulaF75 {
             interfaces: cols.len(),
             conflicts,
             capabilities: capabilities(connection),
+            layout: Some(layout::layout()),
         }
-    }
-}
-
-fn probe(cols: &[Collection]) -> Identity {
-    let wired = match Wired::open(cols) {
-        Ok(w) => w,
-        Err(e) => return Identity::Deferred(format!("Configuration channel unavailable: {e}")),
-    };
-    match wired.read(0x82, 0x01, 6) {
-        Ok(id) if id == TRI_MODE_ID => Identity::Confirmed("Tri-mode AULA F75 (id 03 00 00 00 00 CD)".into()),
-        Ok(id) => Identity::Mismatch(format!("Unexpected id {:02X?}: treated as unsupported, read-only", id)),
-        Err(e) => Identity::Deferred(format!("Identity query failed: {e}")),
     }
 }
 
 /// Feature list per connection. Support classes reflect what Peripheral Studio does *today*.
 pub fn capabilities(connection: Connection) -> Capabilities {
     use Support::*;
-    let verified = Some("Protocol verified from the official app's USB traffic on this keyboard. Arrives in Stage 3.");
-    let unverified = Some("Not yet verified on this connection. Connect the cable to configure.");
+    let later = Some("Protocol verified from the official app's USB traffic on this keyboard. Not part of the lighting stage.");
+    let untested = Some("Implemented from the official app's captured protocol; awaiting a test on your keyboard. Editing and preview work now.");
+    let wireless = Some("Not yet verified on this connection. Connect the cable to configure.");
     let wired = connection == Connection::Wired;
     let pick = |s: Support| if wired { s } else { NotVerified };
-    let note = |n: Option<&'static str>| if wired { n } else { unverified };
+    let note = |n: Option<&'static str>| if wired { n } else { wireless };
     Capabilities {
         pages: vec![
             page("customize", "CUSTOMIZE"),
             page("lighting", "LIGHTING"),
+            page("studio", "STUDIO"),
             page("performance", "PERFORMANCE"),
             page("power", "POWER"),
         ],
         features: vec![
-            feature("keys.remap", "customize", "Key assignment (base layer)", pick(NotImplemented), note(verified)),
-            feature("keys.fn_layer", "customize", "Fn layer", pick(NotImplemented), note(verified)),
-            feature("keys.media", "customize", "Multimedia, mouse and shortcut assignments", pick(NotImplemented), note(verified)),
-            feature("keys.macro", "customize", "Hardware macros", pick(NotImplemented), note(verified)),
+            feature("keys.remap", "customize", "Key assignment (base layer)", pick(NotImplemented), note(later)),
+            feature("keys.fn_layer", "customize", "Fn layer", pick(NotImplemented), note(later)),
+            feature("keys.media", "customize", "Multimedia, mouse and shortcut assignments", pick(NotImplemented), note(later)),
+            feature("keys.macro", "customize", "Hardware macros", pick(NotImplemented), note(later)),
             feature("keys.knob", "customize", "Rotary knob mode", pick(NotImplemented),
-                note(Some("Stored in the keyboard (lighting block offset 26); set with Fn combinations. Arrives in Stage 3."))),
-            feature("keys.win_lock", "customize", "Windows key lock", pick(NotImplemented), note(verified)),
-            feature("lighting.effect", "lighting", "Hardware effects", pick(NotImplemented), note(verified)),
-            feature("lighting.brightness", "lighting", "Brightness", pick(NotImplemented), note(verified)),
-            feature("lighting.speed", "lighting", "Effect speed", pick(NotImplemented), note(verified)),
-            feature("lighting.color", "lighting", "Effect colour and palette", pick(NotImplemented), note(verified)),
-            feature("lighting.per_key", "lighting", "Per-key colours (saved to keyboard)", pick(NotImplemented), note(verified)),
-            feature("lighting.live", "lighting", "Live effects (Studio, screen and audio reactive)", pick(NotImplemented),
-                note(Some("Software-rendered frames at up to 21 fps over the cable. Arrives in Stages 4-5."))),
+                note(Some("Stored in the keyboard (lighting block offset 26); set with Fn combinations. No captured write yet."))),
+            feature("keys.win_lock", "customize", "Windows key lock", pick(NotImplemented), note(later)),
+            feature("lighting.effect", "lighting", "Hardware effects", NotVerified, note(untested)),
+            feature("lighting.brightness", "lighting", "Brightness", NotVerified, note(untested)),
+            feature("lighting.speed", "lighting", "Effect speed", NotVerified, note(untested)),
+            feature("lighting.direction", "lighting", "Effect direction", PhysicallyUnsupported,
+                Some("None of the F75's built-in effects has a direction setting. Directional effects are available in Studio (software-rendered).")),
+            feature("lighting.color", "lighting", "Effect colour and palette", NotVerified, note(untested)),
+            feature("lighting.per_key", "lighting", "Per-key colours (saved to keyboard)", NotVerified, note(untested)),
+            feature("lighting.live", "studio", "Studio effects and layers (software-rendered, live)", NotVerified,
+                note(Some("Rendered by Peripheral Studio and sent as live frames at up to 21 fps while the app runs. Awaiting a test on your keyboard."))),
             feature("lighting.side_bar", "lighting", "Side light bar", pick(NotImplemented),
-                note(Some("Stored in the keyboard (offset 18); the official app has no control for it. Arrives in Stage 3."))),
-            feature("performance.debounce", "performance", "Debounce", pick(NotImplemented), note(verified)),
-            feature("performance.tap", "performance", "Tap", pick(NotImplemented), note(verified)),
-            feature("power.sleep", "power", "Sleep timer (wireless)", pick(NotImplemented), note(verified)),
+                note(Some("Stored in the keyboard (offset 18); the official app has no control for it, so no write was captured."))),
+            feature("performance.debounce", "performance", "Debounce", pick(NotImplemented), note(later)),
+            feature("performance.tap", "performance", "Tap", pick(NotImplemented), note(later)),
+            feature("power.sleep", "power", "Sleep timer (wireless)", pick(NotImplemented), note(later)),
             feature("power.battery", "power", "Battery level", NotVerified,
                 Some("Battery is reported over the 2.4 GHz receiver by other projects; not verified here.")),
         ],
@@ -196,6 +182,7 @@ pub fn capabilities(connection: Connection) -> Capabilities {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use device::{READ_ALLOW, WRITE_ALLOW};
 
     #[test]
     fn firmware_matches_official_app_display() {
@@ -203,9 +190,9 @@ mod tests {
     }
 
     #[test]
-    fn writes_and_firmware_reads_are_refused() {
-        for cmd in [0x04u8, 0x03, 0x11, 0x88, 0x8B, 0x8E, 0x91, 0x84] {
-            assert!(!ALLOWED.contains(&cmd), "0x{cmd:02X} must not be allowed in Stage 2");
+    fn keymap_macro_reset_and_firmware_commands_are_refused() {
+        for c in [0x03u8, 0x05, 0x11, 0x88, 0x8B, 0x8E, 0x91, 0x85] {
+            assert!(!READ_ALLOW.contains(&c) && !WRITE_ALLOW.contains(&c), "0x{c:02X} must not be allowed");
         }
     }
 

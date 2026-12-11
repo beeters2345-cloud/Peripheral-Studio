@@ -57,7 +57,7 @@ Built (Rust workspace in `crates/`, desktop app in `app/`):
   - Dotted content background. Dashboard device tiles, a device-details list, Global Shortcuts (not implemented, says so).
   - Device pages generated from capabilities, with a profile bar (disabled until Stage 3).
   - Settings (General, About).
-  - Original F75 drawing built from layout data with LED indices (`app/src/devices/f75Layout.ts`), plus an original Naga Pro outline. Original app icon.
+  - Original F75 drawing built from layout data with LED indices (moved to Rust in Stage 3: `crates/adapters/aula-f75/src/layout.rs`), plus an original Naga Pro outline. Original app icon.
   - Every unavailable feature is shown dimmed with its support class and the reason. No control is drawn that does nothing.
 
 Verified on the real hardware (2026-12-11):
@@ -77,3 +77,40 @@ Run the app:
 - Debug build: `cd app; cargo tauri build --debug --no-bundle`, then `target\debug\peripheral-studio.exe`.
 
 Next: Stage 3, the F75 integration (reads, then writes with backup-first, via the verified frames in research/aula-f75.md). The device SDK documentation and example adapter (brief §6) are also still to do.
+
+## Stage 3: AULA F75 RGB lighting, built, awaiting hardware tests (2026-12-11)
+
+Built entirely offline: no command was sent to any device during Stage 3, and the app was not launched. Everything that sends to the keyboard follows frames captured from the official AULA app (research/aula-f75.md). It stays **off by default** until the tests in `docs/stage3-hardware-tests.md` pass.
+
+New and changed code:
+- `ps-core`: `Rgb` (serialised as `#rrggbb`), `KeyPos`/`Layout`; `DeviceInfo.layout`.
+- `adapters/aula-f75`:
+  - `layout.rs`: the key geometry and LED slot map (80 lit keys + knob), now the single source for the UI.
+  - `protocol.rs`: encoders/decoders for the lighting block (`0x04`/`0x84`), palettes (`0x0A`/`0x8A`), per-key table (`0x06`/`0x86`), live frames (`0x08`); the effect table with each effect's settings.
+  - `device.rs`: `F75::open_verified` (identity + signature check), a process-wide bus lock, read/write allow-lists, backup before the first write (compatible with `tools/f75_backup.py`/`f75_restore.py`), read-modify-write of lighting bytes only (offsets 9, 10, 58–125) with read-back verification, live mode enter/leave, frame streaming with a 47 ms minimum gap, 2 s keepalive and duplicate skipping.
+  - `lighting.rs`: `HardwareLighting` (effect / per-key / off) to and from the keyboard tables, validation, and approximate previews of firmware effects.
+  - `sim.rs`: a simulated F75 for tests.
+- `ps-rgb` (new): device-independent engine. Layers with visibility, opacity, blend (normal/add/multiply/screen/lighten) and key masks; effects static, breathing, spectrum, wave (6 directions), gradient, reactive, ripple, starlight, fire, wheel, rain, snake, paint.
+- `ps-profiles` (new): local JSON profiles (hardware settings + Studio scene + which is used), active profile, duplicate/rename/delete, import/export with device check.
+- App backend (`app/src-tauri`): lighting service. It provides a 30 fps preview per device (`rgb-frame` events) and live output on its own thread (latest frame only, never queued). Saves are refused while live output runs. Quitting restores the keyboard's effect. Key presses from the F75 come through Raw Input (cannot block typing) for reactive layers. There is a hardware-output switch per adapter, saved in `%APPDATA%\PeripheralStudio\settings.json`.
+- UI:
+  - Profile bar (select, save, save as, rename, duplicate, delete, import, export).
+  - LIGHTING page: effect, brightness, speed, single colour or Colourful, 7-colour palette editor, per-key painting with select/paint/erase, rectangle and group selection. Direction is shown disabled with the reason.
+  - STUDIO page: layer stack, per-layer effect editor, opacity, blend, mask from selection, paint layers, test-key tool, undo/redo, master brightness, live output.
+  - Colour picker (SV square, hue, hex, RGB, presets, 10 saved custom colours).
+  - The keyboard canvas is drawn from the backend layout.
+
+Tests run (all pass, no hardware):
+- `cargo test --workspace`: aula-f75 12 unit + 14 capture/simulator tests, ps-rgb 9, ps-profiles 3, app 2 (key mapping), plus the existing tests.
+- Captured frames: re-encoding the official app's per-key, palette and live writes gives identical bytes, and decoding the owner's backup gives the expected orange Neon stream.
+- `cargo clippy --workspace --all-targets`: clean. `pnpm build` (tsc + vite): clean.
+- Headless render of the LIGHTING and STUDIO pages with a mock F75: both render 80 keys and the profile bar. A device without a layout keeps the Stage 2 placeholder.
+
+Not verified (needs the keyboard): everything in `docs/stage3-hardware-tests.md`. That covers persistent saves, live streaming in per-key mode, typing during streaming, restoring after live output, and the key map positions. The UI has not been looked at on screen yet (the owner was in class).
+
+Known limitations:
+- The firmware has no direction setting for any effect. Directions exist in Studio only.
+- Firmware effect previews are approximations (the keyboard draws them itself). Static, per-key and off are exact.
+- Studio effects run only while the app runs (also in the tray). Live output is wired only, at most 21 frames per second.
+- Side light bar, receiver and Bluetooth lighting are not implemented.
+- Profiles do not switch automatically per application yet. Selecting a profile loads it into the editor; it is sent with Save to keyboard or Live output.
