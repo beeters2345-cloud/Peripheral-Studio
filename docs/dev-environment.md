@@ -1,0 +1,96 @@
+# Development environment
+
+Recorded 2026-12-11 on the primary dev machine (Windows 11 Home 10.0.26300, x64).
+All entries below were verified by running them, not just by checking that they are installed.
+
+## Core toolchain
+
+| Tool | Version | Status | Notes |
+|---|---|---|---|
+| Git | 2.55.0 | already installed | |
+| VS Build Tools 2022 | 17.14.45, MSVC 14.44.35207 | already installed | C++ x64 tools present |
+| Windows SDK | 10.0.26100.0 (plus older) | already installed | provides `inspect.exe` |
+| Rust (rustup) | rustc/cargo 1.100.1, `stable-x86_64-pc-windows-msvc` | already installed | clippy and rustfmt present |
+| tauri-cli (`cargo tauri`) | 2.13.0 | **installed** | candidate UI shell; stack not finalised yet |
+| cargo-deny | 0.22.3 | **installed** | dependency license and advisory checks |
+| cargo-about | 0.9.3 | **installed** | third-party license attribution file |
+| Node.js / npm | 24.19.0 / 11.17.0 | already installed | |
+| pnpm | 12.29.0 | **installed** (`npm i -g`) | `%APPDATA%\npm` added to user PATH |
+| WebView2 Runtime | 147.0.3912.60 | already installed | |
+| .NET | SDK 7.0.410, runtimes 6/7/8/10 | already installed | not planned for use |
+| GitHub CLI | 2.106.1 | **installed** | for reading public reference repos |
+
+Verified: a scratch Rust crate using the `hidapi` crate compiled with MSVC and enumerated 26 HID interfaces.
+
+## Python research environment (Stage 1 analysis only, not shipped)
+
+- Interpreter: Python 3.14.0 via `py -3.14`. Note: bare `python` on this machine resolves to 3.13 (Store alias), so always use the venv.
+- Venv: `.venv/` in the repo root (gitignored). Recreate with:
+  ```powershell
+  py -3.14 -m venv .venv
+  .\.venv\Scripts\python -m pip install -r tools\requirements-research.txt
+  ```
+- Packages: hidapi 0.16.0, pyusb 1.3.1, libusb-package 1.0.30.1, wmi 1.5.1, pywin32 312, pywinauto 0.6.9, uiautomation 2.0.29, comtypes 1.5.0, mss 10.2.0, numpy 2.5.5, pillow 13.0.0, psutil 7.2.2.
+
+## USB / HID analysis
+
+| Tool | Version | Location | Notes |
+|---|---|---|---|
+| Wireshark / tshark | 4.6.10 | `C:\Program Files\Wireshark` (added to user PATH) | analysis works. USB capture needs USBPcap (see below). Npcap not installed (network capture not needed) |
+| USBPcap | 1.5.4.0 | `C:\Program Files\USBPcap`. `USBPcapCMD.exe` copied to `%APPDATA%\Wireshark\extcap` | installed with user approval. **Takes effect after a reboot.** See "USBPcap install record" below |
+| USB Device Tree Viewer | 4.8.0 | winget portable, `UsbTreeView` alias | descriptors, interfaces, driver stack |
+| Process Monitor | 4.21 | winget portable, `procmon` alias | asks to accept the EULA on first run |
+| Process Explorer | 17.22 | `%LOCALAPPDATA%\Programs\Sysinternals` (on PATH) | winget hash was stale, so it was downloaded from download.sysinternals.com and its Microsoft Authenticode signature checked |
+| Handle | 5.0 | same folder | finds which process holds a HID device handle (conflict checks). Asks to accept the EULA on first run |
+| Python hidapi / pyusb | see above | `.venv` | read-only enumeration verified |
+
+## Windows UI automation (studying the reference applications)
+
+| Tool | Version | Notes |
+|---|---|---|
+| Inspect.exe | 7.2.0.0 | `C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64\inspect.exe` |
+| uiautomation (Python) | 2.0.29 | desktop UIA tree read verified |
+| pywinauto (UIA backend) | 0.6.9 | top-level window listing verified |
+| Accessibility Insights for Windows | — | not on winget. Inspect.exe + Python UIA cover the same ground, so it was skipped |
+
+## Reference applications found installed (not yet inspected)
+
+- Razer Synapse 4.0.896
+- Razer Chroma 4.0.896 (plus Razer Chroma / Dynamic Lighting MSIX 1.0.3.0)
+- Razer Cortex 11.12.0.14
+- "AULA F75" 2.0 and "AULA F75 Max Gasket Mechanical Keyboard" 1.0.0.3 (two separate installs)
+
+## HID devices seen during verification (enumeration only, nothing opened)
+
+- `258A:010C` "BY Tech Gaming Keyboard", 6 HID interfaces: probably the AULA F75 (needs confirming in Stage 1)
+- `1532:008F` Razer, 8 HID interfaces: probably the Naga Pro (needs confirming in Stage 1)
+
+## USBPcap install record (2026-12-11)
+
+- Installer `USBPcapSetup-1.5.4.0.exe` from the GitHub release. SHA256 `87a7edf9…cb622` matches the winget manifest. Authenticode signed by Tomasz Moń.
+- Ran silently (`/S`, elevated). The main installer exited. Its INF step left a `runonce.exe` "Windows Setup" window open, stuck on "Windows is now setting up the following items" with no buttons and 0 CPU, plus an idle `rundll32.exe`. It is waiting, not working, and a restart clears it.
+- Checked state before the reboot:
+  - `C:\Windows\System32\drivers\USBPcap.sys` is present.
+  - `signtool verify /kp` passes: the chain goes through Microsoft Windows Hardware Compatibility Publisher (attestation-signed), so kernel-mode code integrity accepts it.
+  - Service `USBPcap`: KERNEL_DRIVER, DEMAND_START, ERROR_CONTROL SEVERE, currently STOPPED.
+  - USB host-controller/hub class `{36FC9E60-C465-11CF-8056-444553540000}` `UpperFilters` = `USBPcap`.
+  - Uninstall entry: "USBPcap 1.5.4.0", `C:\Program Files\USBPcap\Uninstall.exe`.
+- The silent install did **not** copy `USBPcapCMD.exe` into Wireshark's extcap folder. It was copied to the per-user extcap folder instead (no admin needed).
+- Environment: memory integrity (HVCI) is **on**. Secure Boot is reported off. Reports say USBPcap 1.5.4.0 is HVCI-compatible, but this has **not been verified here**. The reboot is the first time the driver will load.
+
+### Fallback input if USB stops working after the reboot
+
+The laptop's built-in keyboard (`ACPI\ATK3001`, PS/2) and its I2C HID devices (`ACPI\ASUF1208`, `ACPI\ITE5570`) do not go through the USB stack, so they keep working even if the USB hubs fail to start.
+
+Recovery, in order:
+1. Use the built-in keyboard and touchpad and run `"C:\Program Files\USBPcap\Uninstall.exe"`, then reboot.
+2. If that fails: in an elevated prompt, remove `USBPcap` from the `UpperFilters` value of the USB class key above, then reboot.
+3. If Windows will not boot normally: use Safe Mode or WinRE and do step 2 with `regedit`, loading the SYSTEM hive.
+
+## Post-reboot checklist
+
+1. Confirm the USB keyboard (F75), the Razer mouse and other USB devices work.
+2. `sc.exe query USBPcap` should show RUNNING, or at least the hubs should report no errors in Device Manager.
+3. `tshark -D` should list `USBPcap1…N` interfaces. If not, check `%APPDATA%\Wireshark\extcap\USBPcapCMD.exe` and consider copying it to `C:\Program Files\Wireshark\extcap` (needs admin).
+4. Check that the Windows Setup / runonce window is gone.
+5. Then Stage 1 can begin: inspect the reference apps and the hardware, read-only.

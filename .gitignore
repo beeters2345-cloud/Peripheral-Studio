@@ -1,0 +1,23 @@
+# Rust
+/target/
+**/target/
+
+# Node
+node_modules/
+dist/
+
+# Python research environment
+.venv/
+__pycache__/
+*.pyc
+
+# Captures and local research artifacts (may contain device data; never commit raw screen captures)
+/research/captures/
+*.pcapng
+*.pcap
+*.pml
+
+# Editors / OS
+.vs/
+.idea/
+Thumbs.db

@@ -1,0 +1,20 @@
+# Research / analysis tooling only (Stage 1). Not shipped with the application.
+# Install: py -3.14 -m venv .venv ; .\.venv\Scripts\python -m pip install -r tools\requirements-research.txt
+
+# USB / HID inspection (read-only enumeration and feature-report probing)
+hidapi          # `import hid` – cross-platform HID enumeration and I/O
+pyusb           # descriptor inspection
+libusb-package  # bundled libusb-1.0 DLL for pyusb on Windows
+wmi             # PnP device / driver queries
+pywin32         # Win32 APIs (SetupAPI, device notifications)
+
+# Windows UI automation (studying Synapse / AULA / Chroma UIs)
+pywinauto
+uiautomation
+comtypes
+
+# Screen capture / measurement prototypes
+mss
+numpy
+pillow
+psutil
