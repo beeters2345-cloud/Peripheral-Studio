@@ -1,0 +1,132 @@
+{
+  "device": "258A:010C tri-mode F75, firmware V11.0.0",
+  "notes": {
+    "11": {
+      "readback_ok": true
+    },
+    "12": {
+      "readback_ok": true,
+      "seen": "All off"
+    },
+    "13": {
+      "readback_ok": true,
+      "seen": "Wave"
+    },
+    "14": {
+      "readback_ok": true,
+      "seen": "All off"
+    },
+    "15": {
+      "readback_ok": true,
+      "seen": "Rotating / wheel"
+    },
+    "16": {
+      "readback_ok": true,
+      "seen": "Stream / flowing"
+    },
+    "17": {
+      "readback_ok": true,
+      "seen": "Rainbow / spectrum"
+    },
+    "18": {
+      "readback_ok": true,
+      "seen": "All off"
+    },
+    "19": {
+      "readback_ok": true,
+      "seen": "All off"
+    },
+    "20": {
+      "readback_ok": true,
+      "seen": "All off"
+    },
+    "21": {
+      "readback_ok": true,
+      "seen": "All off"
+    },
+    "22": {
+      "readback_ok": true,
+      "seen": "All off"
+    },
+    "23": {
+      "readback_ok": true,
+      "seen": "All off"
+    },
+    "24": {
+      "readback_ok": true,
+      "seen": "All off"
+    },
+    "25": {
+      "readback_ok": true,
+      "seen": "All off"
+    },
+    "26": {
+      "readback_ok": true,
+      "seen": "All off"
+    },
+    "27": {
+      "readback_ok": true,
+      "seen": "All off"
+    },
+    "28": {
+      "readback_ok": true,
+      "seen": "All off"
+    },
+    "29": {
+      "readback_ok": true,
+      "seen": "All off"
+    },
+    "30": {
+      "readback_ok": true,
+      "seen": "All off"
+    },
+    "31": {
+      "readback_ok": true,
+      "seen": "All off"
+    },
+    "32": {
+      "readback_ok": true
+    },
+    "33": {
+      "readback_ok": true,
+      "seen": "All off"
+    },
+    "34": {
+      "readback_ok": true,
+      "seen": "All off"
+    },
+    "10": {
+      "readback_ok": true
+    },
+    "9": {
+      "readback_ok": true
+    },
+    "8": {
+      "readback_ok": true
+    },
+    "7": {
+      "readback_ok": true
+    },
+    "6": {
+      "readback_ok": true
+    },
+    "5": {
+      "readback_ok": true
+    },
+    "4": {
+      "readback_ok": true
+    },
+    "3": {
+      "readback_ok": true
+    },
+    "2": {
+      "readback_ok": true
+    },
+    "1": {
+      "readback_ok": true
+    },
+    "0": {
+      "readback_ok": true
+    }
+  }
+}

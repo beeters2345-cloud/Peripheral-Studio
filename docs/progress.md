@@ -21,9 +21,22 @@ Side effects to know about:
 - The AULA app was closed from the tray after browsing (nothing saved). Synapse and Chroma were left open.
 - Vendor UI screenshots are in `research/screens/` (gitignored, local only).
 
+- **F75 backup** (read-only, 2026-12-11 13:00) at `%APPDATA%\PeripheralStudio\backups\f75-20261211-130055\`. A full backup including layers 2-3 was taken at 14:29 (`f75-20261211-142927`).
+- **Official AULA app captured end to end** (owner's instruction 2026-12-11: use the official app as the primary protocol reference, minimal manual involvement):
+  - The app was driven by scripted UI clicks with timestamped markers, while a privacy-filtered USBPcap pipeline kept control transfers only.
+  - Captured: every effect id, brightness/speed/colour/Colourful, palette, per-key (Self-define), Tap, Sleep, Debounce, all key-assignment types (keyboard, mouse, multimedia, commands, key combination, macro with all three repeat modes), the macro buffer and live music-mode frames.
+  - The effect-id dispute is settled (trenbolone's 1:1 numbering). Write formats are verified for `0x03/0x04/0x05/0x06/0x08/0x0A`. → research/aula-f75.md "Official app capture"
+  - Tools: `tools/capture_start.ps1`, `tools/usb_control_filter.py`, `tools/ui_act.py`, `tools/capture_view.py`, `tools/aula_decode.py`, `tools/f75_restore.py`.
+- **Keyboard restored** after the capture with `tools/f75_restore.py`, which uses the official app's own frames. A fresh read matched the original backup byte for byte in all five blocks.
+- The manual effect probe was stopped at the owner's request. Its notes (`research/hid/f75_effect_ids.json`) agree with the app-derived table.
+
+Side effects of the capture session:
+- The app's first key-assignment Save overwrote the stored Fn layer from its own profile. That layer was restored from the backup. FN2/Tap layers (never backed up) are now empty.
+- A test macro "pstest" (A, B) remains in the keyboard's macro buffer. No key references it.
+- The app's own profile (`profile.dct`) now holds the test assignments. It does not affect the keyboard until the app saves again.
+- The F75 re-enumerated once on its own (14:13:36) while no write was in flight. Cause unknown. Watch for repeats.
+
 Remaining in Stage 1:
-1. Chroma Studio walkthrough (layers, effects, selection tools) and the Synapse home/settings pages, through UIA dumps.
-2. ~~First backup~~ **Done 2026-12-11**: read-only backup of the lighting block, keymap layers 0-1, palette and per-key table, stable across two passes, at `%APPDATA%\PeripheralStudio\backups\f75-20261211-130055\` (tool `tools/f75_backup.py`, decoded in research/aula-f75.md). Still open, each only after owner approval: the effect-id table (write `0x04` + read-back, restoring from the backup afterwards), the per-key write `0x06`, the live frame `0x08` (≥46 ms gap), and a read of keymap layers 2-3.
-3. Capture the AULA app's own Save for each feature (elevated USBPcap, control transfers only) to confirm write formats.
-4. Owner decisions: project licence (recommendation Apache-2.0 / `MIT OR Apache-2.0`) and stack confirmation after the measurements in architecture.md.
-5. Then Stage 2.
+1. Same methodology for Razer Synapse (Naga Pro) and Chroma Studio: scripted UI + capture of the `1532:008F` control traffic, then decode against OpenRazer.
+2. Owner decisions: project licence (recommendation Apache-2.0 / `MIT OR Apache-2.0`) and stack confirmation after the measurements in architecture.md.
+3. Then Stage 2 (implementation inside the planned Synapse-style UI, unchanged).

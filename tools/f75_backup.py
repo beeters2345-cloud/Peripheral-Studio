@@ -1,4 +1,4 @@
-"""Read-only backup of an AULA F75's persistent settings over the USB cable.
+﻿"""Read-only backup of an AULA F75's persistent settings over the USB cable.
 
 Only read commands that other projects have verified on wired 258A:010C hardware are allowed.
 Each read is a SET_FEATURE carrying the read request (command | 0x80) followed by a GET_FEATURE,
@@ -26,12 +26,12 @@ EXPECTED_ID = bytes([0x03, 0x00, 0x00, 0x00, 0x00, 0xCD])  # KB.ini Psd for the 
 READ_ALLOW = {
     0x82: ("device_id", 0x0006),   # official app, verified here
     0x84: ("led_block", 0x0080),   # Lumen75, Keylux (hardware)
-    0x83: ("keymap", 0x0200),      # Lumen75 (layers 0/1 on hardware)
+    0x83: ("keymap", 0x0200),      # Lumen75; layer index = sub (official app writes sub 0..3)
     0x8A: ("palette", 0x0200),     # Lumen75 (hardware)
     0x86: ("perkey_colors", 0x017A),  # Keylux (hardware)
 }
 FIRMWARE_REGION_CMDS = {0x88, 0x8B, 0x8E, 0x91}  # return firmware code: never sent
-LAYERS = (0, 1)  # layers 2/3 have only been read over the dongle, not the cable
+LAYERS = (0, 1, 2, 3)  # the official app writes all four with 0x03 sub 0..3 (captured 2026-12-11)
 
 
 def request(dev, cmd, sub=0):
@@ -120,7 +120,7 @@ def main():
         with open(fn, "wb") as f:
             f.write(data)
         manifest["files"][f"{name}.bin"] = {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
-        print(f"{name:16} {len(data):4} bytes  sha256 {manifest['files'][name + '.bin']['sha256'][:16]}…")
+        print(f"{name:16} {len(data):4} bytes  sha256 {manifest['files'][name + '.bin']['sha256'][:16]}â€¦")
     with open(os.path.join(out, "manifest.json"), "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=2)
     print("backup written to", out)

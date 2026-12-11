@@ -55,12 +55,12 @@ A read is SET_FEATURE (the request), a 20 ms wait, then GET_FEATURE. Writes are 
 | Function | Write | Read | Status |
 |---|---|---|---|
 | Device / variant ID | — | `0x82` (sub 1, len 6) | **read verified here** |
-| Lighting + device-settings block (128 B, ends `5A A5`) | `0x04` | `0x84` (len 0x80) | **read verified here**. Write reported on hardware (Lumen75), applies at once |
-| Key matrix, sub = layer 0..3 (4 B per key, 512 B per layer) | `0x03` | `0x83` (len 0x200) | **read verified here for layers 0-1**. Layers 2-3 not read over the cable yet. Write: decompiled only |
-| Palette table (7 colours per effect) | `0x0A` | `0x8A` (len 0x200) | **read verified here**. Write disputed: palette (trenbolone/FaizAsta) vs. "solid colour" (Keylux) |
-| Per-key colour table (378 B planar R/G/B, 126 LEDs) | `0x06` | `0x86` (len 0x17A) | **read verified here** (returned a real custom table). Write: Keylux reports it persists but "repeated writes blank the board", so it's never for animation. Lumen75: not found |
-| Macro buffer | `0x05` | — | decompiled only |
-| Real-time frame (122 LEDs × RGB at matrix index, header `06 08 00 00 01 00 7A 01`) | `0x08` | — | reported on hardware, about 20 fps. **Keyboard falls back after about 2 s without frames** |
+| Lighting + device-settings block (128 B, ends `5A A5`) | `0x04` (`06 04 00 00 01 00 80 00`) | `0x84` (len 0x80) | **official app capture + read-back verified here** |
+| Key matrix, sub = layer 0..3 (4 B per key, 512 B per layer) | `0x03` (`06 03 LL 00 01 00 00 02`) | `0x83` (len 0x200) | **official app capture + read-back verified here** (all 4 layers) |
+| Palette table (7 colours × 3 B per effect, effect e at offset 21·e) | `0x0A` (`06 0A 00 00 01 00 00 02`) | `0x8A` (len 0x200) | **official app capture + read-back verified here**. It is the palette, not "solid colour" |
+| Per-key colour table (3 planes × 126 B: R[0..125], G[126..251], B[252..377]) | `0x06` (`06 06 00 00 01 00 80 01`, 378 B + 6 zero bytes) | `0x86` (len 0x17A) | **official app capture + read-back verified here**. Persistent: only on Save, never for animation |
+| Macro buffer (index table + records) | `0x05` (`06 05 00 00 01 00 LL LL`) | `0x85` (static analysis only, not sent) | **official app capture verified here** (format below) |
+| Real-time frame (126 × interleaved RGB at matrix index) | `0x08` (`06 08 00 00 01 00 7A 01`) | — | **official app capture verified here**: one frame every 46.5-47 ms while music mode runs |
 | Reset to factory | `0x11` | — | decompiled only. **Never send outside an explicit user "factory reset"** |
 | Firmware-code regions | — | `0x88/0x8B/0x8E/0x91` | return firmware code. **Never needed** |
 
@@ -76,6 +76,83 @@ Safety notes collected from the reference projects:
 Commands: `0x01/0x41` keymap, `0x02/0x42` per-key colours, `0x03/0x43` macros, `0x04/0x44` lighting block, `0x06` reset, `0x07` online flag, `0x09/0x49` palettes, `0x0A/0x4A` profile/battery (first byte = %), `0x88` real-time groups `[R,G,B,count,idx…]` (≤126 B per frame, 5 ms packet gap, no ack). The dongle's `MI_01&COL06` (feature id 6, 7 bytes) is a constant status report, **not** the colour pipe. Reported on hardware by Lumen75, Keylux and trenbolone. Not yet tested here (no dongle connected).
 
 Bluetooth: same packets as the dongle, but multi-packet replies are lossy and config traffic can disrupt typing. Treat it as view-only plus battery until proven otherwise.
+
+## Official app capture (2026-12-11, AULA F75 v2.0 driving the wired board)
+
+Method: the official app was driven by scripted clicks (`tools/ui_act.py`, which logs a timestamped marker before every action). USB control transfers of the F75 were recorded by `tools/capture_start.ps1`, which pipes USBPcap through `tools/usb_control_filter.py`, so only control transfers ever reach disk and keystrokes never do. Each write was attributed to the action that caused it and diffed against the block's previous state with `tools/aula_decode.py`. Decoded result: `research/hid/2026-12-11_aula_official_app_writes.json`. The raw control-transfer log stays local (`research/captures/`).
+
+How the app writes:
+- **Nothing is sent until Save.** Selecting an effect or moving a slider changes only the app's preview.
+- **Lighting Save** reads the block first, then writes it back: `0x84` read, `0x04` write with only the edited bytes changed, then `0x0A` palette (all 512 B), or `0x06` per-key instead for Self-define.
+- **Global settings** (Tap, Sleep, Debounce) write immediately with the same read-modify-write of the lighting block.
+- **Key-assignment Save** writes `0x03` for every layer it considers changed, from the app's own profile, **without reading the keyboard first**. The first Save after the app starts wrote all four layers, which replaced the owner's stored Fn layer with the app's version. Our app must read-modify-write instead.
+- Macros are uploaded (`0x05`) right after the keymap, only when a key is bound to a macro.
+- The app never sent `0x11` (reset) or any firmware command during these captures. Reset was deliberately not clicked.
+
+### Firmware effect ids (official app → offset 10)
+
+| App effect | id | App effect | id |
+|---|---|---|---|
+| Fixed_on | 1 | Reaction | 12 |
+| Respire | 2 | Sine_wave | 13 |
+| Rainbow | 3 | Rotating windmill | 15 |
+| Flash_away | 4 | Colorful waterfall | 16 |
+| Raindrops | 5 | Blossoming | 17 |
+| Ripples_shining | 7 | Self-define | 21 (0x15), plus offset 9 = 1 |
+| Stars_twinkle | 8 | OFF | 0 (offset 9 = 0) |
+| Retro_snake | 10 | Neon_stream | 11 |
+
+This version of the app lists 16 entries. KB.ini's Rainbow_wheel (6), Shadow_disappear (9), Retinue scanning (14) and Rotating storm (18) are not offered. The ids match trenbolone's 1:1 numbering, not Lumen75's. The owner's earlier manual probe agrees: 12 dark until a key is pressed, 13 wave, 15 rotating, 16 flowing, 17 rainbow-like, and 18-34 dark.
+
+### Lighting block offsets confirmed by the app
+
+| Offset | Meaning (captured value changes) |
+|---|---|
+| 3 | Debounce: 0..4, shown as "stage" = value + 1 (owner: 1 = "2 Stage") |
+| 9 | 1 = Self-define (per-key table) active |
+| 10 | Effect id (table above) |
+| 22 | Tap: 0 = off; on = sensitivity 1..127 (app default 10, slider 17..127) |
+| 24 | Sleep: 0 = off; otherwise 30 s units (on = 10, slider 6 … 40) |
+| 58 + 2·(id−1) | Brightness 0..9 for effect id |
+| 59 + 2·(id−1) | `speed << 4 | colour`: speed 0..4, colour 0..6 = palette slot, 7 = Colourful |
+
+Offsets 15, 18, 26 and 27 (Win lock, side bar, knob, OS mode) have no control in this app. They are changed by Fn combinations on the keyboard.
+
+### Palette and per-key layouts
+- Palette `0x0A`: effect *e* uses bytes `21·e … 21·e+20`: 7 colours of R,G,B. Slot 0 is the colour the app's picker edits (red `FF0000`, green `00FF00` and white `FFFFFF` were captured at 231..233 for effect 11).
+- Per-key `0x06`: planar with 126-byte planes. F1 red set byte 12 (R plane, matrix index 12). F2 green set byte 144 = 126 + 18 (G plane, matrix index 18). The app pads the payload to 384 bytes (length field 0x180). The read `0x86` returns the 378 data bytes.
+- Live frame `0x08`: **interleaved** `R,G,B` per matrix index (orange `FF 80 00` for index 20 at bytes 60..62). The app streams at 21.3-21.5 fps (gap ≥ 46.5 ms) and rewrites the lighting block (`0x84` + `0x04`) when music mode is switched off.
+
+### Key slot format (`0x03`, 4 bytes per matrix index)
+
+| Type | Bytes | Captured examples |
+|---|---|---|
+| Key / shortcut | `00 mods k1 k2` (mods: 01 Ctrl, 02 Shift, 04 Alt, 08 Win) | `00 00 00 04` A. Key combination Ctrl+Shift+K = `00 03 00 0E`. Commands use byte 2: Close window = `00 04 3D 00` (Alt+F4), Lock PC = `00 08 0F 00` (Win+L), Run = `00 08 15 00`, Zoom in = `00 01 2E 00`, Zoom out = `00 01 2D 00`, Show desktop = `00 08 07 00`, Task manager = `00 05 4C 00` (Ctrl+Alt+Del), Undo = `00 01 1D 00`, Save = `00 01 16 00`. Disable = `00 00 00 00` |
+| Mouse | `01 btn 01 00` | Left 01, Right 02, Middle 03, Forward 05, Back 04 (tooltip names, as captured) |
+| Consumer (HID page 0x0C) | `02 00 hi lo` | Play/pause CD, Mute E2, Stop B7, Previous B6, Next B5, Vol+ E9, Vol− EA, WWW home 0223, Calculator 0192, Mail 018A, My computer 0194, Favourites 022A, Brightness+ 006F, Brightness− 0070 |
+| Macro | `03 mode count index` | mode 01 = cycle *count* times, 02 = until any key pressed, 04 = until the key is released (each verified by switching a key's mode and re-saving) |
+| Keyboard function | `07 00 00 xx` | 01 Lock Win, 02 Lock keyboard, 04 **Reset** (tooltip). The owner's stored Fn+Esc is `07 00 00 04` |
+| Lighting function | `08 xx yy 00` | seen in the stored Fn layer; not offered by this app |
+| Fn | `0D 00 00 00` | |
+| (signature) | last slot `00 00 5A A5` | |
+
+### Macro buffer (`0x05`)
+
+Captured for a macro named "pstest" recorded as A down, A up (16 ms), B down (15 ms), B up:
+`04 00 1D 00 | 0C 70 00 73 00 74 00 65 00 73 00 74 00 | 00 00 00 04 | 80 00 10 04 | 00 00 0F 05 | 80 00 00 05`
+- Index table: one entry per bound macro, `u16 offset, u16 size`. The first record follows the table.
+- Record: name length in bytes, the UTF-16LE name, then 4-byte events.
+- Event: `[bit7 release | type<<4 | delay bits 19..16] [delay 15..8] [delay 7..0] [HID code]`, where the delay is the wait **after** the event in ms.
+- This matches cloudglides' static analysis in every byte, now confirmed against the official app's real output.
+- Pitfall: the app silently drops events it cannot map to a key code. Events typed as Unicode (VK_PACKET) were uploaded as an empty macro.
+
+### Not captured
+- FN2 and Tap layers: same command, sub 2 and 3. No assignment was made there.
+- Factory reset: never clicked.
+- Side light bar, knob and OS mode: no app control.
+- Profile import/export and language: local to the app.
+
+Side effect to note: the owner's FN2/Tap layers (sub 2/3) were never backed up before the app overwrote them with empty layers. Their earlier content is unknown. They are empty now, as is usual for these layers. They are included in backups from now on.
 
 ## First backup of the owner's board (2026-12-11 13:00, read-only)
 
@@ -136,7 +213,7 @@ The official app lists 18 effects plus Self-define and Off (KB.ini `LedOpt` + `t
 | 19 | Self-define (per-key) | – | – | – | – |
 | 20 | OFF | | | | |
 
-**Firmware effect numbering is disputed.** trenbolone maps app index → firmware id 1:1 (self-define = 21). Lumen75 tried ids 1-34 on hardware and reports a different set (for example 6 = wave, 15 = rainbow wheel, 32 = per-key). This must be **verified on this keyboard** with read-back before any effect picker ships. Verified so far: **id 11 = flowing "stream" effect** (owner observation, 2026-12-11). Range: brightness 0..9 (app `Light=0..9`), speed 0..4.
+**Firmware effect numbering: settled** by the official app capture (see "Firmware effect ids" above). The KB.ini index in this table is the firmware id: trenbolone's 1:1 mapping is right, and Lumen75's table does not apply to this firmware (V11.0.0). Range: brightness 0..9 (app `Light=0..9`), speed 0..4.
 
 Music mode (software, host streams `0x08`/`0x88`): 10 named presets (Audio dance, Dazzling, Clouds rise and snow fly, Light Field Change, The gurgling stream, Blooming, Pearl falling jade plate, Clouds follow the moon, Mountains and Flowing Waters, Raining like silk), plus gain factor, smoothness, colour and multicolour.
 
