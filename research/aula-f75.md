@@ -54,17 +54,18 @@ A read is SET_FEATURE (the request), a 20 ms wait, then GET_FEATURE. Writes are 
 
 | Function | Write | Read | Status |
 |---|---|---|---|
-| Device / variant ID | — | `0x82` (len 6) | **verified here** |
-| Lighting + device-settings block (128 B, ends `5A A5`) | `0x04` | `0x84` | read and write reported on hardware (Lumen75). Write applies at once |
-| Key matrix, sub = layer 0..3 (4 B per key, 512 B per layer) | `0x03` | `0x83` | read reported. Write: decompiled only |
-| Palette table (7 colours per effect) | `0x0A` | `0x8A` | read reported. Write: decompiled only |
-| Per-key colour table (378 B planar R/G/B, 126 LEDs) | `0x06` | `0x86` | **conflicting**: Keylux reports persistent per-key over the cable, Lumen75 says "not found yet" |
+| Device / variant ID | — | `0x82` (sub 1, len 6) | **read verified here** |
+| Lighting + device-settings block (128 B, ends `5A A5`) | `0x04` | `0x84` (len 0x80) | **read verified here**. Write reported on hardware (Lumen75), applies at once |
+| Key matrix, sub = layer 0..3 (4 B per key, 512 B per layer) | `0x03` | `0x83` (len 0x200) | **read verified here for layers 0-1**. Layers 2-3 not read over the cable yet. Write: decompiled only |
+| Palette table (7 colours per effect) | `0x0A` | `0x8A` (len 0x200) | **read verified here**. Write disputed: palette (trenbolone/FaizAsta) vs. "solid colour" (Keylux) |
+| Per-key colour table (378 B planar R/G/B, 126 LEDs) | `0x06` | `0x86` (len 0x17A) | **read verified here** (returned a real custom table). Write: Keylux reports it persists but "repeated writes blank the board", so it's never for animation. Lumen75: not found |
 | Macro buffer | `0x05` | — | decompiled only |
 | Real-time frame (122 LEDs × RGB at matrix index, header `06 08 00 00 01 00 7A 01`) | `0x08` | — | reported on hardware, about 20 fps. **Keyboard falls back after about 2 s without frames** |
 | Reset to factory | `0x11` | — | decompiled only. **Never send outside an explicit user "factory reset"** |
 | Firmware-code regions | — | `0x88/0x8B/0x8E/0x91` | return firmware code. **Never needed** |
 
 Safety notes collected from the reference projects:
+- **Live frames need at least 46 ms between writes (≤21.5 fps)** on the cable (Keylux, measured against the vendor driver). Faster starves the keyboard's key-scanning loop: keypresses are dropped or doubled, and at worst the board stops responding until replugged. This is a hard cap for the RGB engine's wired transmit rate.
 - `0x08` is described as both "live frame" and "writes memory" in the official app. Use only the exact header verified by two independent projects, and never vary it.
 - Do not select the config collection by usage page or reply width. Probe each vendor collection by asking for `0x84` and requiring `5A A5` (Keylux lost wired support once by rejecting on width).
 - Close the official app (`OemDrv.exe`, which stays in the tray) before talking to the board: it uses the same channel.
@@ -75,6 +76,23 @@ Safety notes collected from the reference projects:
 Commands: `0x01/0x41` keymap, `0x02/0x42` per-key colours, `0x03/0x43` macros, `0x04/0x44` lighting block, `0x06` reset, `0x07` online flag, `0x09/0x49` palettes, `0x0A/0x4A` profile/battery (first byte = %), `0x88` real-time groups `[R,G,B,count,idx…]` (≤126 B per frame, 5 ms packet gap, no ack). The dongle's `MI_01&COL06` (feature id 6, 7 bytes) is a constant status report, **not** the colour pipe. Reported on hardware by Lumen75, Keylux and trenbolone. Not yet tested here (no dongle connected).
 
 Bluetooth: same packets as the dongle, but multi-packet replies are lossy and config traffic can disrupt typing. Treat it as view-only plus battery until proven otherwise.
+
+## First backup of the owner's board (2026-12-11 13:00, read-only)
+
+Tool: `tools/f75_backup.py` (allow-listed read commands only; refuses to run while `OemDrv.exe` is open; checks the `0x82` id before reading anything else; reads everything twice and keeps the backup only if both passes match).
+Location: `%APPDATA%\PeripheralStudio\backups\f75-20261211-130055\` (`manifest.json` holds the SHA-256 of each block). Keep this folder: it is the restore point for every later write.
+
+Decoded state:
+- Hardware effect **id 11**, brightness 8, speed 3, colour slot 0. Effect 11's palette slot 0 is customised to `#FF8000` (orange). Both effect tables in the reference projects call id 11 a "stream" effect ("Neon_stream" / "Stream"), so this is the first data point for settling the effect-id dispute. **Owner to confirm what the board shows.**
+- Side light bar mode 2 (breathing). Sleep 0 (never, matching the app's Sleep OFF). Knob mode 1 (lighting). OS mode 0 (Windows). Win lock off. Self-define flag 0.
+- Per-effect slots 1-34: mostly brightness 9 / speed 4 / colour 7 (multicolour). Slots 21-29 brightness 7. Slots 30-34 hold other values (meaning unknown).
+- Layer 0 (base): Esc = `00 00 00 29` ✓, ends `00 00 5A A5`. 79 plain keys plus Fn at matrix index 53 (`0D 00 00 00`) and the knob (`07 00 00 1D`). In wired mode index 53 reads as Fn, matching Lumen75's note.
+- Layer 1 (Fn), as stored in firmware (differs from the app's KB.ini defaults):
+  - F1 consumer 0x223 (browser home). F2 vol− (0xEA). F3 vol+ (0xE9). F4 Win+E (`00 08 00 08`). F5 `08 03 02 00`. F6 mute (0xE2). F7 vol−. F8 vol+. F9 previous (0xB6). F10 play/pause (0xCD). F11 next (0xB5). F12 vol+.
+  - U/I/O = PrintScreen / ScrollLock / Pause. Delete = Insert. End = Home.
+  - Vendor functions `07 00 00 xx` on Esc, `, 1, 2, 3, Q, W, E, G, B, LWin. `08 0x xx 00` on Tab, LShift, \, F5 and the arrows (lighting brightness/speed, effect cycling: meaning to map).
+- Palette: effect 0 all black. Effects 1-22 default 7 colours except customised slots (4 distinct palettes in total, including effect 11's orange).
+- Per-key colour table: 9 LEDs orange `#FF8000` (Esc, W, A, S, D and the four arrows), all others black: a gaming-style custom layout saved earlier.
 
 ## Lighting block (128 bytes)
 

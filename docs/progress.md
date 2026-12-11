@@ -23,9 +23,7 @@ Side effects to know about:
 
 Remaining in Stage 1:
 1. Chroma Studio walkthrough (layers, effects, selection tools) and the Synapse home/settings pages, through UIA dumps.
-2. Settle the four protocol disagreements on the owner's F75, starting with read-only steps:
-   - read `0x84` (lighting block), `0x83` (layers 0-3), `0x8A` (palette) and save them as the **first backup**;
-   - only after owner approval: the effect-id table (write `0x04` + read-back), per-key `0x06`/`0x86`, the live frame `0x08`.
+2. ~~First backup~~ **Done 2026-12-11**: read-only backup of the lighting block, keymap layers 0-1, palette and per-key table, stable across two passes, at `%APPDATA%\PeripheralStudio\backups\f75-20261211-130055\` (tool `tools/f75_backup.py`, decoded in research/aula-f75.md). Still open, each only after owner approval: the effect-id table (write `0x04` + read-back, restoring from the backup afterwards), the per-key write `0x06`, the live frame `0x08` (≥46 ms gap), and a read of keymap layers 2-3.
 3. Capture the AULA app's own Save for each feature (elevated USBPcap, control transfers only) to confirm write formats.
 4. Owner decisions: project licence (recommendation Apache-2.0 / `MIT OR Apache-2.0`) and stack confirmation after the measurements in architecture.md.
 5. Then Stage 2.
