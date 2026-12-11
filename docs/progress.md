@@ -41,5 +41,39 @@ Side effects of the capture session:
 
 Remaining in Stage 1:
 1. Optional deeper Razer captures for Stage 6: calibration, macros, Hypershift, 6/12-button plates.
-2. ~~Project licence~~ **Decided 2026-12-11: Apache-2.0 only** (`LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md`; reuse rules in research/reference-projects.md). Still open: stack confirmation after the measurements in architecture.md.
-3. Then Stage 2 (implementation inside the planned Synapse-style UI, unchanged).
+2. ~~Project licence~~ **Decided 2026-12-11: Apache-2.0 only** (`LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md`; reuse rules in research/reference-projects.md). Stack confirmed 2026-12-11: Rust + Tauri 2 + React.
+3. ~~Stage 2~~ started 2026-12-11 (stack confirmed).
+
+## Stage 2: Desktop interface, design system and device discovery, complete (2026-12-11)
+
+Built (Rust workspace in `crates/`, desktop app in `app/`):
+- `ps-core`: device model, `Support` classes (brief §7), capability schema, `Identity` states, the `Adapter` trait.
+- `ps-hid`: HID enumeration through hidapi. Each collection is mapped to its physical USB device through the Windows device tree (`CM_Get_Parent`), so one device shows once. Feature-report channel.
+- `ps-discovery`: groups collections per physical device, offers them to adapters, caches descriptions. Hot-plug through `CM_Register_Notification` (HID interface class), vendor-app detection (`OemDrv.exe`, `RazerAppEngine.exe`, OpenRGB, SignalRGB).
+- `adapters/aula-f75`: claims wired, receiver and Bluetooth ids. Its command allow-list holds only `0x82` (the official app's read-only id query). The query is deferred while the AULA app runs. Capabilities per connection.
+- `adapters/razer-naga-pro`: recognised by USB ids only, sends nothing (Stage 6).
+- `app/`: Tauri 2 shell (frameless window, tray with Open/Quit, close-to-tray, single instance) plus the React UI:
+  - Synapse-style three-row chrome: app tabs per device, navigation row with back/forward/refresh and a centred title, white pill sub-tabs.
+  - Dotted content background. Dashboard device tiles, a device-details list, Global Shortcuts (not implemented, says so).
+  - Device pages generated from capabilities, with a profile bar (disabled until Stage 3).
+  - Settings (General, About).
+  - Original F75 drawing built from layout data with LED indices (`app/src/devices/f75Layout.ts`), plus an original Naga Pro outline. Original app icon.
+  - Every unavailable feature is shown dimmed with its support class and the reason. No control is drawn that does nothing.
+
+Verified on the real hardware (2026-12-11):
+- F75: 8 HID collections → 1 device, firmware V11.0.0, identity **Confirmed** by the `0x82` read.
+- Naga Pro (`1532:008F`): 9 collections → 1 device. "Razer Synapse is running" warning shown.
+- Starting the official AULA app switched the F75 to "Check pending (read-only)" within 2 s. Quitting it restored "Verified" about 5 s later.
+- Navigation, back/forward, settings, close-to-tray, and a relaunch reopening the hidden window (one process) all work.
+- Idle cost: see the measurements in architecture.md.
+- `cargo test --workspace` and `cargo clippy` are clean.
+
+Not verified yet:
+- **Physical unplug/replug** (hot-plug path). It needs the owner to replug a device.
+- Receiver and Bluetooth connections of the F75 (not connected during the test).
+
+Run the app:
+- Dev: `cd app; pnpm install; cargo tauri dev`.
+- Debug build: `cd app; cargo tauri build --debug --no-bundle`, then `target\debug\peripheral-studio.exe`.
+
+Next: Stage 3, the F75 integration (reads, then writes with backup-first, via the verified frames in research/aula-f75.md). The device SDK documentation and example adapter (brief §6) are also still to do.

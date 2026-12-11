@@ -1,0 +1,18 @@
+[package]
+name = "ps-discovery"
+description = "Device discovery for Peripheral Studio: grouping, adapter matching, hot-plug watching"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+ps-core.workspace = true
+ps-hid.workspace = true
+aula-f75.workspace = true
+razer-naga-pro.workspace = true
+log.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_System_Diagnostics_ToolHelp", "Win32_Devices_DeviceAndDriverInstallation"] }

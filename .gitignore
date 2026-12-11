@@ -27,3 +27,6 @@ Thumbs.db
 
 # Screenshots of proprietary vendor UIs: local study material only, never published
 /research/screens/
+
+# Tauri generated schemas
+/app/src-tauri/gen/

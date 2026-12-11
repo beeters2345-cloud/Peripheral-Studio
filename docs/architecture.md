@@ -1,6 +1,6 @@
-# Technical architecture (Stage 1 proposal, not final)
+# Technical architecture
 
-Status: **proposal**. The stack decision is pending measurements (see "Open measurements"). Licence: **Apache-2.0 only** (decided 2026-12-11), so dependencies must be Apache-2.0-compatible (checked with cargo-deny).
+Status: **stack confirmed by the owner on 2026-12-11** ("Yes, start Stage 2") and implemented in Stage 2: Rust core + Tauri 2 + TypeScript/React UI. Measurements are under "Measurements". Licence: **Apache-2.0 only** (decided 2026-12-11), so dependencies must be Apache-2.0-compatible (checked with cargo-deny).
 
 ## Proposed stack
 
@@ -59,9 +59,21 @@ The UI is generated from capabilities: every Synapse page exists for every devic
 6. Rate limit and timeouts per device. Typing input always wins: the stream drops frames rather than queueing.
 7. Sleep/wake/unplug: stop streams, re-probe on return, never resume writes to a different device.
 
-## Open measurements (decide before Stage 2 locks in)
+## Measurements
 
-- WebView2 idle RAM and CPU for a tray-resident Tauri app on this machine, vs. an egui equivalent.
+Stage 2 debug build, 2026-12-11, both devices connected, 24 logical CPUs. Measured over 30 s with `Get-Process` on the app and its WebView2 child processes:
+
+| State | Processes | CPU | Private memory | Working set |
+|---|---|---|---|---|
+| Window open, idle | 1 + 6 WebView2 | 0.47 % of one core | 260 MB (Rust core 6.5 MB) | 394 MB |
+| Closed to tray | 1 + 6 WebView2 | 0.78 % of one core | 251 MB | 393 MB |
+
+Discovery: one full scan takes about 0.1 s (0.28 s on the first pass, which includes the F75 identity read). Scans run only on Windows HID arrival/removal notifications, on a vendor-app start/stop (process check every 2 s) and every 30 s as a fallback.
+
+WebView2 dominates memory. Acceptable for now. If tray memory matters later, the window's WebView can be destroyed on close and recreated on open, since the core runs without it.
+
+## Open measurements
+
 - Wired live-frame ceiling on the owner's F75 (reported about 20-21 fps) and the effect on typing latency (measure with a key-event timestamp test).
 - DXGI Desktop Duplication vs. Windows Graphics Capture cost on the two monitors (2160×3840 portrait, 2560×1600).
 - WASAPI loopback latency through `cpal`.

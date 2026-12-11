@@ -1,0 +1,195 @@
+//! Device model shared by discovery, adapters and the UI.
+//!
+//! The UI is generated from [`Capabilities`]: every page and control a device type has in the
+//! Synapse-style layout exists for every device, and each feature carries a [`Support`] class that
+//! says whether it works and, if not, why (brief §7).
+
+use serde::{Deserialize, Serialize};
+
+/// How a physical device is connected.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Connection {
+    Wired,
+    Receiver,
+    Bluetooth,
+}
+
+/// Broad device category; selects the page set and illustration style.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DeviceKind {
+    Keyboard,
+    Mouse,
+    Receiver,
+    Other,
+}
+
+/// Support class of one feature on one connection (brief §7). Never confuse `NotImplemented`
+/// with `PhysicallyUnsupported`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Support {
+    /// Works, implemented by the device firmware.
+    Hardware,
+    /// Works, emulated by Peripheral Studio in software.
+    Software,
+    /// Works only over the cable.
+    RequiresWired,
+    /// Works only while the Peripheral Studio background service runs.
+    RequiresService,
+    /// The hardware cannot do this.
+    PhysicallyUnsupported,
+    /// The hardware can, Peripheral Studio does not yet.
+    NotImplemented,
+    /// Protocol known but not yet verified on this device and firmware; controls stay disabled.
+    NotVerified,
+}
+
+impl Support {
+    /// True when the control may be enabled in the UI.
+    pub fn usable(self) -> bool {
+        matches!(self, Support::Hardware | Support::Software)
+    }
+}
+
+/// A configurable feature as shown in the UI.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Feature {
+    /// Stable id, e.g. `lighting.effect`, `keys.remap`, `power.sleep`.
+    pub id: String,
+    /// Page (Synapse tab) the feature lives on, e.g. `customize`, `lighting`.
+    pub page: String,
+    pub label: String,
+    pub support: Support,
+    /// Plain-language explanation shown next to a disabled control.
+    pub note: Option<String>,
+}
+
+/// One Synapse-style tab of a device page.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Page {
+    pub id: String,
+    pub label: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct Capabilities {
+    pub pages: Vec<Page>,
+    pub features: Vec<Feature>,
+}
+
+/// State of the identity check that runs before a device is trusted with any command.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", tag = "state", content = "detail")]
+pub enum Identity {
+    /// Read-only probe answered as expected for this adapter.
+    Confirmed(String),
+    /// Matched by USB ids only (no probe exists or was allowed yet). No writes.
+    IdsOnly(String),
+    /// Probe could not run (for example the vendor app holds the channel). No writes.
+    Deferred(String),
+    /// Probe answered differently: treat as unsupported, read-only.
+    Mismatch(String),
+}
+
+impl Identity {
+    pub fn allows_writes(&self) -> bool {
+        matches!(self, Identity::Confirmed(_))
+    }
+}
+
+/// One physical device, however many HID interfaces it exposes.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DeviceInfo {
+    /// Stable id for this physical device while it stays plugged in (parent USB instance id).
+    pub id: String,
+    /// Adapter that claimed it, e.g. `aula-f75`; `None` for unsupported devices.
+    pub adapter: Option<String>,
+    pub name: String,
+    pub vendor: String,
+    pub kind: DeviceKind,
+    pub connection: Connection,
+    pub vid: u16,
+    pub pid: u16,
+    pub firmware: Option<String>,
+    pub identity: Identity,
+    /// Battery percentage when known and verified.
+    pub battery: Option<u8>,
+    /// Number of HID collections grouped into this device.
+    pub interfaces: usize,
+    /// Software currently known to drive this device (e.g. "AULA F75 app", "Razer Synapse").
+    pub conflicts: Vec<String>,
+    pub capabilities: Capabilities,
+}
+
+/// One HID top-level collection as enumerated by the transport.
+#[derive(Debug, Clone)]
+pub struct Collection {
+    pub path: String,
+    pub vid: u16,
+    pub pid: u16,
+    pub release: u16,
+    pub interface: i32,
+    pub usage_page: u16,
+    pub usage: u16,
+    pub product: String,
+    pub manufacturer: String,
+    pub serial: String,
+    /// Instance id of the physical device (USB composite parent or Bluetooth device).
+    pub physical_id: String,
+}
+
+/// What discovery knows about the machine when an adapter describes a device.
+#[derive(Debug, Clone, Default)]
+pub struct ProbeContext {
+    /// Lower-case executable names of running processes (to detect vendor software).
+    pub processes: Vec<String>,
+    /// Whether read-only identity probes may run now.
+    pub allow_probe: bool,
+}
+
+impl ProbeContext {
+    pub fn running(&self, exe: &str) -> bool {
+        self.processes.iter().any(|p| p == exe)
+    }
+}
+
+/// A hardware adapter (brief §6). Adapters claim collections by USB ids, then describe the
+/// physical device: identity (after an allow-listed read-only probe), firmware and capabilities.
+pub trait Adapter: Send + Sync {
+    fn id(&self) -> &'static str;
+    /// Whether this adapter handles collections with these USB ids.
+    fn claims(&self, vid: u16, pid: u16) -> bool;
+    /// Describes one physical device from all of its collections.
+    fn describe(&self, physical_id: &str, collections: &[Collection], ctx: &ProbeContext) -> DeviceInfo;
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    #[error("hid: {0}")]
+    Hid(String),
+    #[error("command 0x{0:02X} is not on this adapter's allow-list")]
+    NotAllowed(u8),
+    #[error("device identity not confirmed: writes refused")]
+    Unconfirmed,
+    #[error("unexpected reply: {0}")]
+    Reply(String),
+}
+
+pub type Result<T> = std::result::Result<T, Error>;
+
+/// Small helper for adapters building feature lists.
+pub fn feature(id: &str, page: &str, label: &str, support: Support, note: Option<&str>) -> Feature {
+    Feature {
+        id: id.into(),
+        page: page.into(),
+        label: label.into(),
+        support,
+        note: note.map(Into::into),
+    }
+}
+
+pub fn page(id: &str, label: &str) -> Page {
+    Page { id: id.into(), label: label.into() }
+}

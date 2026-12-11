@@ -11,7 +11,7 @@ All entries below were verified by running them, not just by checking that they 
 | VS Build Tools 2022 | 17.14.45, MSVC 14.44.35207 | already installed | C++ x64 tools present |
 | Windows SDK | 10.0.26100.0 (plus older) | already installed | provides `inspect.exe` |
 | Rust (rustup) | rustc/cargo 1.100.1, `stable-x86_64-pc-windows-msvc` | already installed | clippy and rustfmt present |
-| tauri-cli (`cargo tauri`) | 2.13.0 | **installed** | candidate UI shell; stack not finalised yet |
+| tauri-cli (`cargo tauri`) | 2.13.0 | **installed** | desktop shell (stack confirmed 2026-12-11) |
 | cargo-deny | 0.22.3 | **installed** | dependency license and advisory checks |
 | cargo-about | 0.9.3 | **installed** | third-party license attribution file |
 | Node.js / npm | 24.19.0 / 11.17.0 | already installed | |

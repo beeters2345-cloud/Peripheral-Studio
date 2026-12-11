@@ -1,0 +1,41 @@
+/* Design tokens. Proportions follow the Synapse 4 desktop UI as observed on this machine;
+   the green accent is replaced by white (brief §4). RGB previews keep full colour. */
+:root {
+  --bg-chrome: #191919;      /* tab strip, nav rows */
+  --bg-tab-active: #000000;  /* active app tab */
+  --bg-content: #222222;     /* page background under the dot grid */
+  --bg-card: #111111;        /* cards, device tiles */
+  --bg-card-hover: #161616;
+  --bg-field: #0b0b0b;       /* dropdowns, inputs */
+  --dot: rgba(255, 255, 255, 0.07);
+
+  --line: #2e2e2e;
+  --line-strong: #444444;
+
+  --text: #ffffff;
+  --text-2: #b4b4b4;
+  --text-3: #727272;
+  --text-disabled: #555555;
+
+  --accent: #ffffff;
+  --accent-ink: #000000;     /* text on accent fills (active pill) */
+  --accent-dim: rgba(255, 255, 255, 0.14);
+
+  --warn: #e8b04a;
+  --danger: #e5484d;
+  --ok: #ffffff;
+
+  --font: "Segoe UI Variable Text", "Segoe UI", Roboto, system-ui, sans-serif;
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 13px;
+  --fs-lg: 15px;
+  --fs-title: 14px;
+  --tracking: 0.04em;
+
+  --h-tabs: 42px;
+  --h-nav: 40px;
+  --h-subnav: 44px;
+  --radius: 2px;             /* Synapse uses square-ish fields and cards */
+  --radius-pill: 999px;
+}
