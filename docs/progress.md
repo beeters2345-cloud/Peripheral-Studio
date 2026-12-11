@@ -41,5 +41,5 @@ Side effects of the capture session:
 
 Remaining in Stage 1:
 1. Optional deeper Razer captures for Stage 6: calibration, macros, Hypershift, 6/12-button plates.
-2. Owner decisions: project licence (recommendation Apache-2.0 / `MIT OR Apache-2.0`) and stack confirmation after the measurements in architecture.md.
+2. ~~Project licence~~ **Decided 2026-12-11: Apache-2.0 only** (`LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md`; reuse rules in research/reference-projects.md). Still open: stack confirmation after the measurements in architecture.md.
 3. Then Stage 2 (implementation inside the planned Synapse-style UI, unchanged).

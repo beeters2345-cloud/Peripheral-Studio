@@ -1,6 +1,6 @@
 # Technical architecture (Stage 1 proposal, not final)
 
-Status: **proposal**. The stack decision is pending measurements (see "Open measurements") and the owner's licence choice.
+Status: **proposal**. The stack decision is pending measurements (see "Open measurements"). Licence: **Apache-2.0 only** (decided 2026-12-11), so dependencies must be Apache-2.0-compatible (checked with cargo-deny).
 
 ## Proposed stack
 

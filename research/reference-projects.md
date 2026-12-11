@@ -38,8 +38,14 @@ Checked out shallow into `research/external/` (gitignored), read only and never 
 | Macros | ✓ (dongle) | – | trenbolone (wired, fixed bugs documented) |
 | Bluetooth | reads (slow) | ✗ | view-only elsewhere |
 
-## Licence recommendation for this project
+## Project licence: decided
 
-Use **Apache-2.0** (or `MIT OR Apache-2.0`, the Rust ecosystem norm). Both let us reuse Lumen75 (MIT), cloudglides (MIT) and Keylux (Apache-2.0) code with attribution. GPL projects (OpenRGB, OpenRazer, AulaToolkit) and unlicensed projects are used **only as protocol references**: facts are re-derived and verified on our hardware, never copied as code. Choosing GPL-3.0 instead would allow copying OpenRGB/OpenRazer code but forces the whole app under GPL. **This is the owner's decision.**
+**Apache-2.0 only**, chosen by the owner on 2026-12-11. Files: `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md`.
 
-Attribution goes in `THIRD_PARTY_NOTICES.md`, created when the first borrowed code or data lands.
+- May be incorporated, with attribution in `THIRD_PARTY_NOTICES.md`:
+  - Lumen75 and cloudglides (MIT): keep their MIT notice.
+  - Keylux (Apache-2.0): carry over its NOTICE content and mark modified files.
+- Used **only as protocol references** (facts re-derived and verified on our hardware, never copied as code):
+  - GPL projects: OpenRGB, OpenRazer, AulaToolkit.
+  - Unlicensed projects: TrueIG, FaizAsta, trenbolone.
+- In practice the protocol facts our code needs are now taken from the official apps' own USB traffic (captures of 2026-12-11), so borrowing code is optional rather than required.
