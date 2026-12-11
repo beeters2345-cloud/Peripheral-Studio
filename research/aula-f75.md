@@ -83,7 +83,7 @@ Tool: `tools/f75_backup.py` (allow-listed read commands only; refuses to run whi
 Location: `%APPDATA%\PeripheralStudio\backups\f75-20261211-130055\` (`manifest.json` holds the SHA-256 of each block). Keep this folder: it is the restore point for every later write.
 
 Decoded state:
-- Hardware effect **id 11**, brightness 8, speed 3, colour slot 0. Effect 11's palette slot 0 is customised to `#FF8000` (orange). Both effect tables in the reference projects call id 11 a "stream" effect ("Neon_stream" / "Stream"), so this is the first data point for settling the effect-id dispute. **Owner to confirm what the board shows.**
+- Hardware effect **id 11**, brightness 8, speed 3, colour slot 0. Effect 11's palette slot 0 is customised to `#FF8000` (orange). Both effect tables in the reference projects call id 11 a "stream" effect ("Neon_stream" / "Stream"), so this is the first data point for settling the effect-id dispute. **Confirmed by the owner (2026-12-11): the board shows an orange flowing effect.** So firmware id 11 = stream/flow, the orange colour comes from palette slot 0 of effect 11, and the lighting block and palette offsets decode correctly. Both reference tables agree on id 11, so the dispute over the other ids is still open.
 - Side light bar mode 2 (breathing). Sleep 0 (never, matching the app's Sleep OFF). Knob mode 1 (lighting). OS mode 0 (Windows). Win lock off. Self-define flag 0.
 - Per-effect slots 1-34: mostly brightness 9 / speed 4 / colour 7 (multicolour). Slots 21-29 brightness 7. Slots 30-34 hold other values (meaning unknown).
 - Layer 0 (base): Esc = `00 00 00 29` ✓, ends `00 00 5A A5`. 79 plain keys plus Fn at matrix index 53 (`0D 00 00 00`) and the knob (`07 00 00 1D`). In wired mode index 53 reads as Fn, matching Lumen75's note.
@@ -136,7 +136,7 @@ The official app lists 18 effects plus Self-define and Off (KB.ini `LedOpt` + `t
 | 19 | Self-define (per-key) | – | – | – | – |
 | 20 | OFF | | | | |
 
-**Firmware effect numbering is disputed.** trenbolone maps app index → firmware id 1:1 (self-define = 21). Lumen75 tried ids 1-34 on hardware and reports a different set (for example 6 = wave, 15 = rainbow wheel, 32 = per-key). This must be **verified on this keyboard** with read-back before any effect picker ships. Range: brightness 0..9 (app `Light=0..9`), speed 0..4.
+**Firmware effect numbering is disputed.** trenbolone maps app index → firmware id 1:1 (self-define = 21). Lumen75 tried ids 1-34 on hardware and reports a different set (for example 6 = wave, 15 = rainbow wheel, 32 = per-key). This must be **verified on this keyboard** with read-back before any effect picker ships. Verified so far: **id 11 = flowing "stream" effect** (owner observation, 2026-12-11). Range: brightness 0..9 (app `Light=0..9`), speed 0..4.
 
 Music mode (software, host streams `0x08`/`0x88`): 10 named presets (Audio dance, Dazzling, Clouds rise and snow fly, Light Field Change, The gurgling stream, Blooming, Pearl falling jade plate, Clouds follow the moon, Mountains and Flowing Waters, Raining like silk), plus gain factor, smoothness, colour and multicolour.
 
