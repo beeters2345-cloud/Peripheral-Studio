@@ -1,0 +1,93 @@
+[Pane] Razer Chroma
+              [Document]
+              [Pane] Chrome Legacy Window
+                [Document] Razer Chroma value='file:///C:/Program%20Files/Razer/RazerAppEngine/app-4.0.896/resources/app.asar/electron/index.html'
+                          [Text] CHROMA
+                            [Text] STUDIO
+                            [Text] VISUALIZER
+                            [Text] LOADING...
+                            [Text] SENSA HD HAPTICS
+                [Document]
+                [Pane] Chrome Legacy Window
+                  [Document] CHROMA value='https://apps.razer.com/chroma-app/dashboard/'
+                            [Button]
+                            [Button]
+                            [Button]
+                              [Text] RAZER CHROMA
+                              [Button] go to synapse profile migration
+                            [Menu] app explorer
+                            [Button] go to setting page
+                            [Button] user actions
+                            [TabItem] DASHBOARD selected
+                            [TabItem] DEVICES & MODULES
+                            [TabItem] CHROMA APPS
+                            [Tab]
+                              [Image]
+                                [Text] LIGHTING APP IN USE
+                                [Text] :
+                                [Text] Chroma Studio
+                                [Text] (
+                                [Text] Advanced Effects
+                                [Text] )
+                                [Text] INTRODUCING RAZER SYNAPSE 4 AND CHROMA APP
+                                [Text] FASTER. SMOOTHER. SMARTER.
+                                [Text] Synapse and Chroma are now two separate apps.
+                                  [Text] SYNAPSE 4
+                                  [Text] HARDWARE CONFIGURATION TOOL
+                                  [Text] View all your Razer devices and modules. Faster loading times, navigation, and improved system stability. Do more with macros, modules, and shortcuts.
+                                  [Text] START TOUR
+                                  [Text] CHROMA APP
+                                  [Text] LIGHTING EFFECTS FOR GAMES & DEVICES
+                                  [Text] Streamline management or add Chroma effects for all RGB lighting devices with one app, regardless of the Chroma enabled brand.
+                                  [Text] START TOUR
+                              [Text] APPLY LIGHTING EFFECTS
+                                    [Text] SPECTRUM CYCLING
+                                    [Text] STATIC GREEN
+                                    [Text] BREATHING GREEN
+                                    [Text] WAVE
+                                    [Text] FIRE
+                                    [Text] STARLIGHT
+                                    [Text] WHEEL
+                                    [Text] ADVANCED EFFECTS
+                                    [Text] CHROMA APPS
+                                    [Text] No supported app running at the moment
+                              [Text] CHROMA IMMERSIVE EXPERIENCE
+                                      [Text] MOOD ANALYZER
+                                      [Text] CHROMA EFFECTS TO MATCH YOUR MOOD
+                                      [Text] SCREEN SYNC
+                                      [Text] YOUR DISPLAY AS CHROMA EFFECTS
+                                      [Text] CHROMA VISUALIZER
+                                      [Text] AUDIO-RESPONSIVE EFFECTS
+                              [Text] SENSA IMMERSIVE EXPERIENCE
+                                      [Text] IMPACT ENGINE
+                                      [Text] FEEL WHAT YOU HEAR
+                              [Text] RAZER CHROMA DEVICES
+                                        [Text] 100%
+                                    [Text] RAZER NAGA PRO
+                                  [Text] 14%
+                              [Text] THIRD PARTY DEVICES
+                                        [Text] 0
+                                        [Text] WDL COMPATIBLE DEVICES
+                                      [Text] 100%
+                                        [Text] WDL COMPATIBLE DEVICES
+                                        [Text] Chroma App is currently controlling the following WDL compatible device's lighting:
+                                      [List]
+                              [Text] MODULES
+                                      [Text] CHROMA STUDIO
+                                    [Image]
+                                      [Text] Chroma Effect 3
+                                        [Text] CHROMA VISUALIZER
+                                      [Text] CHROMA CONNECT
+                                      [Text] SYNAPSE 3 PROFILE MIGRATION
+                                      [Text] SENSA HD HAPTICS
+                                      [Text] FEEDBACK
+                                      [Text] TOUR
+                              [Text] ONLINE SERVICES
+                                    [Text] RAZER.COM
+                                    [Text] DISCOVER RAZER MICE, KEYBOARDS, HEADSETS, LAPTOPS & MORE
+                                    [Text] RAZER GOLD & SILVER
+                                    [Text] THE ULTIMATE DESTINATION FOR GAMING AND ENTERTAINMENT CREDITS
+                                    [Text] RAZER COMMUNITY
+                                    [Text] JOIN OUR COMMUNITY OF GAMERS AND GET OUR LATEST CONTENT
+                                    [Text] RAZER SUPPORT
+                                    [Text] NEED HELP WITH YOUR DEVICES?

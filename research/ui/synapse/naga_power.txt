@@ -1,0 +1,45 @@
+[Pane] Razer Synapse
+              [Document]
+              [Pane] Chrome Legacy Window
+                [Document] Razer Synapse value='file:///C:/Program%20Files/Razer/RazerAppEngine/app-4.0.896/resources/app.asar/electron/index.html'
+                          [Text] SYNAPSE
+                            [Text] SETTINGS
+                            [Text] NAGA PRO
+                [Document]
+                [Pane] Chrome Legacy Window
+                  [Document] NAGA PRO value='https://apps.razer.com/synapse/products/143/ui/index.html?containerId=%7B004A5DD3-2942-5955-A225-27331823F325%7D'
+                            [Button]
+                            [Button]
+                            [Button]
+                              [Text] RAZER NAGA PRO
+                              [Button] go to synapse profile migration
+                            [Menu] app explorer
+                            [Button] go to setting page
+                            [Button] user actions
+                            [Group] profile bar
+                              [Image] These settings are saved locally and are applied to all profiles.
+                                  [Button] PAVILION16G-Default
+                                      [Text] PAVILION16G-Default
+                                [Button] profile actions
+                            [TabItem] CUSTOMIZE
+                            [TabItem] PERFORMANCE
+                            [TabItem] LIGHTING
+                            [TabItem] POWER selected
+                            [TabItem] CALIBRATION
+                            [Tab]
+                              [Image]
+                              [TabItem] HELP
+                                  [Text] WIRELESS POWER SAVING
+                                [Button] Set how long the device should be idle before it enters sleep mode.
+                                  [Text] Enter sleep mode if idle for (minutes)
+                                    [Text] 1
+                                    [Text] 15
+                                    [Text] 5
+                                  [Slider]  value='5' range=5.0[1.0..15.0]
+                                  [Text] LOW POWER MODE
+                                [Button] Once the device enters Low Power Mode, the device's tracking speed and sensor acceleration are automatically reduced to conserve battery life.
+                                  [Text] When wireless, enter Low Power Mode if the battery level is below (%)
+                                    [Text] 5%
+                                    [Text] 100%
+                                    [Text] 5
+                                  [Slider]  value='5' range=5.0[5.0..100.0]

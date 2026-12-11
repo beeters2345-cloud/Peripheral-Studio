@@ -1,0 +1,58 @@
+[Pane] Razer Synapse
+              [Document]
+              [Pane] Chrome Legacy Window
+                [Document]
+                [Document]
+                [Pane] Chrome Legacy Window
+                  [Document] SYNAPSE value='https://apps.razer.com/synapse/dashboard/'
+                [Document]
+                [Pane] Chrome Legacy Window
+                  [Document] NAGA PRO value='https://apps.razer.com/synapse/products/143/ui/index.html?containerId=%7B004A5DD3-2942-5955-A225-27331823F325%7D'
+                            [Button]
+                            [Button]
+                            [Button]
+                              [Text] RAZER NAGA PRO
+                              [Button] go to synapse profile migration
+                            [Menu] app explorer
+                            [Button] go to setting page
+                            [Button] user actions
+                            [Group] profile bar
+                              [Image] These settings are saved locally and are applied to all profiles.
+                                  [Button] PAVILION16G-Default
+                                      [Text] PAVILION16G-Default
+                                [Button] profile actions
+                            [TabItem] CUSTOMIZE
+                            [TabItem] PERFORMANCE
+                            [TabItem] LIGHTING
+                            [TabItem] POWER
+                            [TabItem] CALIBRATION selected
+                            [Tab]
+                              [Image]
+                              [TabItem] HELP
+                                [Text] MOUSE MAT SURFACE CALIBRATION
+                                [Text] Your Razer gaming mouse delivers immensely accurate tracking straight out of the box.
+                                [Text]
+                                [Text] To experience an even higher level of precision, add a pre-configured Razer surface profile or calibrate your own.
+                                [Text] Smart Tracking
+                                [Text] Manual Calibration
+                                [Image] To get missing image descriptions, open the context menu.
+                                [Text] DEFAULT
+                                [Text] No Calibration
+                                [Image]
+                                [Text] MOUSE MAT
+                                [Text] Calibrated: 19 Oct 2024
+                                [Image]
+                                [Text] RAZER FIREFLY CLOTH EDITION
+                                [Text] ADD A SURFACE
+                                  [Text] MANUAL CALIBRATION
+                                [Button] Set the distance in which the sensor will stop tracking when the mouse is lifted away from a mousing surface
+                                  [Text] If you're experiencing tracking issues, you may either reset your mouse or adjust the distance.
+                                  [CheckBox]
+                                    [Text] Enable Asymmetric Cut-off
+                                  [Text] SURFACE DISTANCE
+                                    [Text] LOW
+                                    [Text] HIGH
+                                    [Text] 1
+                                  [Slider]  value='1' range=1.0[1.0..10.0]
+                                  [Text] RESET
+                                  [Text] To reset your mouse manually, press and hold the left, right, and scroll wheel mouse buttons simultaneously for 7 seconds.

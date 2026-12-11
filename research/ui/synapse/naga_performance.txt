@@ -1,0 +1,62 @@
+[Pane] Razer Synapse
+              [Document]
+              [Pane] Chrome Legacy Window
+                [Document] Razer Synapse value='file:///C:/Program%20Files/Razer/RazerAppEngine/app-4.0.896/resources/app.asar/electron/index.html'
+                          [Text] SYNAPSE
+                            [Text] SETTINGS
+                            [Text] NAGA PRO
+                [Document]
+                [Pane] Chrome Legacy Window
+                  [Document] NAGA PRO value='https://apps.razer.com/synapse/products/143/ui/index.html?containerId=%7B004A5DD3-2942-5955-A225-27331823F325%7D'
+                            [Button]
+                            [Button]
+                            [Button]
+                              [Text] RAZER NAGA PRO
+                              [Button] go to synapse profile migration
+                            [Menu] app explorer
+                            [Button] go to setting page
+                            [Button] user actions
+                            [Group] profile bar
+                              [Image] Profiles
+                                  [Button] PAVILION16G-Default
+                                      [Text] PAVILION16G-Default
+                                [Button] profile actions
+                            [TabItem] CUSTOMIZE
+                            [TabItem] PERFORMANCE selected
+                            [TabItem] LIGHTING
+                            [TabItem] POWER
+                            [TabItem] CALIBRATION
+                            [Tab]
+                              [Image]
+                              [TabItem] HELP
+                                  [Text] SENSITIVITY
+                                [Button] Adjust the speed of the mouse pointer in any direction or configure its sensitivity stages.
+                                  [Text] The number of dots-per-inch (DPI) of mouse movement.
+                                  [Text] Sensitivity Stages
+                                    [Text] DPI
+                                    [Text] 100
+                                    [Text] 20000
+                                      [Text] 1
+                                    [Edit]  value='300'
+                                    [Slider]  value='300' range=300.0[100.0..20000.0]
+                                      [Text] 2
+                                    [Edit]  value='400'
+                                    [Slider]  value='400' range=400.0[100.0..20000.0]
+                                      [Text] 3
+                                    [Edit]  value='800'
+                                    [Slider]  value='800' range=800.0[100.0..20000.0]
+                                      [Text] 4
+                                    [Edit]  value='6400'
+                                    [Slider]  value='6400' range=6400.0[100.0..20000.0]
+                                      [Text] 5
+                                    [Edit]  value='20000'
+                                    [Slider]  value='20000' range=20000.0[100.0..20000.0]
+                                  [Text] WIRED POLLING RATE
+                                [Button] Adjust the frequency at which the device will report back to the PC. Higher frequencies increase overall responsiveness and reduce input latency. The list of available frequencies depend on the connection type and operating system.
+                                  [Text] The frequency (Hz) of data updates in a second.
+                                  [Text] 125
+                                  [Text] 500
+                                  [Text] 1000
+                                  [Text] MOUSE PROPERTIES
+                                [Button] Launch the Windows Mouse Properties window.
+                                  [Text] Open Windows Mouse Properties

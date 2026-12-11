@@ -1,0 +1,56 @@
+[Pane] Razer Synapse
+              [Document]
+              [Pane] Chrome Legacy Window
+                [Document] Razer Synapse value='file:///C:/Program%20Files/Razer/RazerAppEngine/app-4.0.896/resources/app.asar/electron/index.html'
+                          [Text] SYNAPSE
+                            [Text] SETTINGS
+                            [Text] NAGA PRO
+                [Document]
+                [Pane] Chrome Legacy Window
+                  [Document] NAGA PRO value='https://apps.razer.com/synapse/products/143/ui/index.html?containerId=%7B004A5DD3-2942-5955-A225-27331823F325%7D'
+                            [Button]
+                            [Button]
+                            [Button]
+                              [Text] RAZER NAGA PRO
+                              [Button] go to synapse profile migration
+                            [Menu] app explorer
+                            [Button] go to setting page
+                            [Button] user actions
+                            [Group] profile bar
+                              [Image] Profiles
+                                  [Button] PAVILION16G-Default
+                                      [Text] PAVILION16G-Default
+                                [Button] profile actions
+                            [TabItem] CUSTOMIZE
+                            [TabItem] PERFORMANCE
+                            [TabItem] LIGHTING selected
+                            [TabItem] POWER
+                            [TabItem] CALIBRATION
+                            [Tab]
+                              [Image]
+                              [TabItem] HELP
+                                [Text] BRIGHTNESS
+                                [Button] Adjust the brightness of your device’s lighting.
+                                    [Text] 0
+                                    [Text] 100
+                                    [Text] 14
+                                  [Slider]  value='14' range=14.0[0.0..100.0]
+                                  [Text] SWITCH OFF LIGHTING
+                                [Button] Customize when the device’s lighting will turn off.
+                                [CheckBox] When display is turned Off
+                                      [Text] When display is turned Off
+                                [CheckBox] When idle for (minutes)
+                                      [Text] When idle for (minutes)
+                                    [Text] 1
+                                    [Text] 15
+                                    [Text] 1
+                                  [Slider]  value='1' range=1.0[1.0..15.0]
+                                  [Text] EFFECTS
+                                [Button] Customize your device’s lighting effect from a list of presets, and synchronize it with other Razer Chroma devices that support the selected lighting effect.
+                                    [RadioButton] Quick Effects
+                                    [RadioButton] Advanced Effects
+                                    [Text] Advanced effects are applied across multiple Razer Chroma-enabled devices globally and are not saved to device profile.
+                                    [Text] Chroma Studio
+                                    [Button] Chroma Effect 3
+                                        [Text] Chroma Effect 3
+                                    [Text] LAUNCH CHROMA STUDIO

@@ -1,0 +1,329 @@
+[
+  {
+    "vid_pid": "258A:010C",
+    "interface": 0,
+    "usage_page": "0x0001",
+    "usage": "0x0006",
+    "product": "Gaming Keyboard",
+    "manufacturer": "BY Tech",
+    "release": "0x1100",
+    "path_tail": "VID_258A&PID_010C&MI_00",
+    "descriptor_len": 66,
+    "descriptor_hex": "05010906a101050719e029e715002501750195088102750895018103190029ff150026ff0075089506810005081901290515002501750195059102750395019103c0",
+    "usage_pages": [
+      "0x0001",
+      "0x0007",
+      "0x0008"
+    ],
+    "reports": {
+      "Input id=0": "8 bytes",
+      "Output id=0": "1 bytes"
+    }
+  },
+  {
+    "vid_pid": "258A:010C",
+    "interface": 1,
+    "usage_page": "0x0001",
+    "usage": "0x0002",
+    "product": "Gaming Keyboard",
+    "manufacturer": "BY Tech",
+    "release": "0x1100",
+    "path_tail": "VID_258A&PID_010C&MI_01&Col07",
+    "descriptor_len": 81,
+    "descriptor_hex": "05010902a1010901a10085070509190129051500250175019505810275039501810305010930093116008026ff7f75109502810609381581257f750895018106050c0a38021581257f750895018106c0c0",
+    "usage_pages": [
+      "0x0001",
+      "0x0009",
+      "0x000C"
+    ],
+    "reports": {
+      "Input id=7": "7 bytes"
+    }
+  },
+  {
+    "vid_pid": "258A:010C",
+    "interface": 1,
+    "usage_page": "0x0001",
+    "usage": "0x0006",
+    "product": "Gaming Keyboard",
+    "manufacturer": "BY Tech",
+    "release": "0x1100",
+    "path_tail": "VID_258A&PID_010C&MI_01&Col04",
+    "descriptor_len": 25,
+    "descriptor_hex": "05010906a101850405071904297015002501750195788102c0",
+    "usage_pages": [
+      "0x0001",
+      "0x0007"
+    ],
+    "reports": {
+      "Input id=4": "15 bytes"
+    }
+  },
+  {
+    "vid_pid": "258A:010C",
+    "interface": 1,
+    "usage_page": "0x0001",
+    "usage": "0x0080",
+    "product": "Gaming Keyboard",
+    "manufacturer": "BY Tech",
+    "release": "0x1100",
+    "path_tail": "VID_258A&PID_010C&MI_01&Col01",
+    "descriptor_len": 29,
+    "descriptor_hex": "05010980a10185011981298315002501750195038102750595018103c0",
+    "usage_pages": [
+      "0x0001"
+    ],
+    "reports": {
+      "Input id=1": "1 bytes"
+    }
+  },
+  {
+    "vid_pid": "258A:010C",
+    "interface": 1,
+    "usage_page": "0x000C",
+    "usage": "0x0001",
+    "product": "Gaming Keyboard",
+    "manufacturer": "BY Tech",
+    "release": "0x1100",
+    "path_tail": "VID_258A&PID_010C&MI_01&Col02",
+    "descriptor_len": 25,
+    "descriptor_hex": "050c0901a101850219002aff02150026ff7f751095018100c0",
+    "usage_pages": [
+      "0x000C"
+    ],
+    "reports": {
+      "Input id=2": "2 bytes"
+    }
+  },
+  {
+    "vid_pid": "258A:010C",
+    "interface": 1,
+    "usage_page": "0xFF00",
+    "usage": "0x0001",
+    "product": "Gaming Keyboard",
+    "manufacturer": "BY Tech",
+    "release": "0x1100",
+    "path_tail": "VID_258A&PID_010C&MI_01&Col03",
+    "descriptor_len": 23,
+    "descriptor_hex": "0600ff0901a1018503092f150026ff00750895038102c0",
+    "usage_pages": [
+      "0xFF00"
+    ],
+    "reports": {
+      "Input id=3": "3 bytes"
+    }
+  },
+  {
+    "vid_pid": "258A:010C",
+    "interface": 1,
+    "usage_page": "0xFF00",
+    "usage": "0x0001",
+    "product": "Gaming Keyboard",
+    "manufacturer": "BY Tech",
+    "release": "0x1100",
+    "path_tail": "VID_258A&PID_010C&MI_01&Col05",
+    "descriptor_len": 25,
+    "descriptor_hex": "0600ff0901a101850519012902150026ff0075089505b102c0",
+    "usage_pages": [
+      "0xFF00"
+    ],
+    "reports": {
+      "Feature id=5": "5 bytes"
+    }
+  },
+  {
+    "vid_pid": "258A:010C",
+    "interface": 1,
+    "usage_page": "0xFF00",
+    "usage": "0x0001",
+    "product": "Gaming Keyboard",
+    "manufacturer": "BY Tech",
+    "release": "0x1100",
+    "path_tail": "VID_258A&PID_010C&MI_01&Col06",
+    "descriptor_len": 39,
+    "descriptor_hex": "0600ff0901a10185060902150026ff0075089507810019012902150026ff007508960702b102c0",
+    "usage_pages": [
+      "0xFF00"
+    ],
+    "reports": {
+      "Feature id=6": "519 bytes",
+      "Input id=6": "7 bytes"
+    }
+  },
+  {
+    "vid_pid": "1532:008F",
+    "interface": -1,
+    "usage_page": "0x000C",
+    "usage": "0x0001",
+    "product": "",
+    "manufacturer": "",
+    "release": "0x0101",
+    "path_tail": "VID_1532&PID_008F&MI_00&Col03",
+    "descriptor_len": 25,
+    "descriptor_hex": "050c0901a101850119002aff03150026ff03751095018100c0",
+    "usage_pages": [
+      "0x000C"
+    ],
+    "reports": {
+      "Input id=1": "2 bytes"
+    }
+  },
+  {
+    "vid_pid": "1532:008F",
+    "interface": 0,
+    "usage_page": "0x0001",
+    "usage": "0x0002",
+    "product": "Razer Naga Pro",
+    "manufacturer": "Razer Inc",
+    "release": "0x0100",
+    "path_tail": "VID_1532&PID_008F&MI_00",
+    "descriptor_len": 85,
+    "descriptor_hex": "05010902a1010901a100050919012905150025017501950581027503950181030600ff09401581257f750895028102050109381581257f7508950181060930093116008026ff7f751095028106c07508955ab103c0",
+    "usage_pages": [
+      "0x0001",
+      "0x0009",
+      "0xFF00"
+    ],
+    "reports": {
+      "Feature id=0": "90 bytes",
+      "Input id=0": "8 bytes"
+    }
+  },
+  {
+    "vid_pid": "1532:008F",
+    "interface": 1,
+    "usage_page": "0x0001",
+    "usage": "0x0000",
+    "product": "Razer Naga Pro",
+    "manufacturer": "Razer Inc",
+    "release": "0x0100",
+    "path_tail": "VID_1532&PID_008F&MI_01&Col04",
+    "descriptor_len": 22,
+    "descriptor_hex": "05010900a10185040903150026ff007508950f8100c0",
+    "usage_pages": [
+      "0x0001"
+    ],
+    "reports": {
+      "Input id=4": "15 bytes"
+    }
+  },
+  {
+    "vid_pid": "1532:008F",
+    "interface": 1,
+    "usage_page": "0x0001",
+    "usage": "0x0000",
+    "product": "Razer Naga Pro",
+    "manufacturer": "Razer Inc",
+    "release": "0x0100",
+    "path_tail": "VID_1532&PID_008F&MI_01&Col05",
+    "descriptor_len": 22,
+    "descriptor_hex": "05010900a10185050903150026ff007508950f8100c0",
+    "usage_pages": [
+      "0x0001"
+    ],
+    "reports": {
+      "Input id=5": "15 bytes"
+    }
+  },
+  {
+    "vid_pid": "1532:008F",
+    "interface": 1,
+    "usage_page": "0x0001",
+    "usage": "0x0006",
+    "product": "Razer Naga Pro",
+    "manufacturer": "Razer Inc",
+    "release": "0x0100",
+    "path_tail": "VID_1532&PID_008F&MI_01&Col01",
+    "descriptor_len": 40,
+    "descriptor_hex": "05010906a1018501050719e029e715002501750195088102190029ff150026ff007508950e8100c0",
+    "usage_pages": [
+      "0x0001",
+      "0x0007"
+    ],
+    "reports": {
+      "Input id=1": "15 bytes"
+    }
+  },
+  {
+    "vid_pid": "1532:008F",
+    "interface": 1,
+    "usage_page": "0x0001",
+    "usage": "0x0080",
+    "product": "Razer Naga Pro",
+    "manufacturer": "Razer Inc",
+    "release": "0x0100",
+    "path_tail": "VID_1532&PID_008F&MI_01&Col03",
+    "descriptor_len": 29,
+    "descriptor_hex": "05010980a10185031981298315002501750195038102750595018103c0",
+    "usage_pages": [
+      "0x0001"
+    ],
+    "reports": {
+      "Input id=3": "1 bytes"
+    }
+  },
+  {
+    "vid_pid": "1532:008F",
+    "interface": 1,
+    "usage_page": "0x000C",
+    "usage": "0x0001",
+    "product": "Razer Naga Pro",
+    "manufacturer": "Razer Inc",
+    "release": "0x0100",
+    "path_tail": "VID_1532&PID_008F&MI_01&Col02",
+    "descriptor_len": 25,
+    "descriptor_hex": "050c0901a101850219002a3c021500263c02751095018100c0",
+    "usage_pages": [
+      "0x000C"
+    ],
+    "reports": {
+      "Input id=2": "2 bytes"
+    }
+  },
+  {
+    "vid_pid": "1532:008F",
+    "interface": 2,
+    "usage_page": "0x0001",
+    "usage": "0x0006",
+    "product": "Razer Naga Pro",
+    "manufacturer": "Razer Inc",
+    "release": "0x0100",
+    "path_tail": "VID_1532&PID_008F&MI_02",
+    "descriptor_len": 66,
+    "descriptor_hex": "05010906a101050719e029e715002501750195088102750895018103190029ff150026ff0075089506810005081901290315002501750195039102750595019103c0",
+    "usage_pages": [
+      "0x0001",
+      "0x0007",
+      "0x0008"
+    ],
+    "reports": {
+      "Input id=0": "8 bytes",
+      "Output id=0": "1 bytes"
+    }
+  },
+  {
+    "vid_pid": "1532:008F",
+    "interface": 3,
+    "usage_page": "0x0059",
+    "usage": "0x0001",
+    "product": "Razer Naga Pro",
+    "manufacturer": "(Standard system devices)",
+    "release": "0x0100",
+    "path_tail": "VID_1532&PID_008F&MI_03",
+    "descriptor_len": 325,
+    "descriptor_hex": "05590901a1010902a10285010903150027ffff000075109501b10309040905090609070908150027ffffff7f75209505b103c00920a10285020921150027ffff000075109501b102c00922a10285030921150027ffff000075109501b10209230924092509270926150027ffffff7f75209505b10209280929092a092c092d150026ff0075089505b102c00950a1028504090309551500250875089502b1020921150027ffff000075109508b102095109520953095109520953095109520953095109520953095109520953095109520953095109520953095109520953150026ff0075089518b102c00960a102850509551500250875089501b10209610962150027ffff000075109502b102095109520953150026ff0075089503b102c00970a102850609711500250175089501b102c085070600ff0902150026ff007508953fb102c0",
+    "usage_pages": [
+      "0x0059",
+      "0xFF00"
+    ],
+    "reports": {
+      "Feature id=1": "22 bytes",
+      "Feature id=2": "2 bytes",
+      "Feature id=3": "27 bytes",
+      "Feature id=4": "42 bytes",
+      "Feature id=5": "8 bytes",
+      "Feature id=6": "1 bytes",
+      "Feature id=7": "63 bytes"
+    }
+  }
+]

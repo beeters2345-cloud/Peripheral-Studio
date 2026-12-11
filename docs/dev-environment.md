@@ -87,7 +87,19 @@ Recovery, in order:
 2. If that fails: in an elevated prompt, remove `USBPcap` from the `UpperFilters` value of the USB class key above, then reboot.
 3. If Windows will not boot normally: use Safe Mode or WinRE and do step 2 with `regedit`, loading the SYSTEM hive.
 
-## Post-reboot checklist
+## Post-reboot verification (done 2026-12-11, after the restart at 12:27)
+
+- USBPcap service: **RUNNING**. All USB host controllers and hubs report OK. The F75 and Naga Pro work normally. The runonce window is gone.
+- `tshark -D` lists `\\.\USBPcap1` … `\\.\USBPcap4`. The "Unable to load Npcap" warning only affects network capture and can be ignored.
+- **Capturing needs administrator rights** (USBPcap 1.5 restricts its control devices to admins). Non-elevated captures produce empty files. Use an elevated tshark, which triggers one UAC prompt per capture:
+  ```powershell
+  Start-Process 'C:\Program Files\Wireshark\tshark.exe' -ArgumentList '-i \\.\USBPcap3 -a duration:60 -q -w C:\path\out.pcapng' -Verb RunAs
+  ```
+- Device map at the time of writing: USBPcap3 = external hub with the F75 (address 5), Naga Pro (4) and the USB microphone (3). USBPcap1 = Bluetooth adapter. USBPcap4 = webcam. Addresses change on replug: list them with `USBPcapCMD.exe --extcap-interface \\.\USBPcap3 --extcap-config`.
+- Privacy rule for captures: keep only control transfers (`usb.transfer_type==0x02`) for the device being studied. Interrupt transfers carry keystrokes and must be discarded.
+- Verified live capture: an elevated 5 s capture recorded the injected descriptors of all five devices on the hub.
+
+## Post-reboot checklist (original, kept for reference)
 
 1. Confirm the USB keyboard (F75), the Razer mouse and other USB devices work.
 2. `sc.exe query USBPcap` should show RUNNING, or at least the hubs should report no errors in Device Manager.

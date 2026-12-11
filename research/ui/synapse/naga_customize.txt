@@ -1,0 +1,53 @@
+[Pane] Razer Synapse
+              [Document]
+              [Pane] Chrome Legacy Window
+                [Document] Razer Synapse value='file:///C:/Program%20Files/Razer/RazerAppEngine/app-4.0.896/resources/app.asar/electron/index.html'
+                          [Text] SYNAPSE
+                            [Text] SETTINGS
+                            [Text] NAGA PRO
+                [Document]
+                [Pane] Chrome Legacy Window
+                  [Document] NAGA PRO value='https://apps.razer.com/synapse/products/143/ui/index.html?containerId=%7B004A5DD3-2942-5955-A225-27331823F325%7D'
+                            [Button]
+                            [Button]
+                            [Button]
+                              [Text] RAZER NAGA PRO
+                              [Button] go to synapse profile migration
+                            [Menu] app explorer
+                            [Button] go to setting page
+                            [Button] user actions
+                            [Group] profile bar
+                              [Image] Profiles
+                                  [Button] PAVILION16G-Default
+                                      [Text] PAVILION16G-Default
+                                [Button] profile actions
+                            [TabItem] CUSTOMIZE selected
+                            [TabItem] PERFORMANCE
+                            [TabItem] LIGHTING
+                            [TabItem] POWER
+                            [TabItem] CALIBRATION
+                            [Tab]
+                              [Image]
+                              [TabItem] HELP
+                                    [Image]
+                                                [Text] Left Click
+                                                [Text] Scroll Click
+                                                [Text] Repeat Scroll Up
+                                      [Image] Razer Naga Pro
+                                      [Image] Razer Naga Pro
+                                      [Image] Razer Naga Pro
+                                      [Image] Razer Naga Pro
+                                                [Text] Right Click
+                                                [Text] Scroll Up
+                                                [Text] Q
+                                                [Text] Scroll Down
+                                            [Image]
+                                                [Text] Switch Apps
+                                                [Text] Cycle Up Sensitivity Stages
+                                                [Text] Cycle Up Profile
+                                    [Text] Standard
+                                    [Text] Hypershift
+                                      [Text] HYPERSPEED MULTI-DEVICE PAIRING
+                                    [Button] With the Razer HyperSpeed USB dongle, you can pair an additional HyperSpeed-compatible device using our improved Adaptive Frequency Technology for unmatched speed and latency.
+                                      [Text] Open Pairing Utility
+                                      [Text] To launch the pairing utility, ensure the device is not paired to another dongle or dock, and is connected in 2.4GHz mode.

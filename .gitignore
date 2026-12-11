@@ -21,3 +21,9 @@ __pycache__/
 .vs/
 .idea/
 Thumbs.db
+
+# Third-party source checked out for research only (read, never executed)
+/research/external/
+
+# Screenshots of proprietary vendor UIs: local study material only, never published
+/research/screens/
