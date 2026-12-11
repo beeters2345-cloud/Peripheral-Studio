@@ -36,7 +36,10 @@ Side effects of the capture session:
 - The app's own profile (`profile.dct`) now holds the test assignments. It does not affect the keyboard until the app saves again.
 - The F75 re-enumerated once on its own (14:13:36) while no write was in flight. Cause unknown. Watch for repeats.
 
+- **Synapse and Chroma captured** with the same method (UI Automation by element name, plus scripted clicks): DPI stages, polling rate, brightness, sleep, low battery, all Chroma quick effects and Advanced Effects, and one button remap. Every setting was put back through Synapse, and "LIGHTING APP IN USE: Chroma Studio" was confirmed afterwards. → research/razer-naga-pro.md "Synapse / Chroma capture"
+  - Finding: all Razer lighting on this mouse is software-rendered frames (`0F/03`, 46 ms). The button-binding command `02/0C` is new (not in OpenRazer).
+
 Remaining in Stage 1:
-1. Same methodology for Razer Synapse (Naga Pro) and Chroma Studio: scripted UI + capture of the `1532:008F` control traffic, then decode against OpenRazer.
+1. Optional deeper Razer captures for Stage 6: calibration, macros, Hypershift, 6/12-button plates.
 2. Owner decisions: project licence (recommendation Apache-2.0 / `MIT OR Apache-2.0`) and stack confirmation after the measurements in architecture.md.
 3. Then Stage 2 (implementation inside the planned Synapse-style UI, unchanged).

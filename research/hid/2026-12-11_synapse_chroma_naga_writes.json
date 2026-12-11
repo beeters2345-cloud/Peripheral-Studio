@@ -1,0 +1,710 @@
+[
+ {
+  "label": "(start)",
+  "cmds": [
+   {
+    "note": "plus 10359 custom-frame reports (0x0f/0x03) omitted"
+   }
+  ]
+ },
+ {
+  "label": "Synapse tab PERFORMANCE",
+  "t": 1796981545.573591,
+  "cmds": [
+   {
+    "note": "plus 188 custom-frame reports (0x0f/0x03) omitted"
+   }
+  ]
+ },
+ {
+  "label": "Synapse DPI stage 1: 300 -> 350",
+  "t": 1796981567.196791,
+  "cmds": [
+   {
+    "t": 1796981567.871681,
+    "cls": "0x04",
+    "id": "0x06",
+    "proto": "0x00",
+    "size": 38,
+    "tid": "0x12",
+    "args": "01 01 05 00 01 5e 01 5e 00 00 01 01 90 01 90 00 00 02 03 20 03 20 00 00 03 19 00 19 00 00 00 04 4e 20 4e 20 00 00",
+    "crc_ok": true
+   },
+   {
+    "note": "plus 57 custom-frame reports (0x0f/0x03) omitted"
+   }
+  ]
+ },
+ {
+  "label": "Synapse DPI stage 1: 350 -> 300 (restore)",
+  "t": 1796981571.3584359,
+  "cmds": [
+   {
+    "t": 1796981571.994111,
+    "cls": "0x04",
+    "id": "0x06",
+    "proto": "0x00",
+    "size": 38,
+    "tid": "0x14",
+    "args": "01 01 05 00 01 2c 01 2c 00 00 01 01 90 01 90 00 00 02 03 20 03 20 00 00 03 19 00 19 00 00 00 04 4e 20 4e 20 00 00",
+    "crc_ok": true
+   },
+   {
+    "note": "plus 44 custom-frame reports (0x0f/0x03) omitted"
+   }
+  ]
+ },
+ {
+  "label": "Synapse DPI stage 4: 6400 -> 6500",
+  "t": 1796981575.494711,
+  "cmds": [
+   {
+    "t": 1796981576.13251,
+    "cls": "0x04",
+    "id": "0x06",
+    "proto": "0x00",
+    "size": 38,
+    "tid": "0x16",
+    "args": "01 04 05 00 01 2c 01 2c 00 00 01 01 90 01 90 00 00 02 03 20 03 20 00 00 03 19 64 19 64 00 00 04 4e 20 4e 20 00 00",
+    "crc_ok": true
+   },
+   {
+    "note": "plus 55 custom-frame reports (0x0f/0x03) omitted"
+   }
+  ]
+ },
+ {
+  "label": "Synapse DPI stage 4: 6500 -> 6400 (restore)",
+  "t": 1796981579.637348,
+  "cmds": [
+   {
+    "t": 1796981580.266739,
+    "cls": "0x04",
+    "id": "0x06",
+    "proto": "0x00",
+    "size": 38,
+    "tid": "0x18",
+    "args": "01 04 05 00 01 2c 01 2c 00 00 01 01 90 01 90 00 00 02 03 20 03 20 00 00 03 19 00 19 00 00 00 04 4e 20 4e 20 00 00",
+    "crc_ok": true
+   },
+   {
+    "note": "plus 164 custom-frame reports (0x0f/0x03) omitted"
+   }
+  ]
+ },
+ {
+  "label": "Synapse select active DPI stage 3 (restore)",
+  "t": 1796981596.4936144,
+  "cmds": [
+   {
+    "t": 1796981596.602804,
+    "cls": "0x04",
+    "id": "0x06",
+    "proto": "0x00",
+    "size": 38,
+    "tid": "0x1a",
+    "args": "01 03 05 00 01 2c 01 2c 00 00 01 01 90 01 90 00 00 02 03 20 03 20 00 00 03 19 00 19 00 00 00 04 4e 20 4e 20 00 00",
+    "crc_ok": true
+   },
+   {
+    "note": "plus 201 custom-frame reports (0x0f/0x03) omitted"
+   }
+  ]
+ },
+ {
+  "label": "Synapse polling rate 125",
+  "t": 1796981616.5846713,
+  "cmds": [
+   {
+    "t": 1796981616.709717,
+    "cls": "0x00",
+    "id": "0x0e",
+    "proto": "0x00",
+    "size": 2,
+    "tid": "0x1d",
+    "args": "01 08",
+    "crc_ok": true
+   },
+   {
+    "note": "plus 39 custom-frame reports (0x0f/0x03) omitted"
+   }
+  ]
+ },
+ {
+  "label": "Synapse polling rate 500",
+  "t": 1796981619.728977,
+  "cmds": [
+   {
+    "t": 1796981619.850676,
+    "cls": "0x00",
+    "id": "0x0e",
+    "proto": "0x00",
+    "size": 2,
+    "tid": "0x01",
+    "args": "01 02",
+    "crc_ok": true
+   },
+   {
+    "note": "plus 36 custom-frame reports (0x0f/0x03) omitted"
+   }
+  ]
+ },
+ {
+  "label": "Synapse polling rate 1000 (restore)",
+  "t": 1796981622.8733807,
+  "cmds": [
+   {
+    "t": 1796981622.992265,
+    "cls": "0x00",
+    "id": "0x0e",
+    "proto": "0x00",
+    "size": 2,
+    "tid": "0x04",
+    "args": "01 01",
+    "crc_ok": true
+   },
+   {
+    "note": "plus 230 custom-frame reports (0x0f/0x03) omitted"
+   }
+  ]
+ },
+ {
+  "label": "Synapse sleep after 10 min",
+  "t": 1796981654.9718153,
+  "cmds": [
+   {
+    "t": 1796981655.089386,
+    "cls": "0x07",
+    "id": "0x03",
+    "proto": "0x00",
+    "size": 2,
+    "tid": "0x06",
+    "args": "02 58",
+    "crc_ok": true
+   },
+   {
+    "note": "plus 20 custom-frame reports (0x0f/0x03) omitted"
+   }
+  ]
+ },
+ {
+  "label": "Synapse sleep after 5 min (restore)",
+  "t": 1796981658.5844734,
+  "cmds": [
+   {
+    "t": 1796981658.666255,
+    "cls": "0x07",
+    "id": "0x03",
+    "proto": "0x00",
+    "size": 2,
+    "tid": "0x08",
+    "args": "01 2c",
+    "crc_ok": true
+   },
+   {
+    "note": "plus 44 custom-frame reports (0x0f/0x03) omitted"
+   }
+  ]
+ },
+ {
+  "label": "Synapse low power at 20%",
+  "t": 1796981662.1611707,
+  "cmds": [
+   {
+    "t": 1796981662.257574,
+    "cls": "0x07",
+    "id": "0x01",
+    "proto": "0x00",
+    "size": 1,
+    "tid": "0x0c",
+    "args": "33",
+    "crc_ok": true
+   },
+   {
+    "note": "plus 18 custom-frame reports (0x0f/0x03) omitted"
+   }
+  ]
+ },
+ {
+  "label": "Synapse low power at 5% (restore)",
+  "t": 1796981665.7415152,
+  "cmds": [
+   {
+    "t": 1796981665.830835,
+    "cls": "0x07",
+    "id": "0x01",
+    "proto": "0x00",
+    "size": 1,
+    "tid": "0x0e",
+    "args": "0d",
+    "crc_ok": true
+   },
+   {
+    "note": "plus 153 custom-frame reports (0x0f/0x03) omitted"
+   }
+  ]
+ },
+ {
+  "label": "Synapse tab LIGHTING",
+  "t": 1796981683.039143,
+  "cmds": [
+   {
+    "note": "plus 41 custom-frame reports (0x0f/0x03) omitted"
+   }
+  ]
+ },
+ {
+  "label": "Synapse brightness 50",
+  "t": 1796981686.609841,
+  "cmds": [
+   {
+    "t": 1796981686.761247,
+    "cls": "0x0f",
+    "id": "0x04",
+    "proto": "0x00",
+    "size": 3,
+    "tid": "0x12",
+    "args": "01 00 7f",
+    "crc_ok": true
+   },
+   {
+    "note": "plus 26 custom-frame reports (0x0f/0x03) omitted"
+   }
+  ]
+ },
+ {
+  "label": "Synapse brightness 14 (restore)",
+  "t": 1796981690.19871,
+  "cmds": [
+   {
+    "t": 1796981690.350883,
+    "cls": "0x0f",
+    "id": "0x04",
+    "proto": "0x00",
+    "size": 3,
+    "tid": "0x15",
+    "args": "01 00 23",
+    "crc_ok": true
+   },
+   {
+    "note": "plus 99 custom-frame reports (0x0f/0x03) omitted"
+   }
+  ]
+ },
+ {
+  "label": "Synapse lighting: Quick Effects",
+  "t": 1796981706.733056,
+  "cmds": [
+   {
+    "note": "plus 77 custom-frame reports (0x0f/0x03) omitted"
+   }
+  ]
+ },
+ {
+  "label": "open quick effect list",
+  "t": 1796981726.5791707,
+  "cmds": [
+   {
+    "note": "plus 1 custom-frame reports (0x0f/0x03) omitted"
+   }
+  ]
+ },
+ {
+  "label": "Chroma quick effect Breathing Green",
+  "t": 1796981756.8257415,
+  "cmds": [
+   {
+    "t": 1796981757.053685,
+    "cls": "0x0f",
+    "id": "0x02",
+    "proto": "0x00",
+    "size": 6,
+    "tid": "0x0f",
+    "args": "00 00 08 00 00 00",
+    "crc_ok": true
+   },
+   {
+    "note": "plus 88 custom-frame reports (0x0f/0x03) omitted"
+   }
+  ]
+ },
+ {
+  "label": "Chroma quick effect Wave",
+  "t": 1796981760.9724805,
+  "cmds": [
+   {
+    "note": "plus 44 custom-frame reports (0x0f/0x03) omitted"
+   }
+  ]
+ },
+ {
+  "label": "Chroma quick effect Fire",
+  "t": 1796981765.1170688,
+  "cmds": [
+   {
+    "note": "plus 43 custom-frame reports (0x0f/0x03) omitted"
+   }
+  ]
+ },
+ {
+  "label": "Chroma quick effect Starlight",
+  "t": 1796981769.2610068,
+  "cmds": [
+   {
+    "note": "plus 43 custom-frame reports (0x0f/0x03) omitted"
+   }
+  ]
+ },
+ {
+  "label": "Chroma quick effect Wheel",
+  "t": 1796981773.409514,
+  "cmds": [
+   {
+    "note": "plus 31 custom-frame reports (0x0f/0x03) omitted"
+   }
+  ]
+ },
+ {
+  "label": "Chroma Advanced Effects (restore original)",
+  "t": 1796981777.5542755,
+  "cmds": [
+   {
+    "note": "plus 44 custom-frame reports (0x0f/0x03) omitted"
+   }
+  ]
+ },
+ {
+  "label": "Synapse tab LIGHTING",
+  "t": 1796981813.6773562,
+  "cmds": [
+   {
+    "note": "plus 36 custom-frame reports (0x0f/0x03) omitted"
+   }
+  ]
+ },
+ {
+  "label": "Synapse lighting: Advanced Effects (restore original)",
+  "t": 1796981816.2703428,
+  "cmds": [
+   {
+    "note": "plus 782 custom-frame reports (0x0f/0x03) omitted"
+   }
+  ]
+ },
+ {
+  "label": "Synapse binding: focus key record field",
+  "t": 1796981875.7803147,
+  "cmds": [
+   {
+    "note": "plus 29 custom-frame reports (0x0f/0x03) omitted"
+   }
+  ]
+ },
+ {
+  "label": "Synapse binding: record key K",
+  "t": 1796981876.9290564,
+  "cmds": [
+   {
+    "note": "plus 35 custom-frame reports (0x0f/0x03) omitted"
+   }
+  ]
+ },
+ {
+  "label": "Synapse binding SAVE (Cycle Up Profile button -> K)",
+  "t": 1796981878.4532266,
+  "cmds": [
+   {
+    "t": 1796981878.571076,
+    "cls": "0x02",
+    "id": "0x0c",
+    "proto": "0x00",
+    "size": 10,
+    "tid": "0x1b",
+    "args": "01 0c 00 06 01 06 00 00 00 00",
+    "crc_ok": true
+   },
+   {
+    "t": 1796981878.589651,
+    "cls": "0x02",
+    "id": "0x0c",
+    "proto": "0x00",
+    "size": 10,
+    "tid": "0x1c",
+    "args": "01 35 00 02 02 00 14 00 00 00",
+    "crc_ok": true
+   },
+   {
+    "t": 1796981878.629869,
+    "cls": "0x02",
+    "id": "0x0c",
+    "proto": "0x00",
+    "size": 10,
+    "tid": "0x1d",
+    "args": "01 0e 00 02 02 00 0e 00 00 00",
+    "crc_ok": true
+   },
+   {
+    "t": 1796981878.649922,
+    "cls": "0x02",
+    "id": "0x0c",
+    "proto": "0x00",
+    "size": 10,
+    "tid": "0x1e",
+    "args": "01 55 00 02 02 00 1d 00 00 00",
+    "crc_ok": true
+   },
+   {
+    "t": 1796981878.666949,
+    "cls": "0x02",
+    "id": "0x0c",
+    "proto": "0x00",
+    "size": 10,
+    "tid": "0x00",
+    "args": "01 54 00 02 02 00 1b 00 00 00",
+    "crc_ok": true
+   },
+   {
+    "t": 1796981878.686971,
+    "cls": "0x02",
+    "id": "0x0c",
+    "proto": "0x00",
+    "size": 10,
+    "tid": "0x01",
+    "args": "01 51 00 02 02 00 06 00 00 00",
+    "crc_ok": true
+   },
+   {
+    "t": 1796981878.702729,
+    "cls": "0x02",
+    "id": "0x0c",
+    "proto": "0x00",
+    "size": 10,
+    "tid": "0x02",
+    "args": "01 50 00 02 02 00 19 00 00 00",
+    "crc_ok": true
+   },
+   {
+    "t": 1796981878.724691,
+    "cls": "0x02",
+    "id": "0x0c",
+    "proto": "0x00",
+    "size": 10,
+    "tid": "0x03",
+    "args": "01 53 00 0c 01 01 00 00 00 00",
+    "crc_ok": true
+   },
+   {
+    "t": 1796981878.742401,
+    "cls": "0x02",
+    "id": "0x0c",
+    "proto": "0x00",
+    "size": 10,
+    "tid": "0x04",
+    "args": "01 52 00 02 02 00 1c 00 00 00",
+    "crc_ok": true
+   },
+   {
+    "t": 1796981878.762995,
+    "cls": "0x02",
+    "id": "0x0c",
+    "proto": "0x00",
+    "size": 10,
+    "tid": "0x05",
+    "args": "01 55 01 02 02 00 1d 00 00 00",
+    "crc_ok": true
+   },
+   {
+    "t": 1796981878.779646,
+    "cls": "0x02",
+    "id": "0x0c",
+    "proto": "0x00",
+    "size": 10,
+    "tid": "0x06",
+    "args": "01 54 01 02 02 00 1b 00 00 00",
+    "crc_ok": true
+   },
+   {
+    "t": 1796981878.795003,
+    "cls": "0x02",
+    "id": "0x0c",
+    "proto": "0x00",
+    "size": 10,
+    "tid": "0x07",
+    "args": "01 50 01 02 02 00 06 00 00 00",
+    "crc_ok": true
+   },
+   {
+    "t": 1796981878.816304,
+    "cls": "0x02",
+    "id": "0x0c",
+    "proto": "0x00",
+    "size": 10,
+    "tid": "0x08",
+    "args": "01 51 01 02 02 00 19 00 00 00",
+    "crc_ok": true
+   },
+   {
+    "t": 1796981878.835844,
+    "cls": "0x02",
+    "id": "0x0c",
+    "proto": "0x00",
+    "size": 10,
+    "tid": "0x09",
+    "args": "01 53 01 0c 01 01 00 00 00 00",
+    "crc_ok": true
+   },
+   {
+    "note": "plus 334 custom-frame reports (0x0f/0x03) omitted"
+   }
+  ]
+ },
+ {
+  "label": "Synapse binding SAVE (button back to Default: Cycle Up Profile)",
+  "t": 1796981911.5766304,
+  "cmds": [
+   {
+    "t": 1796981911.689002,
+    "cls": "0x02",
+    "id": "0x0c",
+    "proto": "0x00",
+    "size": 10,
+    "tid": "0x0a",
+    "args": "01 0c 00 06 01 06 00 00 00 00",
+    "crc_ok": true
+   },
+   {
+    "t": 1796981911.706002,
+    "cls": "0x02",
+    "id": "0x0c",
+    "proto": "0x00",
+    "size": 10,
+    "tid": "0x0b",
+    "args": "01 35 00 02 02 00 14 00 00 00",
+    "crc_ok": true
+   },
+   {
+    "t": 1796981911.724604,
+    "cls": "0x02",
+    "id": "0x0c",
+    "proto": "0x00",
+    "size": 10,
+    "tid": "0x0c",
+    "args": "01 55 00 02 02 00 1d 00 00 00",
+    "crc_ok": true
+   },
+   {
+    "t": 1796981911.740959,
+    "cls": "0x02",
+    "id": "0x0c",
+    "proto": "0x00",
+    "size": 10,
+    "tid": "0x0d",
+    "args": "01 54 00 02 02 00 1b 00 00 00",
+    "crc_ok": true
+   },
+   {
+    "t": 1796981911.763851,
+    "cls": "0x02",
+    "id": "0x0c",
+    "proto": "0x00",
+    "size": 10,
+    "tid": "0x0e",
+    "args": "01 51 00 02 02 00 06 00 00 00",
+    "crc_ok": true
+   },
+   {
+    "t": 1796981911.780453,
+    "cls": "0x02",
+    "id": "0x0c",
+    "proto": "0x00",
+    "size": 10,
+    "tid": "0x0f",
+    "args": "01 50 00 02 02 00 19 00 00 00",
+    "crc_ok": true
+   },
+   {
+    "t": 1796981911.798028,
+    "cls": "0x02",
+    "id": "0x0c",
+    "proto": "0x00",
+    "size": 10,
+    "tid": "0x10",
+    "args": "01 53 00 0c 01 01 00 00 00 00",
+    "crc_ok": true
+   },
+   {
+    "t": 1796981911.818157,
+    "cls": "0x02",
+    "id": "0x0c",
+    "proto": "0x00",
+    "size": 10,
+    "tid": "0x11",
+    "args": "01 52 00 02 02 00 1c 00 00 00",
+    "crc_ok": true
+   },
+   {
+    "t": 1796981911.839689,
+    "cls": "0x02",
+    "id": "0x0c",
+    "proto": "0x00",
+    "size": 10,
+    "tid": "0x12",
+    "args": "01 55 01 02 02 00 1d 00 00 00",
+    "crc_ok": true
+   },
+   {
+    "t": 1796981911.856292,
+    "cls": "0x02",
+    "id": "0x0c",
+    "proto": "0x00",
+    "size": 10,
+    "tid": "0x13",
+    "args": "01 54 01 02 02 00 1b 00 00 00",
+    "crc_ok": true
+   },
+   {
+    "t": 1796981911.87492,
+    "cls": "0x02",
+    "id": "0x0c",
+    "proto": "0x00",
+    "size": 10,
+    "tid": "0x14",
+    "args": "01 50 01 02 02 00 06 00 00 00",
+    "crc_ok": true
+   },
+   {
+    "t": 1796981911.894403,
+    "cls": "0x02",
+    "id": "0x0c",
+    "proto": "0x00",
+    "size": 10,
+    "tid": "0x15",
+    "args": "01 51 01 02 02 00 19 00 00 00",
+    "crc_ok": true
+   },
+   {
+    "t": 1796981911.911077,
+    "cls": "0x02",
+    "id": "0x0c",
+    "proto": "0x00",
+    "size": 10,
+    "tid": "0x16",
+    "args": "01 53 01 0c 01 01 00 00 00 00",
+    "crc_ok": true
+   },
+   {
+    "t": 1796981911.932848,
+    "cls": "0x02",
+    "id": "0x0c",
+    "proto": "0x00",
+    "size": 10,
+    "tid": "0x17",
+    "args": "01 0e 00 07 01 04 00 00 00 00",
+    "crc_ok": true
+   },
+   {
+    "note": "plus 419 custom-frame reports (0x0f/0x03) omitted"
+   }
+  ]
+ }
+]

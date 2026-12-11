@@ -29,6 +29,39 @@ OpenRazer `RazerNagaProWired`/`Wireless` methods: DPI x/y, max DPI 20000, DPI st
 
 **Not covered by either project:** button remapping and Hypershift, side-plate detection, onboard profile storage, surface calibration, macros. These need USB captures of Synapse in Stage 6.
 
+## Synapse / Chroma capture (2026-12-11, wired `1532:008F`)
+
+Same method as the AULA capture: Synapse was driven by UI Automation (`tools/uia_act.py`, by element name) and by scripted clicks (`tools/ui_act.py`), with timestamped markers. Control transfers were captured through the privacy filter and decoded with `tools/razer_decode.py`, which uses OpenRazer's 90-byte report layout. Decoded result: `research/hid/2026-12-11_synapse_chroma_naga_writes.json`. Every changed setting was put back through Synapse afterwards (values below).
+
+Owner's settings before the session (restored afterwards):
+- DPI stages on: 300 / 400 / **800 (active, stage 3)** / 6400 / 20000.
+- Polling rate 1000 Hz.
+- Brightness 14 %, with both switch-off options off.
+- Advanced Effects (Chroma Studio).
+- Sleep 5 min, low-power mode at 5 %.
+- Bindings: Q, Switch Apps and Cycle Up Sensitivity Stages customised. Cycle Up Profile at its default.
+
+| Setting | Class / id | Args (captured) | Agrees with OpenRazer |
+|---|---|---|---|
+| DPI stages | `04 / 06` | `01 [active 1-5] [count 05]`, then per stage `[n 0-4] [X u16 BE] [Y u16 BE] 00 00` | yes |
+| Polling rate | `00 / 0E` | `01 [01=1000, 02=500, 08=125]` | rate codes yes. Command id 0E differs from OpenRazer's 05 |
+| Brightness | `0F / 04` | `01 00 [0-255]` (14 % → 23, 50 % → 7F) | yes (extended matrix) |
+| Sleep timer | `07 / 03` | seconds as u16 BE (300 → `01 2C`, 600 → `02 58`) | yes |
+| Low-battery threshold | `07 / 01` | `[percent·255/100]` (5 % → 0D, 20 % → 33) | yes |
+| Lighting mode switch | `0F / 02` | `00 00 08 00 00 00` = custom-frame mode (sent once, when Chroma takes over) | yes |
+| Live frame | `0F / 03` | `00 00 [row 0] [first 0] [last 2]` + 3 × RGB | yes (1 × 3 matrix) |
+| Button binding | `02 / 0C` | `01 [button] [layer 00 std / 01 Hypershift] [type] [len] [data…]` | **not in OpenRazer**: new |
+
+Behaviour learned:
+- **All Chroma lighting is software-rendered**, including Static/Breathing/Wave/Fire/Starlight/Wheel quick effects and Chroma Studio. Synapse sends one mode switch (`0F/02`, effect 08), then streams 3-LED frames every **46 ms (~21.7 fps)**, even while idle. Our RGB engine can do the same, and there are no hardware effect ids to map for this mouse.
+- Editing a DPI stage in Synapse also makes that stage the active one. Our app should keep the user's active stage unless they change it.
+- Changes apply at once (no Save button). Polling rate and power settings are single reports.
+- **Binding Save rewrites the whole button table** (about 14 reports for the visible plate and both layers).
+  - Button `0x0E` = "Cycle Up Profile". Default `07 01 04`. Remapped to K = `02 02 00 0E` (keyboard: length 2, modifiers, HID usage).
+  - Other types seen: `0C 01 01` on button `0x53` (sensitivity cycle up) and `06 01 06` on button `0x0C`. Button ids 0x50-0x55 hold keyboard keys (2-button plate plus top buttons).
+  - Full type map: to finish in Stage 6 with more captures (macro, mouse function, Hypershift), always restoring through Synapse.
+- Not captured: calibration (lift-off, surface), macros, Hypershift edits, profile switching, side plates 6/12. Listed for Stage 6.
+
 ## Coexistence notes
 
 - Synapse's filter driver and services (`RzActionSvc`, Chroma SDK services, `RazerAppEngine`) run all the time. Our app must detect them and either share politely or ask the user to quit Synapse before taking control.
