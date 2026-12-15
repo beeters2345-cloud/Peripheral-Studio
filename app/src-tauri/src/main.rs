@@ -7,15 +7,17 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod ambient;
 mod keyinput;
 mod lighting;
+mod reference;
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use aula_f75::lighting::HardwareLighting;
-use lighting::{Lighting, Settings, Source};
+use lighting::{Lighting, OutputStatus, Power, Settings, Target};
 use ps_core::DeviceInfo;
 use ps_profiles::LightingProfile;
 use tauri::menu::{Menu, MenuItem};
@@ -58,25 +60,25 @@ async fn lighting_read(svc: Svc<'_>, device: String) -> Result<HardwareLighting,
     blocking(move || svc.read(&device)).await
 }
 
+/// The UI's single lighting call: preview immediately and, when allowed, apply to the device.
 #[tauri::command]
-async fn lighting_apply(svc: Svc<'_>, device: String, lighting: HardwareLighting) -> Result<String, String> {
-    let svc = svc.inner().clone();
-    blocking(move || svc.apply(&device, lighting)).await
+fn lighting_set(svc: Svc<'_>, device: String, target: Target, power: Option<Power>) -> Result<(), String> {
+    svc.set_target(&device, target, power)
 }
 
 #[tauri::command]
-fn preview_set(svc: Svc<'_>, device: String, source: Source) -> Result<(), String> {
-    svc.preview(&device, source)
+fn preview_enable(svc: Svc<'_>, device: String, on: bool) -> Result<(), String> {
+    svc.set_preview(&device, on)
 }
 
 #[tauri::command]
-fn live_scene(svc: Svc<'_>, device: String, scene: ps_rgb::Scene) -> Result<(), String> {
-    svc.live_scene(&device, scene)
+fn preview_pause(svc: Svc<'_>, device: String, paused: bool) -> Result<(), String> {
+    svc.set_paused(&device, paused)
 }
 
 #[tauri::command]
-fn preview_stop(svc: Svc<'_>, device: String) {
-    svc.preview_stop(&device);
+fn preview_scene(svc: Svc<'_>, device: String, scene: Option<ps_rgb::Scene>) -> Result<(), String> {
+    svc.set_preview_scene(&device, scene)
 }
 
 #[tauri::command]
@@ -85,9 +87,15 @@ fn preview_key(svc: Svc<'_>, device: String, slot: u16) {
 }
 
 #[tauri::command]
-async fn live_set(svc: Svc<'_>, device: String, on: bool) -> Result<(), String> {
+fn output_status(svc: Svc<'_>, device: String) -> Option<OutputStatus> {
+    svc.status(&device)
+}
+
+/// Stores per-key colours in the keyboard's own per-key memory (explicit request only).
+#[tauri::command]
+async fn lighting_store_per_key(svc: Svc<'_>, device: String, colors: std::collections::BTreeMap<u16, ps_core::Rgb>) -> Result<String, String> {
     let svc = svc.inner().clone();
-    blocking(move || svc.set_live(&device, on)).await
+    blocking(move || svc.store_per_key(&device, colors)).await
 }
 
 #[tauri::command]
@@ -96,8 +104,80 @@ fn settings_get(svc: Svc<'_>) -> Settings {
 }
 
 #[tauri::command]
+fn desk_list(svc: Svc<'_>) -> Result<Vec<serde_json::Value>, String> {
+    svc.store().desks().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn desk_save(svc: Svc<'_>, desk: serde_json::Value) -> Result<serde_json::Value, String> {
+    svc.store().save_desk(desk).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn desk_delete(svc: Svc<'_>, id: String) -> Result<(), String> {
+    svc.store().delete_desk(&id).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn hardware_permission_set(svc: Svc<'_>, adapter: String, on: bool) -> Result<Settings, String> {
+    svc.set_permitted(&adapter, on)
+}
+
+#[tauri::command]
+fn device_diagnostics(svc: Svc<'_>, device: String) -> Result<lighting::Diagnostics, String> {
+    svc.diagnostics(&device)
+}
+
+#[tauri::command]
+fn naga_side_plate_set(svc: Svc<'_>, plate: razer_naga_pro::SidePlate) -> Result<Settings, String> {
+    svc.set_side_plate(plate)
+}
+
+#[tauri::command]
 fn hardware_output_set(svc: Svc<'_>, adapter: String, on: bool) -> Result<Settings, String> {
     svc.set_hardware_output(&adapter, on)
+}
+
+// ---- calibration and ambient awareness -------------------------------------------------------
+
+#[tauri::command]
+fn calibration_get(svc: Svc<'_>, adapter: String) -> Result<ps_profiles::CalibrationState, String> {
+    svc.calibration_state(&adapter)
+}
+
+/// Saves the presets (enable flag, active preset, list) and applies the result immediately.
+#[tauri::command]
+fn calibration_save(svc: Svc<'_>, adapter: String, state: ps_profiles::CalibrationState) -> Result<ps_profiles::CalibrationState, String> {
+    svc.save_calibration(&adapter, state)
+}
+
+/// The calibration wizard's working calibration for one keyboard (`None` = back to the stored one).
+#[tauri::command]
+fn calibration_preview(svc: Svc<'_>, device: String, calibration: Option<ps_rgb::Calibration>) -> Result<(), String> {
+    svc.preview_calibration(&device, calibration)
+}
+
+/// What a calibration does to some colours (for the comparison swatches).
+#[tauri::command]
+fn calibration_correct(calibration: ps_rgb::Calibration, colors: Vec<ps_core::Rgb>) -> Vec<ps_core::Rgb> {
+    let k = calibration.compile();
+    colors.into_iter().map(|c| k.apply_rgb(c)).collect()
+}
+
+/// A test pattern on the keyboard instead of its lighting (`None` = back to the lighting).
+#[tauri::command]
+fn lighting_override(svc: Svc<'_>, device: String, scene: Option<ps_rgb::Scene>) -> Result<(), String> {
+    svc.set_override(&device, scene)
+}
+
+#[tauri::command]
+async fn displays_list() -> Result<Vec<ps_capture::DisplayInfo>, String> {
+    blocking(|| ps_capture::displays().map_err(|e| e.to_string())).await
+}
+
+#[tauri::command]
+fn ambient_status(svc: Svc<'_>) -> Vec<ambient::AmbientStatus> {
+    svc.ambient_status()
 }
 
 // ---- profiles --------------------------------------------------------------------------------
@@ -168,15 +248,22 @@ fn main() {
         .manage(Devices::default())
         .invoke_handler(tauri::generate_handler![
             list_devices,
+            hardware_permission_set,
+            device_diagnostics,
+            naga_side_plate_set,
+            desk_list,
+            desk_save,
+            desk_delete,
             app_info,
             f75_effects,
             lighting_read,
-            lighting_apply,
-            preview_set,
-            preview_stop,
-            live_scene,
+            lighting_set,
+            lighting_store_per_key,
+            preview_enable,
             preview_key,
-            live_set,
+            preview_pause,
+            preview_scene,
+            output_status,
             settings_get,
             hardware_output_set,
             profiles_list,
@@ -187,21 +274,33 @@ fn main() {
             profile_activate,
             profile_export,
             profile_import,
+            calibration_get,
+            calibration_save,
+            calibration_preview,
+            calibration_correct,
+            lighting_override,
+            displays_list,
+            ambient_status,
+            reference::reference_show,
+            reference::reference_hide,
+            reference::reference_pattern,
         ])
         .setup(|app| {
             let handle = app.handle().clone();
             let store = app.state::<Devices>().0.clone();
-            let svc = Lighting::new(handle.clone(), store.clone());
+            let svc = Lighting::new(handle.clone(), store.clone(), ambient::CaptureHub::new());
             app.manage(svc.clone());
             {
                 let svc = svc.clone();
-                keyinput::start(move |slot| svc.key_from_hardware(slot));
+                keyinput::start(move |key| svc.key_from_hardware(key));
             }
+            let svc2 = svc.clone();
             ps_discovery::watch(Duration::from_secs(2), Duration::from_secs(30), move |list| {
                 if let Ok(mut d) = store.lock() {
                     *d = list.clone();
                 }
                 let _ = handle.emit("devices", list);
+                svc2.devices_changed();
             });
 
             let show = MenuItem::with_id(app, "show", "Open Peripheral Studio", true, None::<&str>)?;
@@ -226,6 +325,10 @@ fn main() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            // Only the main window hides to the tray; the reference window just closes.
+            if window.label() != "main" {
+                return;
+            }
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
                 let _ = window.hide();

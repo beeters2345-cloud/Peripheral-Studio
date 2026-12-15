@@ -210,16 +210,16 @@ fn live_mode_switches_to_self_define_and_restores_the_effect() {
 }
 
 #[test]
-fn live_frames_respect_the_minimum_gap_and_skip_repeats() {
+fn live_frames_respect_the_minimum_gap_and_repeat_unchanged_frames() {
     let mut dev = F75::open_verified(sim(), Timing::instant()).unwrap();
     let mut frame = vec![Rgb::BLACK; p::SLOTS];
     for i in 0..4 {
         frame[i] = Rgb::new(255, 0, 0);
-        assert!(dev.stream(&frame).unwrap());
+        dev.stream(&frame).unwrap();
     }
-    assert!(!dev.stream(&frame).unwrap(), "identical frame must be skipped");
+    dev.stream(&frame).unwrap();
     let s = dev.into_io();
-    assert_eq!(s.live.len(), 4);
+    assert_eq!(s.live.len(), 5, "a repeated frame is sent again, as the official app does");
     for w in s.live.windows(2) {
         let gap = w[1].0.duration_since(w[0].0);
         assert!(gap.as_millis() >= p::MIN_LIVE_GAP_MS as u128, "gap {gap:?}");

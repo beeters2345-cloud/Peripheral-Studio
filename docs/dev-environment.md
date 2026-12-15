@@ -22,6 +22,22 @@ All entries below were verified by running them, not just by checking that they 
 
 Verified: a scratch Rust crate using the `hidapi` crate compiled with MSVC and enumerated 26 HID interfaces.
 
+## Desktop shortcut (starts the latest build)
+
+`tools\install_shortcut.ps1` (no admin rights) creates **Peripheral Studio** on the desktop. Add `-StartMenu` for a Start menu entry too. The shortcut opens `bin\Peripheral Studio.exe`, a small launcher (`app\launcher`) with the app icon and no console window. Each time it is opened, the launcher:
+
+1. Fingerprints the source (Cargo files, `crates\`, `app\src`, `app\src-tauri`, frontend config). Build output, `node_modules` and `dist` are ignored.
+2. If anything changed since the installed build, rebuilds the release app in the background. A small progress window shows meanwhile, and the log goes to `bin\launcher.log`. The frontend is built with `node node_modules\vite\bin\vite.js build`, so pnpm is not needed. Packages are installed only when `package.json` or the lockfile changed, with pnpm if available, otherwise through Node's corepack.
+3. Copies the new `peripheral-studio.exe` to `bin\app\` and starts it.
+
+If a build fails, it says so and starts the last working version. If the app is already running (in the tray), it brings that window forward and says how to update. `bin\` is not committed.
+
+Re-run the install script only when the launcher itself changes. Script switches: `--build-only`, `--quiet` (no dialogs), `--force`, `--check` (exit 0 = up to date, 10 = stale).
+
+Why not `cargo build` or the debug exe: a debug build opens a console and loads the dev server URL (`localhost:1420`). Only `cargo tauri build` embeds the interface.
+
+Note for work done inside the packaged Claude desktop app: its `%APPDATA%`/`%LOCALAPPDATA%` writes are redirected to `%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\`. pnpm, and the F75 backups and profiles made from inside it, live there and are not seen by the app started from the desktop. The real app writes its own `%APPDATA%\PeripheralStudio\` on first use.
+
 ## Python research environment (Stage 1 analysis only, not shipped)
 
 - Interpreter: Python 3.14.0 via `py -3.14`. Note: bare `python` on this machine resolves to 3.13 (Store alias), so always use the venv.

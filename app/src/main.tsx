@@ -1,6 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import App from "./App";
+import { ReferenceView } from "./lighting/ReferenceView";
 import "./styles/tokens.css";
 import "./styles/app.css";
 
@@ -10,8 +12,16 @@ window.addEventListener("contextmenu", (e) => {
   if (!t.closest("input, textarea, dd")) e.preventDefault();
 });
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+async function start() {
+  // Development only: a simulated keyboard for reviewing the interface in a browser.
+  if (import.meta.env.DEV && new URLSearchParams(location.search).has("demo")) (await import("./dev/demo")).installDemo();
+  // The calibration wizard's full-screen reference colour runs in its own window.
+  let label = "main";
+  try { label = getCurrentWindow().label; } catch { /* plain browser: no Tauri window */ }
+  createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      {label === "reference" ? <ReferenceView /> : <App />}
+    </StrictMode>,
+  );
+}
+start();

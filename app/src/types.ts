@@ -36,7 +36,7 @@ export interface KeyPos {
   w: number;
   h: number;
   led: number | null;
-  shape: "key" | "knob";
+  shape: "key" | "knob" | "zone" | "round";
 }
 
 export interface Layout {
@@ -60,8 +60,11 @@ export interface DeviceInfo {
   battery: number | null;
   interfaces: number;
   conflicts: string[];
+  /** Software that also changes the device without blocking it. */
+  notices?: string[];
   capabilities: { pages: Page[]; features: Feature[] };
   layout: Layout | null;
+  lighting?: import("./lighting/api").LightingModel | null;
 }
 
 export const SUPPORT_LABEL: Record<Support, string> = {

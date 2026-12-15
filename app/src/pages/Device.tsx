@@ -48,8 +48,10 @@ function StaticProfile() {
   );
 }
 
-export function DevicePage({ device, page }: { device: DeviceInfo; page: string }) {
-  const editor = device.layout && (page === "lighting" || page === "studio");
+export function DevicePage({ device, page, onPage }: { device: DeviceInfo; page: string; onPage: (p: string) => void }) {
+  // Chroma Studio fills the window like Razer's; it has no cards below it.
+  if (device.layout && page === "studio") return <StudioPage />;
+  const editor = device.layout && page === "lighting";
   const features = device.capabilities.features.filter((f) => f.page === page);
   const groups = GROUPS[page] ?? [{ title: page, prefix: [""] }];
   const showArt = !editor && (page === "customize" || page === "lighting");
@@ -72,7 +74,7 @@ export function DevicePage({ device, page }: { device: DeviceInfo; page: string 
       {showArt && (
         <div className="illustration"><DeviceArt device={device} size="page" /></div>
       )}
-      {editor && (page === "lighting" ? <LightingPage /> : <StudioPage />)}
+      {editor && <LightingPage onOpenStudio={() => onPage("studio")} />}
       <div className="stack">
         {groups.map((g) => {
           const list = features.filter((f) => g.prefix.some((p) => f.id.startsWith(p)));

@@ -1,10 +1,16 @@
-// Per-device lighting state shared by the profile bar, the Lighting page and the Studio page.
+// Per-device lighting state shared by the profile bar, the Lighting page and Chroma Studio.
+//
+// There is no Save button. Every change becomes the device's new target at once (the backend
+// shows it in the preview and, when sync is on, on the keyboard: firmware effects are written
+// after a short debounce, Studio scenes are streamed), and the active profile is saved on this
+// computer shortly after the last change.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { hasBackend } from "../backend";
 import type { DeviceInfo } from "../types";
 import {
-  api, defaultScene, DEFAULT_COLORS, onFrame, onLiveStatus,
-  type EffectInfo, type HardwareLighting, type Hex, type LightingProfile, type Scene,
+  api, defaultScene, DEFAULT_COLORS, normScene, onFrame, onOutputStatus,
+  type EffectInfo, type HardwareLighting, type Hex, type LightingModel, type LightingProfile, type OutputStatus, type Power, type Scene,
+  type Settings, type SidePlate, type Target,
 } from "./api";
 
 /** Mirror of aula_f75::protocol::EFFECTS, used until the backend answers (and in browser dev mode). */
@@ -20,25 +26,51 @@ const FALLBACK_EFFECTS: EffectInfo[] = [
     { id: 0, label: "Off", app_name: "OFF", speed: false, colour: false, brightness: false },
   ]);
 
-export const defaultHardware = (): HardwareLighting => ({ mode: "effect", effect: 11, brightness: 9, speed: 2, colour: 7, palette: [...DEFAULT_COLORS] });
+export const defaultHardware = (): HardwareLighting => ({ mode: "effect", effect: 1, brightness: 9, speed: 2, colour: 0, palette: ["#ffffff", ...DEFAULT_COLORS.slice(1)] });
+/** Quick Effect of a device without firmware effects (Naga Pro, ASUS keyboard). */
+export const defaultQuick = (): HardwareLighting => ({ mode: "quick", effect: { type: "static", color: "#ffffff" }, brightness: 1 });
+export const defaultPower = (): Power => ({
+  lights_on: true,
+  switch_off: { display_off: false, idle: false, idle_minutes: 5, battery: false, battery_brightness: 50, battery_idle_minutes: 1 },
+});
 
+/** Devices whose effects are all rendered by Peripheral Studio (no firmware effects). */
+export const isSoftware = (adapter: string) => adapter !== "aula-f75";
+
+/** A Quick Effect as the scene the backend renders. */
+export function quickScene(hw: HardwareLighting): Scene {
+  if (hw.mode !== "quick") return { layers: [], brightness: 1, groups: [] };
+  return {
+    layers: [{ id: "quick", name: "Quick effect", visible: true, opacity: 1, blend: "normal", effect: hw.effect, mask: null, group: null }],
+    brightness: hw.brightness, groups: [],
+  };
+}
+
+/** Quick Effects = the keyboard's own effects; Advanced Effects = the Chroma Studio scene. */
 export type Source = "hardware" | "studio";
 export type Message = { tone: "info" | "warn" | "ok"; text: string } | null;
 
 /** Studio scene with undo history. `base` is the state before an uncommitted continuous edit. */
 interface Editor { scene: Scene; past: Scene[]; future: Scene[]; base: Scene | null }
 const LIMIT = 100;
+const AUTOSAVE_MS = 800;
 
 export interface LightingState {
   device: DeviceInfo;
   adapter: string;
   backend: boolean;
   effects: EffectInfo[];
+  /** All effects rendered by Peripheral Studio (Quick Effects are software effects). */
+  software: boolean;
+  model: LightingModel | null;
+  settings: Settings | null;
+  setPermission: (on: boolean) => Promise<void>;
+  setSidePlate: (p: SidePlate) => Promise<void>;
 
   hw: HardwareLighting;
   setHw: (h: HardwareLighting) => void;
   scene: Scene;
-  /** `commit = false` for continuous edits (slider drags) that should merge into one undo step. */
+  /** `commit = false` for continuous edits (slider drags, brush strokes) merged into one undo step. */
   setScene: (s: Scene, commit?: boolean) => void;
   undo: () => void;
   redo: () => void;
@@ -46,13 +78,16 @@ export interface LightingState {
   canRedo: boolean;
   source: Source;
   setSource: (s: Source) => void;
+  power: Power;
+  setPower: (p: Power) => void;
 
   profiles: LightingProfile[];
   activeId: string | null;
   profileName: string;
-  dirty: boolean;
-  selectProfile: (id: string | null) => void;
-  saveProfile: (asNewName?: string) => Promise<void>;
+  /** Changes not yet written to the profile file. */
+  pendingSave: boolean;
+  selectProfile: (id: string) => void;
+  newProfile: (name: string) => Promise<void>;
   renameProfile: (name: string) => Promise<void>;
   duplicateProfile: () => Promise<void>;
   deleteProfile: () => Promise<void>;
@@ -61,12 +96,13 @@ export interface LightingState {
 
   hardwareOutput: boolean;
   setHardwareOutput: (on: boolean) => Promise<void>;
+  status: OutputStatus | null;
   canSend: { ok: boolean; reason: string };
   busy: boolean;
   readFromKeyboard: () => Promise<void>;
-  applyToKeyboard: () => Promise<void>;
-  live: boolean;
-  setLive: (on: boolean) => Promise<void>;
+  storeInKeyboard: (colors: Record<string, Hex>) => Promise<void>;
+  paused: boolean;
+  setPaused: (p: boolean) => void;
 
   message: Message;
   setMessage: (m: Message) => void;
@@ -74,79 +110,156 @@ export interface LightingState {
 
 const Ctx = createContext<LightingState | null>(null);
 
-/** Drafts survive switching tabs (the provider unmounts with its tab). */
-interface Draft { hw: HardwareLighting; ed: Editor; source: Source; activeId: string | null; dirty: boolean; live: boolean }
-const drafts = new Map<string, Draft>();
-
 export function useLighting(): LightingState {
   const v = useContext(Ctx);
   if (!v) throw new Error("useLighting outside LightingProvider");
   return v;
 }
 
+/** Undo history survives switching device tabs (the provider unmounts with its tab). */
+const histories = new Map<string, { profile: string | null; ed: Editor }>();
+
 export function LightingProvider({ device, children }: { device: DeviceInfo; children: ReactNode }) {
   const backend = hasBackend();
   const adapter = device.adapter ?? "unknown";
-  const draft = drafts.get(device.id);
+  const software = isSoftware(adapter);
+  const model = device.lighting ?? (software ? null : { kind: "per_key_rgb" as const });
+  const baseHw = software ? defaultQuick : defaultHardware;
   const [effects, setEffects] = useState<EffectInfo[]>(FALLBACK_EFFECTS);
-  const [hw, setHwRaw] = useState<HardwareLighting>(() => draft?.hw ?? defaultHardware());
-  const [ed, setEd] = useState<Editor>(() => draft?.ed ?? { scene: defaultScene(), past: [], future: [], base: null });
+  const [settings, setSettings] = useState<Settings | null>(null);
+  const [hw, setHwRaw] = useState<HardwareLighting>(baseHw);
+  const [ed, setEd] = useState<Editor>(() => ({ scene: defaultScene(), past: [], future: [], base: null }));
   const scene = ed.scene;
-  const [source, setSourceRaw] = useState<Source>(draft?.source ?? "hardware");
+  const [source, setSourceRaw] = useState<Source>("hardware");
+  const [power, setPowerRaw] = useState<Power>(defaultPower);
   const [profiles, setProfiles] = useState<LightingProfile[]>([]);
-  const [activeId, setActiveId] = useState<string | null>(draft?.activeId ?? null);
-  const [dirty, setDirty] = useState(draft?.dirty ?? false);
+  const [activeId, setActiveId] = useState<string | null>(null);
   const [hardwareOutput, setHwOut] = useState(false);
+  const [status, setStatus] = useState<OutputStatus | null>(null);
   const [busy, setBusy] = useState(false);
-  const [live, setLiveRaw] = useState(draft?.live ?? false);
+  const [paused, setPausedRaw] = useState(false);
   const [message, setMessage] = useState<Message>(null);
+  /** Set once the state reflects a profile or a user edit: only then is it sent to the device. */
+  const [ready, setReady] = useState(false);
+  /** Bumped by every user edit; the autosave follows it. */
+  const [edits, setEdits] = useState(0);
+  const [savedEdits, setSavedEdits] = useState(0);
 
   const fail = useCallback((e: unknown) => setMessage({ tone: "warn", text: e instanceof Error ? e.message : String(e) }), []);
+  const touch = useCallback(() => { setEdits((n) => n + 1); setReady(true); }, []);
 
   const load = useCallback((p: LightingProfile | null) => {
-    setHwRaw(p?.lighting.hardware ?? defaultHardware());
-    setEd({ scene: p?.lighting.studio ?? defaultScene(), past: [], future: [], base: null });
-    setSourceRaw(p?.lighting.source ?? "hardware");
-    setDirty(false);
-  }, []);
+    const l = p?.lighting;
+    const stored = l?.hardware ?? null;
+    // A device without firmware effects only keeps Quick Effects; F75 blocks never apply to it.
+    setHwRaw(stored && (stored.mode === "quick") === software ? stored : baseHw());
+    const kept = histories.get(device.id);
+    const studio = l?.studio ? normScene(l.studio) : defaultScene();
+    setEd(kept && kept.profile === (p?.id ?? null) && JSON.stringify(kept.ed.scene) === JSON.stringify(studio)
+      ? kept.ed
+      : { scene: studio, past: [], future: [], base: null });
+    setSourceRaw(l?.source ?? "hardware");
+    setPowerRaw({ lights_on: l?.lights_on ?? true, switch_off: l?.switch_off ?? defaultPower().switch_off });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [device.id, software]);
 
-  // Initial load: effects, settings, profiles (all local; nothing is read from the keyboard here).
+  // ---- initial load: effects, settings, profiles, status (nothing is written here) ----------
   useEffect(() => {
     if (!backend) return;
     api.effects().then(setEffects).catch(() => {});
-    api.settings().then((s) => setHwOut(!!s.hardware_output[adapter])).catch(() => {});
-    const restored = drafts.has(device.id);
-    api.profiles(adapter).then(({ profiles, active }) => {
+    api.settings().then((s) => { setSettings(s); setHwOut(!!s.hardware_output[adapter]); }).catch(() => {});
+    api.status(device.id).then((s) => s && setStatus(s)).catch(() => {});
+    api.profiles(adapter).then(async ({ profiles, active }) => {
       setProfiles(profiles);
-      if (restored) return;
-      setActiveId(active);
-      load(profiles.find((p) => p.id === active) ?? null);
+      const p = profiles.find((x) => x.id === active) ?? profiles[0] ?? null;
+      if (p) {
+        load(p);
+        setActiveId(p.id);
+        if (p.id !== active) await api.activateProfile(adapter, p.id);
+        setReady(true);
+        return;
+      }
+      // First run: start a "Default" profile from what the keyboard shows now (read-only), so
+      // opening the app changes nothing on the keyboard.
+      let lighting: HardwareLighting | null = null;
+      if (!software) {
+        try { lighting = await api.read(device.id); } catch { /* keyboard busy or not readable */ }
+      }
+      const created = await api.saveProfile({
+        id: "", name: "Default", adapter, modified: 0,
+        lighting: { source: "hardware", hardware: lighting ?? baseHw(), studio: defaultScene(), ...defaultPower() },
+      });
+      await api.activateProfile(adapter, created.id);
+      setProfiles([created]);
+      setActiveId(created.id);
+      load(created);
+      // Only a profile read from the keyboard is sent: it matches the keyboard, so nothing is written.
+      // Software devices start with the default (static white) and nothing stored on the device.
+      if (lighting || software) setReady(true);
     }).catch(fail);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [backend, adapter, device.id, load, fail]);
 
-  const snapshot = useRef<Draft | null>(null);
-  snapshot.current = { hw, ed: { ...ed, base: null, past: ed.base ? [...ed.past, ed.base] : ed.past }, source, activeId, dirty, live };
-  useEffect(() => () => { if (snapshot.current) drafts.set(device.id, snapshot.current); }, [device.id]);
+  useEffect(() => onOutputStatus(device.id, setStatus), [device.id]);
 
-  useEffect(() => onLiveStatus(device.id, (s) => {
-    setLiveRaw(s.on);
-    setMessage({ tone: s.on ? "ok" : "info", text: s.message });
-  }), [device.id]);
+  // Keep the undo history when the tab closes.
+  const edRef = useRef(ed);
+  edRef.current = ed;
+  const activeRef = useRef(activeId);
+  activeRef.current = activeId;
+  useEffect(() => () => { histories.set(device.id, { profile: activeRef.current, ed: { ...edRef.current, base: null } }); }, [device.id]);
 
-  // Keep the live output's scene current wherever it is edited from.
+  // ---- the device target follows every change -----------------------------------------------
+  const target: Target = useMemo(
+    () => (source === "studio" ? { kind: "scene", scene }
+      : hw.mode === "quick" ? { kind: "scene", scene: quickScene(hw) }
+      : { kind: "native", lighting: hw }),
+    [source, scene, hw],
+  );
+  const targetJson = JSON.stringify(target);
+  const powerJson = JSON.stringify(power);
   useEffect(() => {
-    if (live) api.liveScene(device.id, scene).catch(() => {});
-  }, [live, scene, device.id]);
+    if (!backend || !ready) return;
+    // Coalesce bursts (a slider drag) into one message per frame; the backend debounces writes.
+    const t = setTimeout(() => api.set(device.id, JSON.parse(targetJson), JSON.parse(powerJson)).catch(fail), 16);
+    return () => clearTimeout(t);
+  }, [backend, ready, device.id, targetJson, powerJson, fail]);
 
-  const setHw = useCallback((h: HardwareLighting) => { setHwRaw(h); setDirty(true); }, []);
-  const setSource = useCallback((s: Source) => { setSourceRaw(s); setDirty(true); }, []);
+  // ---- autosave -----------------------------------------------------------------------------
+  const current = profiles.find((p) => p.id === activeId) ?? null;
+  const lightingJson = JSON.stringify({ source, hardware: hw, studio: scene, ...power });
+  const saveNow = useCallback(async () => {
+    if (!backend || !current) return;
+    const upTo = edits;
+    try {
+      const saved = await api.saveProfile({ ...current, lighting: JSON.parse(lightingJson) });
+      setProfiles((ps) => ps.map((p) => (p.id === saved.id ? saved : p)));
+      setSavedEdits((n) => Math.max(n, upTo));
+    } catch (e) { fail(e); }
+  }, [backend, current, lightingJson, edits, fail]);
+  const saveRef = useRef(saveNow);
+  saveRef.current = saveNow;
+  useEffect(() => {
+    if (edits === savedEdits) return;
+    const t = setTimeout(() => saveRef.current(), AUTOSAVE_MS);
+    return () => clearTimeout(t);
+  }, [edits, savedEdits, lightingJson]);
+  // Flush on unmount (tab closed).
+  const pending = useRef(false);
+  pending.current = edits !== savedEdits;
+  useEffect(() => () => { if (pending.current) saveRef.current(); }, []);
+
+  // ---- edits --------------------------------------------------------------------------------
+  const setHw = useCallback((h: HardwareLighting) => { setHwRaw(h); touch(); }, [touch]);
+  const setSource = useCallback((s: Source) => { setSourceRaw(s); touch(); }, [touch]);
+  const setPower = useCallback((p: Power) => { setPowerRaw(p); touch(); }, [touch]);
 
   const setScene = useCallback((s: Scene, commit = true) => {
     setEd((e) => commit
       ? { scene: s, past: [...e.past, e.base ?? e.scene].slice(-LIMIT), future: [], base: null }
       : { scene: s, past: e.past, future: [], base: e.base ?? e.scene });
-    setDirty(true);
-  }, []);
+    touch();
+  }, [touch]);
 
   // A continuous edit with no closing commit becomes one undo step after a short pause.
   useEffect(() => {
@@ -161,59 +274,57 @@ export function LightingProvider({ device, children }: { device: DeviceInfo; chi
       if (!past.length) return e;
       return { scene: past[past.length - 1], past: past.slice(0, -1), future: [e.scene, ...e.future], base: null };
     });
-    setDirty(true);
-  }, []);
+    touch();
+  }, [touch]);
 
   const redo = useCallback(() => {
     setEd((e) => (e.future.length ? { scene: e.future[0], past: [...e.past, e.scene], future: e.future.slice(1), base: null } : e));
-    setDirty(true);
-  }, []);
+    touch();
+  }, [touch]);
 
-  const current = profiles.find((p) => p.id === activeId) ?? null;
-
+  // ---- profiles -----------------------------------------------------------------------------
   const reloadProfiles = useCallback(async (active: string | null) => {
     const { profiles } = await api.profiles(adapter);
     setProfiles(profiles);
     setActiveId(active);
     await api.activateProfile(adapter, active);
+    return profiles;
   }, [adapter]);
 
-  const lightingOf = useCallback(() => ({ source, hardware: hw, studio: scene }), [source, hw, scene]);
-
-  const selectProfile = useCallback((id: string | null) => {
-    const p = profiles.find((x) => x.id === id) ?? null;
-    load(p);
-    setActiveId(p?.id ?? null);
-    if (backend) api.activateProfile(adapter, p?.id ?? null).catch(fail);
-    setMessage(p ? { tone: "info", text: `Loaded “${p.name}”. Use Save to keyboard or Live output to send it to the device.` } : null);
-  }, [profiles, load, backend, adapter, fail]);
-
-  const saveProfile = useCallback(async (asNewName?: string) => {
+  const selectProfile = useCallback(async (id: string) => {
+    if (id === activeId) return;
     try {
-      const saved = await api.saveProfile({
-        id: asNewName !== undefined || !current ? "" : current.id,
-        name: asNewName ?? current?.name ?? "New profile",
-        adapter,
-        modified: 0,
-        lighting: lightingOf(),
-      });
-      await reloadProfiles(saved.id);
-      setDirty(false);
-      setMessage({ tone: "ok", text: `Profile “${saved.name}” saved on this computer.` });
+      if (pending.current) await saveRef.current();
+      const list = await reloadProfiles(id);
+      const p = list.find((x) => x.id === id) ?? null;
+      load(p);
+      setSavedEdits(edits);
+      setReady(true);
+      if (p) setMessage({ tone: "info", text: `Switched to “${p.name}”.` });
     } catch (e) { fail(e); }
-  }, [current, adapter, lightingOf, reloadProfiles, fail]);
+  }, [activeId, reloadProfiles, load, edits, fail]);
+
+  const newProfile = useCallback(async (name: string) => {
+    try {
+      if (pending.current) await saveRef.current();
+      const saved = await api.saveProfile({ id: "", name, adapter, modified: 0, lighting: JSON.parse(lightingJson) });
+      await reloadProfiles(saved.id);
+      setMessage({ tone: "ok", text: `Created “${saved.name}” from the current lighting.` });
+    } catch (e) { fail(e); }
+  }, [adapter, lightingJson, reloadProfiles, fail]);
 
   const renameProfile = useCallback(async (name: string) => {
-    if (!current) return saveProfile(name);
+    if (!current) return;
     try {
       await api.renameProfile(adapter, current.id, name);
       await reloadProfiles(current.id);
     } catch (e) { fail(e); }
-  }, [current, adapter, reloadProfiles, saveProfile, fail]);
+  }, [current, adapter, reloadProfiles, fail]);
 
   const duplicateProfile = useCallback(async () => {
     if (!current) return;
     try {
+      if (pending.current) await saveRef.current();
       const p = await api.duplicateProfile(adapter, current.id);
       await reloadProfiles(p.id);
       load(p);
@@ -224,15 +335,24 @@ export function LightingProvider({ device, children }: { device: DeviceInfo; chi
     if (!current) return;
     try {
       await api.deleteProfile(adapter, current.id);
-      await reloadProfiles(null);
-      load(null);
+      setSavedEdits(edits);
+      const rest = profiles.filter((p) => p.id !== current.id);
+      if (rest.length) {
+        await reloadProfiles(rest[0].id);
+        load(rest[0]);
+      } else {
+        // Always keep one profile: the current lighting stays as a new Default.
+        const p = await api.saveProfile({ id: "", name: "Default", adapter, modified: 0, lighting: JSON.parse(lightingJson) });
+        await reloadProfiles(p.id);
+      }
       setMessage({ tone: "info", text: `Profile “${current.name}” deleted.` });
     } catch (e) { fail(e); }
-  }, [current, adapter, reloadProfiles, load, fail]);
+  }, [current, adapter, profiles, edits, lightingJson, reloadProfiles, load, fail]);
 
   const exportProfile = useCallback(async () => {
     if (!current) return;
     try {
+      if (pending.current) await saveRef.current();
       const { save } = await import("@tauri-apps/plugin-dialog");
       const path = await save({ defaultPath: `${current.name}.psprofile.json`, filters: [{ name: "Peripheral Studio profile", extensions: ["json"] }] });
       if (!path) return;
@@ -246,75 +366,98 @@ export function LightingProvider({ device, children }: { device: DeviceInfo; chi
       const { open } = await import("@tauri-apps/plugin-dialog");
       const path = await open({ multiple: false, filters: [{ name: "Peripheral Studio profile", extensions: ["json"] }] });
       if (!path || Array.isArray(path)) return;
+      if (pending.current) await saveRef.current();
       const p = await api.importProfile(adapter, path);
       await reloadProfiles(p.id);
       load(p);
+      setReady(true);
       setMessage({ tone: "ok", text: `Imported “${p.name}”.` });
     } catch (e) { fail(e); }
   }, [adapter, reloadProfiles, load, fail]);
 
+  // ---- device -------------------------------------------------------------------------------
+  const noun = device.kind === "mouse" ? "mouse" : "keyboard";
   const canSend = useMemo(() => {
     if (!backend) return { ok: false, reason: "The Peripheral Studio core is not running." };
-    if (device.connection !== "wired") return { ok: false, reason: "Connect the keyboard with the cable. Lighting over the receiver or Bluetooth is not verified." };
-    if (device.conflicts.length) return { ok: false, reason: `${device.conflicts.join(", ")} is running and shares the keyboard. Close it first.` };
-    if (device.identity.state !== "confirmed") return { ok: false, reason: "The keyboard's identity is not verified." };
-    if (!hardwareOutput) return { ok: false, reason: "Hardware output is off." };
+    if (!software && device.connection !== "wired") return { ok: false, reason: "Connect the keyboard with the cable. Lighting over the receiver or Bluetooth is not verified." };
+    if (device.connection === "bluetooth") return { ok: false, reason: `Lighting over Bluetooth is not supported on this ${noun}.` };
+    if (software && !(settings?.permitted ?? []).includes(adapter))
+      return { ok: false, reason: `Turn on Sync with ${noun} to let Peripheral Studio control it. Until then changes show in the preview only.` };
+    if (device.conflicts.length) return { ok: false, reason: `${device.conflicts.join(", ")} is running and shares the ${noun}. Close it first.` };
+    if (device.identity.state !== "confirmed") return { ok: false, reason: `The ${noun}'s identity is not verified.` };
+    if (!hardwareOutput) return { ok: false, reason: `Sync with ${noun} is off: changes show in the preview only.` };
     return { ok: true, reason: "" };
-  }, [backend, device, hardwareOutput]);
+  }, [backend, device, hardwareOutput, software, settings, adapter, noun]);
+
+  const setPermission = useCallback(async (on: boolean) => {
+    try {
+      const s = await api.setPermission(adapter, on);
+      setSettings(s);
+      setHwOut(!!s.hardware_output[adapter]);
+    } catch (e) { fail(e); }
+  }, [adapter, fail]);
+  const setSidePlate = useCallback(async (p: SidePlate) => {
+    try { setSettings(await api.setSidePlate(p)); } catch (e) { fail(e); }
+  }, [fail]);
 
   const setHardwareOutput = useCallback(async (on: boolean) => {
     try {
       const s = await api.setHardwareOutput(adapter, on);
+      setSettings(s);
       setHwOut(!!s.hardware_output[adapter]);
-      if (!on && live) await api.live(device.id, false);
+      setReady(true);
     } catch (e) { fail(e); }
-  }, [adapter, live, device.id, fail]);
+  }, [adapter, fail]);
 
   const readFromKeyboard = useCallback(async () => {
     setBusy(true);
     try {
       const h = await api.read(device.id);
       setHw(h);
-      setMessage({ tone: "ok", text: "Read the keyboard's current lighting. Nothing was changed on the keyboard." });
+      setSource("hardware");
+      setMessage({ tone: "ok", text: "Loaded the keyboard's stored lighting into this profile." });
     } catch (e) { fail(e); } finally { setBusy(false); }
-  }, [device.id, setHw, fail]);
+  }, [device.id, setHw, setSource, fail]);
 
-  const applyToKeyboard = useCallback(async () => {
+  const storeInKeyboard = useCallback(async (colors: Record<string, Hex>) => {
     setBusy(true);
     try {
-      setMessage({ tone: "ok", text: await api.apply(device.id, hw) });
+      setMessage({ tone: "ok", text: await api.storePerKey(device.id, colors) });
     } catch (e) { fail(e); } finally { setBusy(false); }
-  }, [device.id, hw, fail]);
+  }, [device.id, fail]);
 
-  const setLive = useCallback(async (on: boolean) => {
-    try {
-      if (on) await api.liveScene(device.id, scene);
-      await api.live(device.id, on);
-      if (on) setMessage({ tone: "info", text: "Starting live output…" });
-    } catch (e) { fail(e); }
-  }, [device.id, scene, fail]);
+  const setPaused = useCallback((p: boolean) => {
+    setPausedRaw(p);
+    if (backend) api.pause(device.id, p).catch(fail);
+  }, [backend, device.id, fail]);
 
   const value: LightingState = {
-    device, adapter, backend, effects,
-    hw, setHw, scene, setScene, undo, redo, canUndo: ed.past.length > 0 || !!ed.base, canRedo: ed.future.length > 0, source, setSource,
-    profiles, activeId, profileName: current?.name ?? "Unsaved profile", dirty,
-    selectProfile, saveProfile, renameProfile, duplicateProfile, deleteProfile, exportProfile, importProfile,
-    hardwareOutput, setHardwareOutput, canSend, busy, readFromKeyboard, applyToKeyboard, live, setLive,
+    device, adapter, backend, effects, software, model, settings, setPermission, setSidePlate,
+    hw, setHw, scene, setScene, undo, redo, canUndo: ed.past.length > 0 || !!ed.base, canRedo: ed.future.length > 0,
+    source, setSource, power, setPower,
+    profiles, activeId, profileName: current?.name ?? "Default", pendingSave: edits !== savedEdits,
+    selectProfile, newProfile, renameProfile, duplicateProfile, deleteProfile, exportProfile, importProfile,
+    hardwareOutput, setHardwareOutput, status, canSend, busy, readFromKeyboard, storeInKeyboard, paused, setPaused,
     message, setMessage,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
-/** Subscribes the preview to rendered frames while the calling page is shown. */
-export function usePreviewFrames(deviceId: string, src: { kind: "studio"; scene: Scene } | { kind: "hardware"; lighting: HardwareLighting }) {
-  const [frame, setFrame] = useState<{ colors: Hex[]; approximate: boolean; live: boolean } | null>(null);
-  const json = JSON.stringify(src);
-  useEffect(() => onFrame(deviceId, (f) => setFrame({ colors: f.colors, approximate: f.approximate, live: f.live })), [deviceId]);
+/** Preview frames for the page that calls it; `scene` shows that scene instead of the device's
+ *  target (Chroma Studio while the profile uses a Quick Effect). */
+export function usePreviewFrames(deviceId: string, scene?: Scene | null) {
+  const [frame, setFrame] = useState<{ colors: Hex[]; approximate: boolean } | null>(null);
+  useEffect(() => onFrame(deviceId, (f) => setFrame({ colors: f.colors, approximate: f.approximate })), [deviceId]);
+  useEffect(() => {
+    api.previewEnable(deviceId, true).catch(() => {});
+    return () => { api.previewEnable(deviceId, false).catch(() => {}); };
+  }, [deviceId]);
+  const json = scene ? JSON.stringify(scene) : null;
   useEffect(() => {
     if (!hasBackend()) return;
-    const t = setTimeout(() => api.preview(deviceId, JSON.parse(json)).catch(() => {}), 30);
+    const t = setTimeout(() => api.previewScene(deviceId, json ? JSON.parse(json) : null).catch(() => {}), 16);
     return () => clearTimeout(t);
   }, [deviceId, json]);
-  useEffect(() => () => { api.previewStop(deviceId).catch(() => {}); }, [deviceId]);
+  useEffect(() => () => { if (hasBackend()) api.previewScene(deviceId, null).catch(() => {}); }, [deviceId]);
   return frame;
 }

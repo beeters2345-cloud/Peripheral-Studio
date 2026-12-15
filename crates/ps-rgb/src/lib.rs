@@ -7,16 +7,22 @@
 //! Firmware-rendered effects are previewed by the adapter, which builds a Scene that approximates
 //! them from these software effects.
 
+pub mod ambient;
+pub mod calibration;
+pub mod colorproc;
 pub mod color;
 pub mod effects;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
+use std::sync::Arc;
 
 use ps_core::{Layout, Rgb};
 use serde::{Deserialize, Serialize};
 
+pub use ambient::{AmbientParams, ScreenFrame};
+pub use calibration::{Calibration, Corrector};
 pub use color::Color;
-pub use effects::{Direction, Effect, Hit, LedPoint, Rotation};
+pub use effects::{AudioParams, Direction, Effect, Hit, Interp, Keyframe, Keyframes, LedPoint, Repeat, Rotation, Trigger};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
@@ -66,6 +72,20 @@ pub struct Layer {
     /// LED slots this layer covers; `None` = the whole device.
     #[serde(default)]
     pub mask: Option<BTreeSet<u16>>,
+    /// Group the layer belongs to (Chroma Studio's "Add Group"), if any.
+    #[serde(default)]
+    pub group: Option<String>,
+}
+
+/// A folder of layers. Hiding a group hides all of its layers.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Group {
+    pub id: String,
+    pub name: String,
+    #[serde(default = "yes")]
+    pub visible: bool,
+    #[serde(default)]
+    pub collapsed: bool,
 }
 
 /// A layer stack, bottom first.
@@ -75,26 +95,87 @@ pub struct Scene {
     /// Master brightness 0..1.
     #[serde(default = "one")]
     pub brightness: f32,
+    /// Layer groups; a layer refers to one by id.
+    #[serde(default)]
+    pub groups: Vec<Group>,
+    /// Where this device sits on a shared desk canvas (unified Chroma Studio). Effects are then
+    /// computed in desk coordinates, so one wave crosses every device. `None` = the device alone.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub placement: Option<Placement>,
+}
+
+/// A device's rectangle on the desk canvas, as fractions of the desk (0..1), and the desk's
+/// aspect ratio (width / height).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Placement {
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+    pub aspect: f32,
+}
+
+impl Placement {
+    fn sane(self) -> Option<Placement> {
+        let ok = [self.x, self.y, self.w, self.h, self.aspect].iter().all(|v| v.is_finite()) && self.w > 0.0 && self.h > 0.0 && self.aspect > 0.0;
+        ok.then_some(self)
+    }
+
+    /// Device-local normalised point → desk point.
+    pub fn map(&self, p: &LedPoint) -> LedPoint {
+        LedPoint { slot: p.slot, x: self.x + p.x * self.w, y: self.y + p.y * self.h, aspect: self.aspect }
+    }
 }
 
 impl Default for Scene {
     fn default() -> Self {
-        Self { layers: Vec::new(), brightness: 1.0 }
+        Self { layers: Vec::new(), brightness: 1.0, groups: Vec::new(), placement: None }
     }
 }
 
 impl Scene {
     pub fn uses_keys(&self) -> bool {
-        self.layers.iter().any(|l| l.visible && l.effect.uses_keys())
+        self.layers.iter().any(|l| self.shown(l) && l.effect.uses_keys())
+    }
+
+    /// Settings of the shown Ambient Awareness layers (the screens this scene needs).
+    pub fn ambient_layers(&self) -> impl Iterator<Item = &AmbientParams> {
+        self.layers.iter().filter(|l| self.shown(l) && l.opacity > 0.0).filter_map(|l| match &l.effect {
+            Effect::Ambient(p) => Some(p),
+            _ => None,
+        })
+    }
+
+    /// Whether a shown Audio Meter layer needs the audio level.
+    pub fn uses_audio(&self) -> bool {
+        self.layers.iter().any(|l| self.shown(l) && l.opacity > 0.0 && l.effect.uses_audio())
+    }
+
+    /// Visible itself and not inside a hidden group.
+    pub fn shown(&self, l: &Layer) -> bool {
+        l.visible && l.group.as_ref().is_none_or(|g| self.groups.iter().find(|x| &x.id == g).is_none_or(|x| x.visible))
     }
 }
 
 /// Renders scenes for one device layout.
 pub struct Engine {
     points: Vec<LedPoint>,
+    /// Points used for rendering: `points`, or mapped onto the desk.
+    placed: Vec<LedPoint>,
+    placement: Option<Placement>,
+    /// Single-zone white device: Ambient layers use white-area detection.
+    monochrome: bool,
     slots: usize,
     hits: Vec<Hit>,
+    /// Ambient layer state by layer id, with the render count it was last used at.
+    ambient: HashMap<String, (ambient::AmbientState, u64)>,
+    renders: u64,
+    /// Loudness 0..1 for Audio Meter layers (set by the caller before rendering).
+    audio: f32,
 }
+
+/// Screen frames for Ambient layers: the latest frame of the display a layer asks for.
+pub type Screens<'a> = &'a dyn Fn(&AmbientParams) -> Option<Arc<ScreenFrame>>;
 
 /// How long key presses are remembered (longest fade/ripple).
 const HIT_MEMORY: f32 = 4.0;
@@ -102,11 +183,39 @@ const HIT_MEMORY: f32 = 4.0;
 impl Engine {
     pub fn new(layout: &Layout) -> Self {
         let (w, h) = (layout.width.max(0.1), layout.height.max(0.1));
-        let points = layout
+        let points: Vec<LedPoint> = layout
             .leds()
             .map(|(k, slot)| LedPoint { slot, x: (k.x + k.w / 2.0) / w, y: (k.y + k.h / 2.0) / h, aspect: w / h })
             .collect();
-        Self { points, slots: layout.led_slots as usize, hits: Vec::new() }
+        Self { placed: points.clone(), points, placement: None, monochrome: false, slots: layout.led_slots as usize, hits: Vec::new(), ambient: HashMap::new(), renders: 0, audio: 0.0 }
+    }
+
+    /// Loudness 0..1 of what the computer plays, for Audio Meter layers.
+    pub fn set_audio(&mut self, loudness: f32) {
+        self.audio = if loudness.is_finite() { loudness.clamp(0.0, 1.0) } else { 0.0 };
+    }
+
+    /// Single-zone white device (all keys share one LED slot). Ambient layers then follow white
+    /// screen content ([`ambient::AmbientState::render_mono`]) instead of colours.
+    pub fn set_monochrome(&mut self, on: bool) {
+        if self.monochrome != on {
+            self.monochrome = on;
+            self.ambient.clear();
+        }
+    }
+
+    fn place(&mut self, p: Option<Placement>) {
+        let p = p.and_then(Placement::sane);
+        if p == self.placement {
+            return;
+        }
+        self.placement = p;
+        self.placed = match p {
+            Some(pl) => self.points.iter().map(|x| pl.map(x)).collect(),
+            None => self.points.clone(),
+        };
+        // Spatial Ambient zones depend on the points.
+        self.ambient.clear();
     }
 
     pub fn slots(&self) -> usize {
@@ -115,7 +224,7 @@ impl Engine {
 
     /// Records a key press on an LED slot at engine time `t`.
     pub fn hit(&mut self, slot: u16, t: f32) {
-        if let Some(p) = self.points.iter().find(|p| p.slot == slot) {
+        if let Some(p) = self.placed.iter().find(|p| p.slot == slot) {
             self.hits.push(Hit { slot, x: p.x, y: p.y, t });
             if self.hits.len() > 256 {
                 self.hits.remove(0);
@@ -124,25 +233,65 @@ impl Engine {
     }
 
     /// One frame at time `t` (seconds): `frame[slot]`. Slots without an LED stay black.
+    /// Ambient layers stay transparent (no screen frames).
     pub fn render(&mut self, scene: &Scene, t: f32) -> Vec<Rgb> {
+        self.render_with(scene, t, &|_| None)
+    }
+
+    /// Same as [`Engine::render`], with screen frames for Ambient Awareness layers.
+    pub fn render_with(&mut self, scene: &Scene, t: f32, screens: Screens) -> Vec<Rgb> {
         self.hits.retain(|h| t - h.t < HIT_MEMORY);
+        self.place(scene.placement);
+        self.renders += 1;
+        let now = self.renders;
+        // Ambient layers are whole-frame and stateful: render them first.
+        let mut amb: Vec<Option<Vec<Color>>> = vec![None; scene.layers.len()];
+        for (i, l) in scene.layers.iter().enumerate() {
+            if let Effect::Ambient(p) = &l.effect
+                && scene.shown(l)
+                && l.opacity > 0.0
+            {
+                let frame = screens(p);
+                let (st, used) = self.ambient.entry(l.id.clone()).or_default();
+                *used = now;
+                amb[i] = if self.monochrome {
+                    st.render_mono(p, frame.as_deref(), t).map(|v| vec![Color::new(v, v, v); self.placed.len()])
+                } else {
+                    st.render(p, &self.placed, frame.as_deref(), t).map(|c| c.to_vec())
+                };
+            }
+        }
+        // Forget layers that have not been rendered for a while (deleted or hidden).
+        if now.is_multiple_of(64) {
+            self.ambient.retain(|_, (_, used)| now - *used < 300);
+        }
         let mut out = vec![Rgb::BLACK; self.slots];
+        let mut written = vec![false; self.slots];
         let master = scene.brightness.clamp(0.0, 1.0);
-        for p in &self.points {
+        for (pi, p) in self.placed.iter().enumerate() {
             let mut c = Color::BLACK;
-            for layer in scene.layers.iter().filter(|l| l.visible && l.opacity > 0.0) {
+            for (li, layer) in scene.layers.iter().enumerate().filter(|(_, l)| scene.shown(l) && l.opacity > 0.0) {
                 if let Some(m) = &layer.mask
                     && !m.contains(&p.slot) {
                         continue;
                     }
-                let (top, alpha) = effects::render(&layer.effect, p, t, &self.hits);
+                let (top, alpha) = match (&layer.effect, &amb[li]) {
+                    (Effect::Ambient(_), Some(cols)) => (cols.get(pi).copied().unwrap_or(Color::BLACK), 1.0),
+                    (Effect::Ambient(_), None) => (Color::BLACK, 0.0),
+                    (Effect::Audio(a), _) => (a.color(self.audio), 1.0),
+                    _ => effects::render(&layer.effect, p, t, &self.hits),
+                };
                 let a = (alpha * layer.opacity).clamp(0.0, 1.0);
                 if a > 0.0 {
                     c = c.lerp(layer.blend.apply(c, top).clamp(), a);
                 }
             }
             if let Some(o) = out.get_mut(p.slot as usize) {
-                *o = c.scale(master).to_rgb();
+                let v = c.scale(master).to_rgb();
+                // Several keys on one LED (single-zone keyboards): the brightest wins, so a key
+                // press or a spot of white anywhere lights the zone.
+                let first = !std::mem::replace(&mut written[p.slot as usize], true);
+                *o = if first { v } else { Rgb::new(o.r.max(v.r), o.g.max(v.g), o.b.max(v.b)) };
             }
         }
         out
@@ -164,16 +313,39 @@ mod tests {
     }
 
     fn layer(effect: Effect) -> Layer {
-        Layer { id: "l".into(), name: "l".into(), visible: true, opacity: 1.0, blend: BlendMode::Normal, effect, mask: None }
+        Layer { id: "l".into(), name: "l".into(), visible: true, opacity: 1.0, blend: BlendMode::Normal, effect, mask: None, group: None }
     }
 
     const RED: Rgb = Rgb::new(255, 0, 0);
     const BLUE: Rgb = Rgb::new(0, 0, 255);
 
     #[test]
+    fn audio_meter_follows_loudness_and_silence_is_black() {
+        let mut e = Engine::new(&layout());
+        let s = Scene { layers: vec![layer(Effect::Audio(AudioParams::default()))], ..Default::default() };
+        assert!(s.uses_audio());
+        e.set_audio(0.0);
+        assert_eq!(e.render(&s, 0.0)[0], Rgb::BLACK, "silence: no light");
+        e.set_audio(0.05);
+        assert_eq!(e.render(&s, 0.0)[0], Rgb::BLACK, "below the floor: no light");
+        e.set_audio(1.0);
+        assert_eq!(e.render(&s, 0.0)[0], Rgb::new(255, 255, 255));
+        e.set_audio(0.54);
+        let mid = e.render(&s, 0.0)[0];
+        assert!(mid.r > 100 && mid.r < 160, "{mid:?}");
+        // Quiet-to-loud colours.
+        let p = AudioParams { colors: vec![Rgb::new(0, 0, 255), Rgb::new(255, 0, 0)], ..Default::default() };
+        let s = Scene { layers: vec![layer(Effect::Audio(p))], ..Default::default() };
+        e.set_audio(1.0);
+        assert_eq!(e.render(&s, 0.0)[0], Rgb::new(255, 0, 0));
+        e.set_audio(f32::NAN);
+        assert_eq!(e.render(&s, 0.0)[0], Rgb::BLACK);
+    }
+
+    #[test]
     fn static_fills_lit_slots_only() {
         let mut e = Engine::new(&layout());
-        let f = e.render(&Scene { layers: vec![layer(Effect::Static { color: RED })], brightness: 1.0 }, 0.0);
+        let f = e.render(&Scene { layers: vec![layer(Effect::Static { color: RED })], brightness: 1.0, groups: vec![], placement: None }, 0.0);
         assert_eq!(f.len(), 6);
         assert_eq!(&f[..4], &[RED; 4]);
         assert_eq!(&f[4..], &[Rgb::BLACK; 2]);
@@ -185,7 +357,7 @@ mod tests {
         let mut top = layer(Effect::Static { color: BLUE });
         top.mask = Some([1u16, 2].into_iter().collect());
         top.opacity = 0.5;
-        let scene = Scene { layers: vec![layer(Effect::Static { color: RED }), top], brightness: 1.0 };
+        let scene = Scene { layers: vec![layer(Effect::Static { color: RED }), top], brightness: 1.0, groups: vec![], placement: None };
         let f = e.render(&scene, 0.0);
         assert_eq!(f[0], RED);
         assert_eq!(f[1], Rgb::new(128, 0, 128));
@@ -200,8 +372,24 @@ mod tests {
         hidden.visible = false;
         let mut add = layer(Effect::Static { color: Rgb::new(0, 255, 0) });
         add.blend = BlendMode::Add;
-        let f = e.render(&Scene { layers: vec![layer(Effect::Static { color: RED }), hidden, add], brightness: 1.0 }, 0.0);
+        let f = e.render(&Scene { layers: vec![layer(Effect::Static { color: RED }), hidden, add], brightness: 1.0, groups: vec![], placement: None }, 0.0);
         assert_eq!(f[0], Rgb::new(255, 255, 0));
+    }
+
+    #[test]
+    fn hidden_group_hides_its_layers() {
+        let mut e = Engine::new(&layout());
+        let mut blue = layer(Effect::Static { color: BLUE });
+        blue.group = Some("g".into());
+        let mut scene = Scene {
+            layers: vec![layer(Effect::Static { color: RED }), blue],
+            brightness: 1.0,
+            groups: vec![Group { id: "g".into(), name: "G".into(), visible: true, collapsed: false }],
+            placement: None,
+        };
+        assert_eq!(e.render(&scene, 0.0)[0], BLUE);
+        scene.groups[0].visible = false;
+        assert_eq!(e.render(&scene, 0.0)[0], RED);
     }
 
     #[test]
@@ -211,7 +399,7 @@ mod tests {
         l.keys.pop();
         l.width = 4.0;
         let mut e = Engine::new(&l);
-        let wave = |d| Scene { layers: vec![layer(Effect::Wave { colors: vec![], speed: 0.5, direction: d, width: 1.0 })], brightness: 1.0 };
+        let wave = |d| Scene { layers: vec![layer(Effect::Wave { colors: vec![], speed: 0.5, direction: d, width: 1.0 })], brightness: 1.0, groups: vec![], placement: None };
         let a = e.render(&wave(Direction::Right), 0.0);
         let b = e.render(&wave(Direction::Right), 0.2);
         assert_ne!(a, b, "wave must animate");
@@ -222,7 +410,7 @@ mod tests {
     #[test]
     fn reactive_lights_the_pressed_key_then_fades() {
         let mut e = Engine::new(&layout());
-        let scene = Scene { layers: vec![layer(Effect::Reactive { color: RED, duration: 1.0 })], brightness: 1.0 };
+        let scene = Scene { layers: vec![layer(Effect::Reactive { color: RED, duration: 1.0 })], brightness: 1.0, groups: vec![], placement: None };
         assert!(scene.uses_keys());
         e.hit(2, 10.0);
         let f = e.render(&scene, 10.0);
@@ -254,11 +442,105 @@ mod tests {
         ];
         e.hit(0, 0.0);
         for eff in all {
-            let s = Scene { layers: vec![layer(eff)], brightness: 1.0 };
+            let s = Scene { layers: vec![layer(eff)], brightness: 1.0, groups: vec![], placement: None };
             for t in [0.0, 0.3, 1.7, 100.0] {
                 assert_eq!(e.render(&s, t).len(), 6);
             }
         }
+    }
+
+    #[test]
+    fn single_zone_takes_the_brightest_key_and_keyframes_render() {
+        // Three keys sharing slot 0, as on a single-zone keyboard.
+        let keys = (0..3).map(|i| KeyPos { id: format!("k{i}"), label: String::new(), x: i as f32, y: 0.0, w: 1.0, h: 1.0, led: Some(0), shape: "key".into() }).collect();
+        let l = Layout { width: 3.0, height: 1.0, led_slots: 1, keys };
+        let mut e = Engine::new(&l);
+        let paint = layer(Effect::Paint { colors: [(0u16, Rgb::new(10, 10, 10))].into_iter().collect() });
+        assert_eq!(e.render(&Scene { layers: vec![paint], ..Default::default() }, 0.0).len(), 1);
+        // Gradient across the keys: the zone shows the brightest.
+        let g = layer(Effect::Gradient { colors: vec![Rgb::BLACK, Rgb::WHITE], direction: Direction::Right });
+        let f = e.render(&Scene { layers: vec![g], ..Default::default() }, 0.0);
+        assert!(f[0].r > 200, "{:?}", f[0]);
+        let k = layer(Effect::Keyframes(Keyframes { trigger: Trigger::KeyPress, keys: vec![Keyframe { at: 0.0, level: 1.0 }, Keyframe { at: 1.0, level: 0.0 }], repeat: Repeat::Once, ..Default::default() }));
+        let s = Scene { layers: vec![k], ..Default::default() };
+        assert_eq!(e.render(&s, 1.0)[0], Rgb::WHITE, "idle shows the first keyframe");
+        e.hit(0, 2.0);
+        let mid = e.render(&s, 3.5)[0];
+        assert!(mid.r > 100 && mid.r < 160, "{mid:?}");
+    }
+
+    #[test]
+    fn monochrome_ambient_follows_white_area() {
+        let keys = (0..4).map(|i| KeyPos { id: format!("k{i}"), label: String::new(), x: i as f32, y: 0.0, w: 1.0, h: 1.0, led: Some(0), shape: "key".into() }).collect();
+        let l = Layout { width: 4.0, height: 1.0, led_slots: 1, keys };
+        let mut e = Engine::new(&l);
+        e.set_monochrome(true);
+        let s = Scene { layers: vec![layer(Effect::Ambient(AmbientParams::default()))], ..Default::default() };
+        let red = Arc::new(ScreenFrame::analyze(64, 36, &vec![Color::new(1.0, 0.0, 0.0); 64 * 36], 1).unwrap());
+        assert_eq!(e.render_with(&s, 0.0, &|_| Some(red.clone()))[0], Rgb::BLACK, "saturated red: off");
+        let mut e = Engine::new(&l);
+        e.set_monochrome(true);
+        let half: Vec<Color> = (0..36).flat_map(|_| (0..64).map(|x| if x < 32 { Color::new(1.0, 1.0, 1.0) } else { Color::BLACK })).collect();
+        let half = Arc::new(ScreenFrame::analyze(64, 36, &half, 1).unwrap());
+        let v = e.render_with(&s, 0.0, &|_| Some(half.clone()))[0];
+        assert!((v.r as i32 - 128).abs() < 12 && v.r == v.g && v.g == v.b, "50 % white → about half: {v:?}");
+    }
+
+    #[test]
+    fn placement_maps_effects_into_desk_coordinates() {
+        let mut e = Engine::new(&layout());
+        let wave = layer(Effect::Gradient { colors: vec![Rgb::BLACK, Rgb::WHITE], direction: Direction::Right });
+        let alone = e.render(&Scene { layers: vec![wave.clone()], ..Default::default() }, 0.0);
+        // Same device in the right half of a desk: the gradient starts half way.
+        let placed = e.render(&Scene { layers: vec![wave], placement: Some(Placement { x: 0.5, y: 0.0, w: 0.5, h: 1.0, aspect: 4.0 }), ..Default::default() }, 0.0);
+        assert!(placed[0].r > alone[0].r + 60, "{:?} vs {:?}", placed[0], alone[0]);
+        assert!(placed[0].r >= 120, "{:?}", placed[0]);
+    }
+
+    #[test]
+    fn pure_black_stays_rgb_0_0_0_through_the_whole_pipeline() {
+        // Black screen → Ambient (max saturation, vibrance, min brightness) → compositing →
+        // master brightness → calibration (strong white balance and hue edits) → 0,0,0.
+        let mut e = Engine::new(&layout());
+        let p = AmbientParams { saturation: 3.0, vibrance: 1.0, min_brightness: 0.5, contrast: 2.0, gamma: 0.4, intensity: 2.0, shadow_protection: 1.0, ..Default::default() };
+        let scene = Scene { layers: vec![layer(Effect::Ambient(p))], brightness: 1.0, groups: vec![], placement: None };
+        let black = Arc::new(ScreenFrame::analyze(64, 36, &vec![Color::BLACK; 64 * 36], 1).unwrap());
+        let mut cal = Calibration::default();
+        cal.white.temperature = 1.0;
+        cal.white.tint = -1.0;
+        cal.colors.red.saturation = 1.5;
+        cal.tone = [0.3, 0.4, 0.6, 0.8, 1.0];
+        let corr = cal.sanitized().compile();
+        for i in 0..20 {
+            let mut out = e.render_with(&scene, i as f32 * 0.05, &|_| Some(black.clone()));
+            corr.apply_frame(&mut out);
+            assert!(out.iter().all(|c| *c == Rgb::BLACK), "frame {i}: {out:?}");
+        }
+    }
+
+    #[test]
+    fn ambient_layer_composites_and_is_transparent_without_frames() {
+        let mut e = Engine::new(&layout());
+        let mut amb = layer(Effect::Ambient(AmbientParams { saturation: 1.0, vibrance: 0.0, ..Default::default() }));
+        amb.id = "amb".into();
+        amb.mask = Some([0u16, 1].into_iter().collect());
+        let scene = Scene { layers: vec![layer(Effect::Static { color: RED }), amb], brightness: 1.0, groups: vec![], placement: None };
+        assert_eq!(scene.ambient_layers().count(), 1);
+        // No frames: the red base shows everywhere.
+        assert_eq!(e.render(&scene, 0.0)[0], RED);
+        // A blue screen: masked keys turn blue, the others stay red.
+        let px = vec![Color::new(0.0, 0.0, 1.0); 64 * 36];
+        let f = Arc::new(ScreenFrame::analyze(64, 36, &px, 1).unwrap());
+        let out = e.render_with(&scene, 0.1, &|_| Some(f.clone()));
+        assert_eq!(out[0], BLUE);
+        assert_eq!(out[2], RED);
+        // Master brightness applies after compositing.
+        let dim = e.render_with(&Scene { brightness: 0.5, ..scene.clone() }, 0.2, &|_| Some(f.clone()));
+        assert!(dim[0].r == 0 && dim[0].g == 0 && (127..=128).contains(&dim[0].b), "{:?}", dim[0]);
+        let json = serde_json::to_string(&scene).unwrap();
+        assert!(json.contains(r#""type":"ambient""#), "{json}");
+        let back: Scene = serde_json::from_str(&json).unwrap();
+        assert_eq!(back, scene);
     }
 
     #[test]

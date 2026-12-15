@@ -128,8 +128,10 @@ impl Adapter for AulaF75 {
             battery: None,
             interfaces: cols.len(),
             conflicts,
+            notices: Vec::new(),
             capabilities: capabilities(connection),
             layout: Some(layout::layout()),
+            lighting: Some(ps_core::LightingModel::PerKeyRgb),
         }
     }
 }
@@ -147,7 +149,7 @@ pub fn capabilities(connection: Connection) -> Capabilities {
         pages: vec![
             page("customize", "CUSTOMIZE"),
             page("lighting", "LIGHTING"),
-            page("studio", "STUDIO"),
+            page("studio", "CHROMA STUDIO"),
             page("performance", "PERFORMANCE"),
             page("power", "POWER"),
         ],

@@ -30,3 +30,8 @@ Thumbs.db
 
 # Tauri generated schemas
 /app/src-tauri/gen/
+
+# Local launcher install (desktop shortcut target, built app copy, build log)
+/bin/
+/research/re/
+backups/

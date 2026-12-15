@@ -22,9 +22,160 @@ export type Effect =
   | { type: "wheel"; colors: Hex[]; speed: number; rotation: Rotation }
   | { type: "rain"; colors: Hex[]; speed: number; density: number }
   | { type: "snake"; colors: Hex[]; speed: number; length: number }
-  | { type: "paint"; colors: Record<string, Hex> };
+  | { type: "paint"; colors: Record<string, Hex> }
+  | ({ type: "ambient" } & AmbientParams)
+  | ({ type: "keyframes" } & KeyframeParams)
+  | ({ type: "audio" } & AudioParams);
+
+// ---- device diagnostics (mirrors lighting::Diagnostics) ----
+export interface DiagStep { id: "detected" | "authorised" | "connected" | "synced" | "responding"; label: string; state: "ok" | "wait" | "action" | "fail"; detail: string }
+export interface Diagnostics { device: string; steps: DiagStep[]; notices: string[]; confirmed: number }
+
+// ---- Audio Meter (mirrors ps_rgb::effects::AudioParams) ----
+export interface AudioParams {
+  /** Colours from quiet to loud. */
+  colors: Hex[];
+  /** Gain 0.25..4. */
+  sensitivity: number;
+  /** Loudness below this (0..1) counts as silence. */
+  floor: number;
+  min: number;
+  max: number;
+}
+export const defaultAudio = (): AudioParams => ({ colors: ["#ffffff"], sensitivity: 1, floor: 0.08, min: 0, max: 1 });
+
+// ---- Keyframe brightness effect (mirrors ps_rgb::effects::Keyframes) ----
+export type Interp = "linear" | "smooth" | "ease_in_out" | "step";
+export type Repeat = "loop" | "ping_pong" | "once";
+export type Trigger = "always" | "key_press";
+export interface Keyframe { at: number; level: number }
+export interface KeyframeParams {
+  keys: Keyframe[];
+  /** Seconds per cycle. */
+  duration: number;
+  /** 0.25..4. */
+  speed: number;
+  min: number;
+  max: number;
+  interp: Interp;
+  repeat: Repeat;
+  /** 0..1: random dimming per cycle. */
+  random: number;
+  trigger: Trigger;
+  color: Hex;
+}
+export const defaultKeyframes = (): KeyframeParams => ({
+  keys: [{ at: 0, level: 0 }, { at: 0.5, level: 1 }, { at: 1, level: 0 }],
+  duration: 3, speed: 1, min: 0, max: 1, interp: "smooth", repeat: "loop", random: 0, trigger: "always", color: "#ffffff",
+});
+/** Ready-made keyframe effects. */
+export const KEYFRAME_PRESETS: { id: string; label: string; params: Partial<KeyframeParams> }[] = [
+  { id: "pulse", label: "Slow pulse", params: { keys: [{ at: 0, level: 0.15 }, { at: 0.5, level: 1 }, { at: 1, level: 0.15 }], duration: 4, interp: "ease_in_out", repeat: "loop", trigger: "always" } },
+  { id: "heartbeat", label: "Heartbeat", params: { keys: [{ at: 0, level: 0 }, { at: 0.08, level: 1 }, { at: 0.16, level: 0.2 }, { at: 0.26, level: 1 }, { at: 0.4, level: 0 }, { at: 1, level: 0 }], duration: 1.6, interp: "linear", repeat: "loop", trigger: "always" } },
+  { id: "flash", label: "Key flash", params: { keys: [{ at: 0, level: 1 }, { at: 1, level: 0 }], duration: 1.2, interp: "smooth", repeat: "once", trigger: "key_press" } },
+  { id: "candle", label: "Candle flicker", params: { keys: [{ at: 0, level: 0.7 }, { at: 0.3, level: 1 }, { at: 0.55, level: 0.6 }, { at: 1, level: 0.85 }], duration: 0.9, interp: "smooth", repeat: "loop", random: 0.5, trigger: "always" } },
+  { id: "steps", label: "Stair steps", params: { keys: [{ at: 0, level: 0 }, { at: 0.25, level: 0.34 }, { at: 0.5, level: 0.67 }, { at: 0.75, level: 1 }], duration: 4, interp: "step", repeat: "ping_pong", trigger: "always" } },
+];
+
+// ---- device lighting models (mirrors ps_core::LightingModel) ----
+export type LightingModel = { kind: "per_key_rgb" } | { kind: "zone_rgb" } | { kind: "monochrome"; levels: number };
+
+/** How an effect works on a single-zone white keyboard. */
+export type MonoSupport = { ok: true; note?: string } | { ok: false; note: string };
+export function monoSupport(t: EffectType): MonoSupport {
+  switch (t) {
+    case "static": return { ok: true };
+    case "breathing": return { ok: true, note: "Uses the keyboard's own smooth breathing, up to the Brightness level. Speeds up to 80 % use its slow rate, the smoothest; above that, normal and fast." };
+    case "reactive": return { ok: true, note: "Any key press lights the whole keyboard, then it fades by level." };
+    case "keyframes": return { ok: true };
+    case "ambient": return { ok: true, note: "Follows white areas of the screen." };
+    case "audio": return { ok: true, note: "Louder sound, brighter backlight; silence turns it off." };
+    case "spectrum": case "wheel": case "gradient": case "fire": case "paint":
+      return { ok: false, note: "Needs colours or separate keys; this keyboard has one white zone." };
+    default:
+      return { ok: false, note: "A moving pattern across keys; this keyboard has one zone, so it cannot be shown." };
+  }
+}
+
+export const LEVEL_NAMES = ["Off", "Low", "Medium", "High"];
 
 export type EffectType = Effect["type"];
+
+// ---- Ambient Awareness (mirrors ps_rgb::ambient::AmbientParams) ----
+export type SamplingMode = "spatial" | "dominant" | "average" | "edges" | "region";
+export type DarkScene = "follow" | "hold";
+export type Performance = "eco" | "balanced" | "high" | "custom";
+export interface AmbientParams {
+  /** GDI display id; null = the primary display. */
+  display: string | null;
+  mode: SamplingMode;
+  /** Region mode: x0, y0, x1, y1 as fractions of the screen. */
+  region: [number, number, number, number];
+  /** Maximum brightness 0..1. */
+  brightness: number;
+  /** Chroma factor 0..3 (0 = greyscale, 1 = as sampled). */
+  saturation: number;
+  /** 0..1: extra colour for muted colours only. */
+  vibrance: number;
+  sensitivity: number;
+  /** 0.5..2. */
+  contrast: number;
+  /** 0.4..2.5. */
+  gamma: number;
+  /** 0.5..2. */
+  intensity: number;
+  /** Perceptual lightness 0..0.4 below which a colour is off. */
+  black_threshold: number;
+  /** Perceptual lightness 0.5..1 from which a colour is full brightness. */
+  white_threshold: number;
+  highlight_protection: number;
+  shadow_protection: number;
+  dark_scene: DarkScene;
+  /** Brightness floor 0..0.5 for lit colours. */
+  min_brightness: number;
+  /** Black stays off even with a minimum brightness. */
+  preserve_black: boolean;
+  black_bars: boolean;
+  smoothing: number;
+  response: number;
+  /** Seconds. */
+  transition: number;
+  performance: Performance;
+  /** Samples per second for Custom. */
+  rate: number;
+  /** Single-zone white keyboards only. */
+  mono: MonoParams;
+}
+
+export type MonoMode = "white_area" | "luminance";
+export type ResponseCurve = "linear" | "ease_in" | "ease_out" | "smooth";
+export interface MonoParams {
+  mode: MonoMode;
+  white_level: number;
+  tolerance: number;
+  min: number;
+  max: number;
+  sensitivity: number;
+  curve: ResponseCurve;
+  gamma: number;
+}
+
+export const defaultMono = (): MonoParams => ({ mode: "white_area", white_level: 0.8, tolerance: 0.12, min: 0, max: 1, sensitivity: 1, curve: "linear", gamma: 1 });
+
+export const defaultAmbient = (): AmbientParams => ({
+  display: null, mode: "spatial", region: [0.25, 0.25, 0.75, 0.75], brightness: 1, ...defaultTone(), sensitivity: 0.6,
+  dark_scene: "follow", black_bars: true, smoothing: 0.5, response: 0.6, transition: 0.35, performance: "balanced", rate: 30,
+  mono: defaultMono(),
+});
+
+/** Defaults of the colour and tone controls (mirrors AmbientParams::default in ps-rgb). */
+export const defaultTone = () => ({
+  saturation: 1.15, vibrance: 0.2, contrast: 1, gamma: 1, intensity: 1, black_threshold: 0.12, white_threshold: 1,
+  highlight_protection: 0.5, shadow_protection: 0, min_brightness: 0, preserve_black: true,
+});
+
+/** Fills fields added after a layer was saved (older profiles lack them). */
+export const withAmbientDefaults = (p: Partial<AmbientParams>): AmbientParams => ({ ...defaultAmbient(), ...p, mono: { ...defaultMono(), ...(p.mono ?? {}) } });
 
 export interface Layer {
   id: string;
@@ -34,17 +185,31 @@ export interface Layer {
   blend: BlendMode;
   effect: Effect;
   mask: number[] | null;
+  group?: string | null;
 }
 
+export interface Group {
+  id: string;
+  name: string;
+  visible: boolean;
+  collapsed: boolean;
+}
+
+export interface Placement { x: number; y: number; w: number; h: number; aspect: number }
 export interface Scene {
   layers: Layer[];
   brightness: number;
+  groups: Group[];
+  /** Position on the shared desk canvas (unified Chroma Studio). */
+  placement?: Placement | null;
 }
 
 export type HardwareLighting =
   | { mode: "effect"; effect: number; brightness: number; speed: number; colour: number; palette: Hex[] }
   | { mode: "per_key"; colors: Record<string, Hex> }
-  | { mode: "off" };
+  | { mode: "off" }
+  /** Devices without firmware effects: one software effect (Quick Effect). */
+  | { mode: "quick"; effect: Effect; brightness: number };
 
 export interface EffectInfo {
   id: number;
@@ -55,10 +220,28 @@ export interface EffectInfo {
   brightness: boolean;
 }
 
+export interface SwitchOff {
+  display_off: boolean;
+  idle: boolean;
+  /** 1..15 */
+  idle_minutes: number;
+  /** Battery rules (laptops). */
+  battery?: boolean;
+  battery_brightness?: number;
+  battery_idle_minutes?: number;
+}
+
+export interface Power {
+  lights_on: boolean;
+  switch_off: SwitchOff;
+}
+
 export interface ProfileLighting {
   source: "hardware" | "studio";
   hardware: HardwareLighting | null;
   studio: Scene | null;
+  lights_on: boolean;
+  switch_off: SwitchOff;
 }
 
 export interface LightingProfile {
@@ -69,23 +252,29 @@ export interface LightingProfile {
   lighting: ProfileLighting;
 }
 
-export type Source = { kind: "studio"; scene: Scene } | { kind: "hardware"; lighting: HardwareLighting };
+/** What the device shows: the keyboard's own firmware effect, or a streamed Studio scene. */
+export type Target = { kind: "native"; lighting: HardwareLighting } | { kind: "scene"; scene: Scene };
 
 export interface FramePayload {
   device: string;
   colors: Hex[];
   approximate: boolean;
-  live: boolean;
 }
 
-export interface LiveStatus {
+export type SyncState = "preview_only" | "pending" | "synced" | "streaming" | "error";
+
+export interface OutputStatus {
   device: string;
-  on: boolean;
+  state: SyncState;
   message: string;
+  backup: string | null;
 }
 
+export type SidePlate = "two" | "six" | "twelve";
 export interface Settings {
   hardware_output: Record<string, boolean>;
+  permitted?: string[];
+  naga_side_plate?: SidePlate;
 }
 
 const NO_BACKEND = "The Peripheral Studio core is not running.";
@@ -102,14 +291,22 @@ async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> 
 export const api = {
   effects: () => call<EffectInfo[]>("f75_effects"),
   read: (device: string) => call<HardwareLighting>("lighting_read", { device }),
-  apply: (device: string, lighting: HardwareLighting) => call<string>("lighting_apply", { device, lighting }),
-  preview: (device: string, source: Source) => call<void>("preview_set", { device, source }),
-  liveScene: (device: string, scene: Scene) => call<void>("live_scene", { device, scene }),
-  previewStop: (device: string) => (hasBackend() ? call<void>("preview_stop", { device }) : Promise.resolve()),
+  /** The single entry point: the preview and (when sync is on) the keyboard follow `target`. */
+  set: (device: string, target: Target, power: Power | null) => call<void>("lighting_set", { device, target, power }),
+  previewEnable: (device: string, on: boolean) => (hasBackend() ? call<void>("preview_enable", { device, on }) : Promise.resolve()),
+  previewScene: (device: string, scene: Scene | null) => call<void>("preview_scene", { device, scene }),
+  pause: (device: string, paused: boolean) => call<void>("preview_pause", { device, paused }),
   previewKey: (device: string, slot: number) => call<void>("preview_key", { device, slot }),
-  live: (device: string, on: boolean) => call<void>("live_set", { device, on }),
+  status: (device: string) => call<OutputStatus | null>("output_status", { device }),
+  storePerKey: (device: string, colors: Record<string, Hex>) => call<string>("lighting_store_per_key", { device, colors }),
   settings: () => call<Settings>("settings_get"),
   setHardwareOutput: (adapter: string, on: boolean) => call<Settings>("hardware_output_set", { adapter, on }),
+  setPermission: (adapter: string, on: boolean) => call<Settings>("hardware_permission_set", { adapter, on }),
+  diagnostics: (device: string) => call<Diagnostics>("device_diagnostics", { device }),
+  setSidePlate: (plate: SidePlate) => call<Settings>("naga_side_plate_set", { plate }),
+  desks: () => call<Desk[]>("desk_list"),
+  saveDesk: (desk: Desk) => call<Desk>("desk_save", { desk }),
+  deleteDesk: (id: string) => call<void>("desk_delete", { id }),
   profiles: (adapter: string) => call<{ profiles: LightingProfile[]; active: string | null }>("profiles_list", { adapter }),
   saveProfile: (profile: LightingProfile) => call<LightingProfile>("profile_save", { profile }),
   deleteProfile: (adapter: string, id: string) => call<void>("profile_delete", { adapter, id }),
@@ -124,8 +321,8 @@ export function onFrame(device: string, cb: (f: FramePayload) => void): () => vo
   return subscribe<FramePayload>("rgb-frame", (f) => f.device === device && cb(f));
 }
 
-export function onLiveStatus(device: string, cb: (s: LiveStatus) => void): () => void {
-  return subscribe<LiveStatus>("live-status", (s) => s.device === device && cb(s));
+export function onOutputStatus(device: string, cb: (s: OutputStatus) => void): () => void {
+  return subscribe<OutputStatus>("output-status", (s) => s.device === device && cb(s));
 }
 
 function subscribe<T>(event: string, cb: (p: T) => void): () => void {
@@ -159,24 +356,73 @@ export function defaultEffect(type: EffectType): Effect {
     case "rain": return { type, colors: ["#3fa9ff", "#ffffff"], speed: 0.5, density: 0.7 };
     case "snake": return { type, colors: ["#00ff00", "#003300"], speed: 0.5, length: 0.25 };
     case "paint": return { type, colors: {} };
+    case "ambient": return { type, ...defaultAmbient() };
+    case "keyframes": return { type, ...defaultKeyframes() };
+    case "audio": return { type, ...defaultAudio() };
   }
 }
 
-export const EFFECT_TYPES: { type: EffectType; label: string; keys?: boolean }[] = [
-  { type: "static", label: "Static" },
-  { type: "breathing", label: "Breathing" },
-  { type: "spectrum", label: "Spectrum cycling" },
-  { type: "wave", label: "Wave" },
-  { type: "gradient", label: "Gradient" },
-  { type: "reactive", label: "Reactive", keys: true },
-  { type: "ripple", label: "Ripple", keys: true },
-  { type: "starlight", label: "Starlight" },
-  { type: "fire", label: "Fire" },
-  { type: "wheel", label: "Wheel" },
-  { type: "rain", label: "Rain" },
-  { type: "snake", label: "Snake" },
-  { type: "paint", label: "Paint (per key)" },
+/** Chroma Studio's ADD EFFECT list (Razer's names where the effect matches), plus our extras.
+ *  `keys`: reacts to key presses. `animated`: changes over time (false = can be stored in the keyboard). */
+export const EFFECT_TYPES: { type: EffectType; label: string; keys?: boolean; animated: boolean }[] = [
+  { type: "breathing", label: "Breathing", animated: true },
+  { type: "fire", label: "Fire", animated: true },
+  { type: "reactive", label: "Reactive", keys: true, animated: true },
+  { type: "ripple", label: "Ripple", keys: true, animated: true },
+  { type: "spectrum", label: "Spectrum Cycling", animated: true },
+  { type: "starlight", label: "Starlight", animated: true },
+  { type: "static", label: "Static", animated: false },
+  { type: "wave", label: "Wave", animated: true },
+  { type: "wheel", label: "Wheel", animated: true },
+  { type: "gradient", label: "Gradient", animated: false },
+  { type: "rain", label: "Rain", animated: true },
+  { type: "snake", label: "Snake", animated: true },
+  { type: "paint", label: "Paint", animated: false },
+  { type: "ambient", label: "Ambient Awareness", animated: true },
+  { type: "keyframes", label: "Custom brightness", animated: true },
+  { type: "audio", label: "Audio Meter", animated: true },
 ];
+
+/** Effects offered by a device's lighting model. */
+export function effectTypesFor(model: LightingModel | null | undefined) {
+  if (model?.kind === "monochrome") return EFFECT_TYPES.filter((e) => monoSupport(e.type).ok);
+  // Zone devices have no per-key painting.
+  if (model?.kind === "zone_rgb") return EFFECT_TYPES.filter((e) => e.type !== "paint");
+  return EFFECT_TYPES;
+}
+
+// ---- unified Chroma Studio: desk configurations ----
+export interface DeskDevice {
+  /** Device id. */
+  device: string;
+  adapter: string;
+  name: string;
+  /** Desk position in desk units. */
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** Takes the shared layers. */
+  shared: boolean;
+  /** Layers only this device shows (on top of the shared ones). */
+  layers: Layer[];
+  visible: boolean;
+}
+export interface Desk {
+  id: string;
+  name: string;
+  /** Desk size in desk units. */
+  width: number;
+  height: number;
+  layers: Layer[];
+  brightness: number;
+  /** Shared clock and desk coordinates (true) or each device on its own (false). */
+  synchronised: boolean;
+  devices: DeskDevice[];
+  modified?: number;
+}
+
+export const effectLabel = (t: EffectType) => EFFECT_TYPES.find((e) => e.type === t)?.label ?? t;
 
 let counter = 0;
 export const newId = () => `${Date.now().toString(36)}-${(counter++).toString(36)}`;
@@ -190,7 +436,15 @@ export function newLayer(type: EffectType, name?: string): Layer {
     blend: "normal",
     effect: defaultEffect(type),
     mask: null,
+    group: null,
   };
 }
 
-export const defaultScene = (): Scene => ({ layers: [newLayer("wave", "Base wave")], brightness: 1 });
+export const defaultScene = (): Scene => ({ layers: [newLayer("wave")], brightness: 1, groups: [] });
+
+/** Scenes saved before groups existed. */
+export const normScene = (s: Scene): Scene => ({ ...s, groups: s.groups ?? [], layers: s.layers.map((l) => ({ ...l, group: l.group ?? null })) });
+
+/** A scene whose look never changes over time (it can be stored in the keyboard's per-key memory). */
+export const isStaticScene = (s: Scene) =>
+  s.layers.every((l) => !l.visible || l.opacity === 0 || !EFFECT_TYPES.find((t) => t.type === l.effect.type)?.animated);

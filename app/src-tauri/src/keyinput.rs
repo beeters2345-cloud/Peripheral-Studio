@@ -7,8 +7,17 @@
 
 use std::sync::OnceLock;
 
-type Sink = Box<dyn Fn(u16) + Send + Sync>;
+type Sink = Box<dyn Fn(KeySource) + Send + Sync>;
 static SINK: OnceLock<Sink> = OnceLock::new();
+
+/// Where a key press came from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KeySource {
+    /// An AULA F75 key, as its LED slot.
+    F75(u16),
+    /// The laptop's own keyboard (ASUS internal keyboard, USB VID 0B05, or a PS/2-style ACPI keyboard).
+    Internal,
+}
 
 /// Windows virtual-key → F75 layout key id. Shift/Ctrl/Alt are split by make code / E0 flag.
 fn key_id(vk: u16, make: u16, e0: bool) -> Option<&'static str> {
@@ -53,7 +62,15 @@ fn key_id(vk: u16, make: u16, e0: bool) -> Option<&'static str> {
 }
 
 /// Starts the listener once; `sink` receives LED slots of pressed F75 keys.
-pub fn start(sink: impl Fn(u16) + Send + Sync + 'static) {
+/// Whether Windows reports the display as off (GUID_CONSOLE_DISPLAY_STATE), for the
+/// "When display is turned Off" rule. False until the first notification arrives.
+static DISPLAY_OFF: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn display_off() -> bool {
+    DISPLAY_OFF.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn start(sink: impl Fn(KeySource) + Send + Sync + 'static) {
     if SINK.set(Box::new(sink)).is_err() {
         return;
     }
@@ -76,9 +93,20 @@ mod win {
         CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, RegisterClassW, HWND_MESSAGE, MSG, WM_INPUT, WNDCLASSW,
     };
 
-    use super::{key_id, SINK};
+    use windows_sys::Win32::System::Power::{RegisterPowerSettingNotification, POWERBROADCAST_SETTING};
+    use windows_sys::Win32::System::SystemServices::GUID_CONSOLE_DISPLAY_STATE;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{DEVICE_NOTIFY_WINDOW_HANDLE, PBT_POWERSETTINGCHANGE, WM_POWERBROADCAST};
 
-    static IS_F75: Mutex<Option<HashMap<usize, bool>>> = Mutex::new(None);
+    use super::{key_id, KeySource, DISPLAY_OFF, SINK};
+
+    #[derive(Clone, Copy, PartialEq, Eq)]
+    enum Kind {
+        F75,
+        Internal,
+        Other,
+    }
+
+    static KINDS: Mutex<Option<HashMap<usize, Kind>>> = Mutex::new(None);
 
     /// Key id → LED slot, built once.
     fn slots() -> &'static HashMap<String, u16> {
@@ -90,21 +118,36 @@ mod win {
         s.encode_utf16().chain(std::iter::once(0)).collect()
     }
 
-    fn device_is_f75(h: usize) -> bool {
-        let mut cache = IS_F75.lock().expect("raw input cache");
+    fn device_kind(h: usize) -> Kind {
+        let mut cache = KINDS.lock().expect("raw input cache");
         let map = cache.get_or_insert_with(HashMap::new);
         *map.entry(h).or_insert_with(|| unsafe {
             let mut len: u32 = 0;
             GetRawInputDeviceInfoW(h as _, RIDI_DEVICENAME, std::ptr::null_mut(), &mut len);
             let mut buf = vec![0u16; len as usize + 1];
             if GetRawInputDeviceInfoW(h as _, RIDI_DEVICENAME, buf.as_mut_ptr().cast(), &mut len) == u32::MAX {
-                return false;
+                return Kind::Other;
             }
-            String::from_utf16_lossy(&buf).to_ascii_uppercase().contains("VID_258A&PID_010C")
+            super::classify(&String::from_utf16_lossy(&buf))
+                .map(|f75| if f75 { Kind::F75 } else { Kind::Internal })
+                .unwrap_or(Kind::Other)
         })
     }
 
+    fn same_guid(a: &windows_sys::core::GUID, b: &windows_sys::core::GUID) -> bool {
+        a.data1 == b.data1 && a.data2 == b.data2 && a.data3 == b.data3 && a.data4 == b.data4
+    }
+
     unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+        if msg == WM_POWERBROADCAST && wp as u32 == PBT_POWERSETTINGCHANGE && lp != 0 {
+            // SAFETY: for PBT_POWERSETTINGCHANGE, lParam points at a POWERBROADCAST_SETTING.
+            let s = unsafe { &*(lp as *const POWERBROADCAST_SETTING) };
+            if same_guid(&s.PowerSetting, &GUID_CONSOLE_DISPLAY_STATE) && s.DataLength >= 1 {
+                // 0 = off, 1 = on, 2 = dimmed.
+                DISPLAY_OFF.store(s.Data[0] == 0, std::sync::atomic::Ordering::Relaxed);
+            }
+            return 1;
+        }
         if msg == WM_INPUT {
             let mut raw: RAWINPUT = unsafe { std::mem::zeroed() };
             let mut size = std::mem::size_of::<RAWINPUT>() as u32;
@@ -114,12 +157,19 @@ mod win {
             if n != u32::MAX && raw.header.dwType == RIM_TYPEKEYBOARD {
                 let kb = unsafe { raw.data.keyboard };
                 let key_down = kb.Flags & 1 == 0;
-                if key_down && device_is_f75(raw.header.hDevice as usize)
-                    && let Some(id) = key_id(kb.VKey, kb.MakeCode, kb.Flags & 2 != 0)
-                        && let Some(&slot) = slots().get(id)
-                            && let Some(sink) = SINK.get() {
-                                sink(slot);
+                if key_down && let Some(sink) = SINK.get() {
+                    match device_kind(raw.header.hDevice as usize) {
+                        Kind::F75 => {
+                            if let Some(id) = key_id(kb.VKey, kb.MakeCode, kb.Flags & 2 != 0)
+                                && let Some(&slot) = slots().get(id)
+                            {
+                                sink(KeySource::F75(slot));
                             }
+                        }
+                        Kind::Internal => sink(KeySource::Internal),
+                        Kind::Other => {}
+                    }
+                }
             }
         }
         unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
@@ -136,6 +186,9 @@ mod win {
                 log::warn!("raw input window could not be created; reactive layers will respond to preview clicks only");
                 return;
             }
+            if RegisterPowerSettingNotification(hwnd, &GUID_CONSOLE_DISPLAY_STATE, DEVICE_NOTIFY_WINDOW_HANDLE) == 0 {
+                log::warn!("display state notifications unavailable; \"switch off when the display is off\" will not trigger");
+            }
             let rid = RAWINPUTDEVICE { usUsagePage: 0x01, usUsage: 0x06, dwFlags: RIDEV_INPUTSINK, hwndTarget: hwnd };
             if RegisterRawInputDevices(&rid, 1, std::mem::size_of::<RAWINPUTDEVICE>() as u32) == 0 {
                 log::warn!("RegisterRawInputDevices failed; reactive layers will respond to preview clicks only");
@@ -149,8 +202,29 @@ mod win {
     }
 }
 
+/// Raw input device path → `Some(true)` for the F75, `Some(false)` for the laptop's built-in
+/// keyboard, `None` for anything else.
+fn classify(path: &str) -> Option<bool> {
+    let p = path.to_ascii_uppercase();
+    if p.contains("VID_258A&PID_010C") {
+        Some(true)
+    } else if p.contains("VID_0B05") || p.starts_with(r"\\?\ACPI#") {
+        Some(false)
+    } else {
+        None
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn keyboards_are_classified_by_path() {
+        assert_eq!(super::classify(r"\\?\HID#VID_258A&PID_010C&MI_00#7&1&0&0000#{884b96c3}"), Some(true));
+        assert_eq!(super::classify(r"\\?\HID#VID_0B05&PID_19B6&MI_00&COL01#8&2&0&0000#{884b96c3}"), Some(false));
+        assert_eq!(super::classify(r"\\?\ACPI#ATK3001#4&1&0#{884b96c3}"), Some(false));
+        assert_eq!(super::classify(r"\\?\HID#VID_046D&PID_C33F#{884b96c3}"), None);
+    }
+
     use super::key_id;
 
     #[test]

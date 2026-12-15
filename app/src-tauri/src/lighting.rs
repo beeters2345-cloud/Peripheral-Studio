@@ -1,57 +1,142 @@
-//! Lighting service: previews, live output, persistent saves and profiles.
+//! Lighting service: live previews, automatic device output, profiles.
 //!
-//! * One render thread per device renders the current source (a Studio scene or a firmware-effect
-//!   preview) at 30 fps and emits `rgb-frame` events for the in-app preview.
-//! * When live output is on, a separate output thread sends only the most recent frame to the
-//!   device, never faster than the adapter allows (frames are dropped, never queued).
-//! * Persistent saves read-modify-write the keyboard's tables after a backup.
+//! Every lighting change in the UI is a new [`Target`] for a device. There is no Save button:
 //!
-//! Every path that sends to a device checks: hardware output enabled for that adapter (off by
-//! default until a hardware test), identity confirmed, no vendor app sharing the channel.
+//! * The device's controller thread renders the target at 30 fps for the in-app preview
+//!   (`rgb-frame` events), so the preview never waits for the hardware.
+//! * When device output is allowed, an output thread makes the keyboard match the target:
+//!   - **Native** targets (the F75's own firmware effects, its stored per-key table, off) are
+//!     written with read-modify-write after a short debounce, and only the tables that differ are
+//!     written. These are the official app's own commands; they are stored by the keyboard.
+//!   - **Scene** targets (Chroma Studio layers, software effects) are streamed as volatile live
+//!     frames at the official app's cadence. Nothing is written to the keyboard's memory except
+//!     the one mode switch into per-key mode when streaming starts.
+//! * A failed operation never blanks the keyboard: the keyboard keeps whatever it last showed,
+//!   the error is reported, and the controller retries after a pause.
+//!
+//! Every path that sends to a device checks: output allowed for that adapter, identity
+//! confirmed, cable connection, no vendor app sharing the channel.
+//!
+//! Devices without firmware effects (Razer Naga Pro, ASUS TUF A14 keyboard) only take streamed
+//! scenes, through [`Lighting::soft_output_loop`]: the mouse gets volatile 3-zone frames at
+//! Synapse's cadence; the ASUS backlight gets one of its four levels, written only when the level
+//! changes and at most four times a second.
+//!
+//! Colour pipeline: effect → compositing → master brightness → **device calibration** →
+//! hardware encoding. Calibration (ps_rgb::calibration) is applied to every streamed frame and to
+//! the colours of native targets the firmware takes as plain RGB (per-key table, single-colour
+//! palette entries). It never changes the in-app preview, which shows the intended colours.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use aula_f75::lighting::HardwareLighting;
 use aula_f75::protocol::{self as p, LedBlock};
 use aula_f75::F75;
-use ps_core::{DeviceInfo, Identity, Rgb};
+use ps_core::{DeviceInfo, Identity, LightingModel, Rgb};
 use ps_hid::FeatureChannel;
-use ps_profiles::{LightingProfile, ProfileStore};
-use ps_rgb::{Engine, Scene};
+use ps_profiles::{CalibrationState, LightingProfile, LightingSource, ProfileStore, SwitchOff};
+use ps_rgb::{AmbientParams, Calibration, Corrector, Engine, Scene};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
+
+use crate::ambient::CaptureHub;
 
 pub type SharedDevices = Arc<Mutex<Vec<DeviceInfo>>>;
 type Handle = Arc<Mutex<Option<F75<FeatureChannel>>>>;
 
-/// What a device's preview shows.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+/// Wait after the last change before a native (stored) write, so a slider drag becomes one write.
+const NATIVE_DEBOUNCE: Duration = Duration::from_millis(350);
+/// Pause before retrying after a failed device operation.
+const RETRY_AFTER: Duration = Duration::from_secs(3);
+const FRAME_TIME: Duration = Duration::from_millis(33);
+
+/// What a device should show.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
-pub enum Source {
-    Studio { scene: Scene },
-    Hardware { lighting: HardwareLighting },
+pub enum Target {
+    /// Rendered by the keyboard's firmware (stored in the keyboard).
+    Native { lighting: HardwareLighting },
+    /// Rendered by Peripheral Studio and streamed while it runs.
+    Scene { scene: Scene },
+}
+
+/// Profile-level options that decide whether the lighting is on at all.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Power {
+    pub lights_on: bool,
+    pub switch_off: SwitchOff,
+}
+
+impl Default for Power {
+    fn default() -> Self {
+        Self { lights_on: true, switch_off: SwitchOff::default() }
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
 struct FramePayload {
     device: String,
     colors: Vec<Rgb>,
-    /// The preview approximates a firmware effect.
+    /// The preview approximates a firmware effect (the keyboard draws it itself).
     approximate: bool,
-    /// Live output is sending these frames to the device.
-    live: bool,
+}
+
+/// Where the keyboard stands relative to the target, for the status line.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SyncState {
+    /// Device output is off or not possible; only the preview changes.
+    PreviewOnly,
+    /// A change is waiting for its debounce or being written.
+    Pending,
+    /// The keyboard shows the target (stored effect).
+    Synced,
+    /// Frames are being streamed.
+    Streaming,
+    /// The last operation failed; the keyboard keeps its previous lighting.
+    Error,
+}
+
+/// What a device's output did last (for the diagnostics panel).
+#[derive(Debug, Clone, Default)]
+struct Health {
+    last_ok: Option<Instant>,
+    ok_message: Option<String>,
+    last_error: Option<(Instant, String)>,
+    /// Commands the device itself acknowledged (Naga: status OK reply; ASUS: level read back).
+    confirmed: u64,
+}
+
+/// One step of the activation chain, as the diagnostics panel shows it.
+#[derive(Debug, Clone, Serialize)]
+pub struct DiagStep {
+    pub id: &'static str,
+    pub label: &'static str,
+    /// `ok`, `wait` (needs something first), `action` (needs the owner), `fail`.
+    pub state: &'static str,
+    pub detail: String,
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub struct LiveStatus {
+pub struct Diagnostics {
     pub device: String,
-    pub on: bool,
+    pub steps: Vec<DiagStep>,
+    pub notices: Vec<String>,
+    pub confirmed: u64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct OutputStatus {
+    pub device: String,
+    pub state: SyncState,
     pub message: String,
+    /// Folder of the backup taken before the first write of this connection.
+    pub backup: Option<String>,
 }
 
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
@@ -59,19 +144,53 @@ pub struct Settings {
     /// Adapters allowed to receive writes and live frames.
     #[serde(default)]
     pub hardware_output: HashMap<String, bool>,
+    /// Adapters whose first hardware contact (read-only identity check, then output when sync is
+    /// on) the owner has permitted. Stage 4 devices stay untouched until listed here.
+    #[serde(default)]
+    pub permitted: Vec<String>,
+    /// Side plate fitted to the Razer Naga Pro (only the 12-button plate is lit).
+    #[serde(default)]
+    pub naga_side_plate: razer_naga_pro::SidePlate,
 }
 
+/// Adapters that get lighting output and calibration.
+pub const LIGHTING_ADAPTERS: &[&str] = &["aula-f75", razer_naga_pro::ADAPTER, asus_tuf_a14::ADAPTER];
+/// Adapters whose hardware contact needs the owner's explicit permission first.
+pub const PERMISSION_ADAPTERS: &[&str] = &[razer_naga_pro::ADAPTER, asus_tuf_a14::ADAPTER];
+
 enum Msg {
-    Source(Source),
-    LiveScene(Scene),
+    Target(Target),
+    Power(Power),
     Key(u16),
     Preview(bool),
-    Live(bool),
+    /// Freeze animation time (preview and keyboard together); the last frame keeps streaming.
+    Pause(bool),
+    /// Preview this scene instead of the target (Chroma Studio while the profile uses a Quick
+    /// Effect). The device keeps following the target.
+    PreviewScene(Option<Scene>),
+    /// The stored calibration changed (`None` = no calibration applied).
+    Calibration(Option<Calibration>),
+    /// The calibration wizard's working calibration, used instead of the stored one until
+    /// cleared (`None`). Never stored.
+    CalibrationPreview(Option<Calibration>),
+    /// A test pattern shown instead of the target, regardless of the power settings
+    /// (calibration wizard). Streamed, so nothing is written to the keyboard's memory.
+    Override(Option<Scene>),
+    /// Re-check whether output is allowed (settings, conflicts, connection changed).
+    Recheck,
     Stop,
 }
 
 struct Session {
     tx: Sender<Msg>,
+    out: Arc<Output>,
+    adapter: String,
+}
+
+/// An open device without firmware effects.
+enum Soft {
+    Naga(razer_naga_pro::Naga<FeatureChannel>),
+    Asus(asus_tuf_a14::Backlight<asus_tuf_a14::acpi::AtkAcpi>),
 }
 
 pub struct Lighting {
@@ -82,9 +201,18 @@ pub struct Lighting {
     settings: Mutex<Settings>,
     handles: Mutex<HashMap<String, Handle>>,
     sessions: Mutex<HashMap<String, Session>>,
-    /// Devices with live output on.
-    live_on: Mutex<HashSet<String>>,
+    statuses: Mutex<HashMap<String, OutputStatus>>,
+    /// What each device's output did last: confirmed writes and failures (diagnostics).
+    health: Mutex<HashMap<String, Health>>,
     backup_root: PathBuf,
+    /// Calibration presets per device model (adapter id), loaded on first use. Calibrating one
+    /// device never changes another.
+    calibration: Mutex<HashMap<String, CalibrationState>>,
+    hub: Arc<CaptureHub>,
+    /// Loudness of the computer's audio output for Audio Meter layers (runs only while one is shown).
+    audio: Arc<ps_capture::audio::AudioMeter>,
+    /// Shared animation clock for desk scenes (unified Chroma Studio), so devices stay in step.
+    epoch: Instant,
 }
 
 fn app_data() -> PathBuf {
@@ -92,20 +220,80 @@ fn app_data() -> PathBuf {
 }
 
 impl Lighting {
-    pub fn new(app: AppHandle, devices: SharedDevices) -> Arc<Self> {
+    pub fn new(app: AppHandle, devices: SharedDevices, hub: Arc<CaptureHub>) -> Arc<Self> {
         let settings_path = app_data().join("settings.json");
         let settings = std::fs::read(&settings_path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        let store = ProfileStore::new(ProfileStore::default_root());
+        let settings: Settings = settings;
+        ps_discovery::set_permitted(settings.permitted.clone());
         Arc::new(Self {
             app,
             devices,
-            store: ProfileStore::new(ProfileStore::default_root()),
+            store,
             settings_path,
             settings: Mutex::new(settings),
             handles: Mutex::new(HashMap::new()),
             sessions: Mutex::new(HashMap::new()),
-            live_on: Mutex::new(HashSet::new()),
+            statuses: Mutex::new(HashMap::new()),
+            health: Mutex::new(HashMap::new()),
             backup_root: app_data().join("backups"),
+            calibration: Mutex::new(HashMap::new()),
+            hub,
+            audio: Arc::new(ps_capture::audio::AudioMeter::default()),
+            epoch: Instant::now(),
         })
+    }
+
+    // ---- calibration ------------------------------------------------------------------------
+
+    pub fn calibration_state(&self, adapter: &str) -> Result<CalibrationState, String> {
+        if !LIGHTING_ADAPTERS.contains(&adapter) {
+            return Err("Calibration is not available for this device.".into());
+        }
+        let mut m = self.calibration.lock().map_err(|_| "calibration lock")?;
+        if !m.contains_key(adapter) {
+            let st = self.store.calibration(adapter).unwrap_or_else(|e| {
+                log::warn!("calibration presets for {adapter} could not be read ({e}); starting without calibration");
+                CalibrationState::default()
+            });
+            m.insert(adapter.to_string(), st);
+        }
+        Ok(m[adapter].clone())
+    }
+
+    /// Stores the presets and applies the active one to every connected keyboard of the model.
+    pub fn save_calibration(&self, adapter: &str, state: CalibrationState) -> Result<CalibrationState, String> {
+        if !LIGHTING_ADAPTERS.contains(&adapter) {
+            return Err("Calibration is not available for this device.".into());
+        }
+        let saved = self.store.save_calibration(adapter, state).map_err(|e| e.to_string())?;
+        let applied = saved.applied();
+        if let Ok(mut c) = self.calibration.lock() {
+            c.insert(adapter.to_string(), saved.clone());
+        }
+        // Only devices of this model: calibrating the mouse never changes the keyboards.
+        if let Ok(s) = self.sessions.lock() {
+            for sess in s.values().filter(|x| x.adapter == adapter) {
+                let _ = sess.tx.send(Msg::Calibration(applied));
+            }
+        }
+        Ok(saved)
+    }
+
+    fn applied_calibration(&self, adapter: &str) -> Option<Calibration> {
+        self.calibration_state(adapter).ok().and_then(|c| c.applied())
+    }
+
+    pub fn preview_calibration(self: &Arc<Self>, device: &str, cal: Option<Calibration>) -> Result<(), String> {
+        self.session(device)?.send(Msg::CalibrationPreview(cal)).map_err(|e| e.to_string())
+    }
+
+    pub fn set_override(self: &Arc<Self>, device: &str, scene: Option<Scene>) -> Result<(), String> {
+        self.session(device)?.send(Msg::Override(scene)).map_err(|e| e.to_string())
+    }
+
+    pub fn ambient_status(&self) -> Vec<crate::ambient::AmbientStatus> {
+        self.hub.status()
     }
 
     // ---- settings ---------------------------------------------------------------------------
@@ -115,8 +303,53 @@ impl Lighting {
     }
 
     pub fn set_hardware_output(&self, adapter: &str, on: bool) -> Result<Settings, String> {
+        let s = {
+            let mut s = self.settings.lock().map_err(|_| "settings lock")?;
+            s.hardware_output.insert(adapter.to_string(), on);
+            // Switching Sync on is the owner's explicit consent for this device: it also grants
+            // the hardware permission, so one switch activates it (Settings shows the same switch).
+            if on && PERMISSION_ADAPTERS.contains(&adapter) && !s.permitted.iter().any(|a| a == adapter) {
+                s.permitted.push(adapter.to_string());
+            }
+            ps_discovery::set_permitted(s.permitted.clone());
+            if let Some(dir) = self.settings_path.parent() {
+                std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+            }
+            std::fs::write(&self.settings_path, serde_json::to_vec_pretty(&*s).expect("settings json")).map_err(|e| e.to_string())?;
+            s.clone()
+        };
+        self.recheck_all();
+        Ok(s)
+    }
+
+    /// Records the owner's permission for the first hardware contact with a Stage 4 device (or
+    /// withdraws it). Discovery then runs the read-only identity check; output still needs sync.
+    pub fn set_permitted(&self, adapter: &str, on: bool) -> Result<Settings, String> {
+        if !PERMISSION_ADAPTERS.contains(&adapter) {
+            return Err("This device needs no separate permission.".into());
+        }
+        let s = self.update_settings(|s| {
+            s.permitted.retain(|a| a != adapter);
+            if on {
+                s.permitted.push(adapter.to_string());
+            }
+            // One switch: allowing a device also syncs it; withdrawing stops all output.
+            s.hardware_output.insert(adapter.to_string(), on);
+        })?;
+        ps_discovery::set_permitted(s.permitted.clone());
+        self.recheck_all();
+        Ok(s)
+    }
+
+    pub fn set_side_plate(&self, plate: razer_naga_pro::SidePlate) -> Result<Settings, String> {
+        let s = self.update_settings(|s| s.naga_side_plate = plate)?;
+        self.recheck_all();
+        Ok(s)
+    }
+
+    fn update_settings(&self, f: impl FnOnce(&mut Settings)) -> Result<Settings, String> {
         let mut s = self.settings.lock().map_err(|_| "settings lock")?;
-        s.hardware_output.insert(adapter.to_string(), on);
+        f(&mut s);
         if let Some(dir) = self.settings_path.parent() {
             std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
         }
@@ -138,17 +371,31 @@ impl Lighting {
 
     /// Gate shared by every read or write on the device.
     fn check_access(&self, d: &DeviceInfo, writing: bool) -> Result<(), String> {
-        if d.adapter.as_deref() != Some("aula-f75") || d.connection != ps_core::Connection::Wired {
-            return Err("Lighting control is available for the AULA F75 over the cable only.".into());
+        let adapter = d.adapter.as_deref().unwrap_or("");
+        let what = if d.kind == ps_core::DeviceKind::Mouse { "mouse" } else { "keyboard" };
+        match adapter {
+            "aula-f75" if d.connection != ps_core::Connection::Wired => {
+                return Err("Lighting control is available for the AULA F75 over the cable only.".into());
+            }
+            "aula-f75" => {}
+            a if a == razer_naga_pro::ADAPTER && d.connection == ps_core::Connection::Bluetooth => {
+                return Err("Lighting over Bluetooth is not supported on this mouse. Use the cable or the HyperSpeed receiver.".into());
+            }
+            a if PERMISSION_ADAPTERS.contains(&a) => {
+                if !self.settings().permitted.iter().any(|p| p == a) {
+                    return Err(format!("Turn on Sync with {what} to let Peripheral Studio control it. Until then changes show in the preview only."));
+                }
+            }
+            _ => return Err("Lighting control is not available for this device.".into()),
         }
         if !d.conflicts.is_empty() {
-            return Err(format!("{} is running and shares the keyboard. Close it first.", d.conflicts.join(", ")));
+            return Err(format!("{} is running and shares the {what}. Close it so the two apps do not fight over the lighting.", d.conflicts.join(", ")));
         }
         if !matches!(d.identity, Identity::Confirmed(_)) {
-            return Err("The keyboard's identity is not verified, so nothing is sent to it.".into());
+            return Err(format!("The {what}'s identity is not verified, so nothing is sent to it."));
         }
-        if writing && !self.settings().hardware_output.get("aula-f75").copied().unwrap_or(false) {
-            return Err("Hardware output is off. Turn it on in the lighting page to send settings to the keyboard.".into());
+        if writing && !self.settings().hardware_output.get(adapter).copied().unwrap_or(false) {
+            return Err("Device sync is off: changes show in the preview only.".into());
         }
         Ok(())
     }
@@ -166,6 +413,7 @@ impl Lighting {
     }
 
     /// Runs `f` on the open device; drops the handle on error so the next call reopens it.
+    /// The first write of a connection is preceded by a full backup.
     fn with_device<T>(&self, d: &DeviceInfo, writing: bool, f: impl FnOnce(&mut F75<FeatureChannel>) -> ps_core::Result<T>) -> Result<T, String> {
         self.check_access(d, writing)?;
         let h = self.handle(d)?;
@@ -182,6 +430,12 @@ impl Lighting {
         r.map_err(|e| e.to_string())
     }
 
+    fn backup_of(&self, d: &DeviceInfo) -> Option<String> {
+        let h = self.handles.lock().ok()?.get(&d.id)?.clone();
+        let g = h.lock().ok()?;
+        g.as_ref()?.backup_dir().map(|p| p.display().to_string())
+    }
+
     /// Reads what the keyboard currently stores (read-only).
     pub fn read(&self, device: &str) -> Result<HardwareLighting, String> {
         let d = self.device(device)?;
@@ -193,197 +447,744 @@ impl Lighting {
         })
     }
 
-    /// Saves hardware lighting to the keyboard, in the order the official app uses
-    /// (lighting block, then palette or per-key table). Refused while live output is on.
-    pub fn apply(self: &Arc<Self>, device: &str, lighting: HardwareLighting) -> Result<String, String> {
-        lighting.validate()?;
-        if self.live_on.lock().map(|l| l.contains(device)).unwrap_or(false) {
-            return Err("Turn off live Studio output before saving to the keyboard.".into());
-        }
+    /// Writes per-key colours into the keyboard's own per-key table (Self-define), so they stay
+    /// after Peripheral Studio closes. Only on an explicit request: never for animation.
+    /// While a scene is streaming, the keyboard keeps streaming; the stored colours become what
+    /// it shows once streaming ends (the restore on exit selects Self-define).
+    pub fn store_per_key(self: &Arc<Self>, device: &str, colors: std::collections::BTreeMap<u16, Rgb>) -> Result<String, String> {
+        let h = HardwareLighting::PerKey { colors };
+        h.validate()?;
+        // Stored colours are calibrated, so the keyboard shows them corrected without the app.
+        let h = calibrate_native(&h, &self.applied_calibration("aula-f75").unwrap_or_default().compile());
+        let HardwareLighting::PerKey { colors } = &h else { unreachable!() };
+        let table = HardwareLighting::per_key_table(colors);
         let d = self.device(device)?;
+        let out = self.session_out(device)?;
         self.with_device(&d, true, |dev| {
-            match &lighting {
-                HardwareLighting::Off => {
-                    dev.update_led(|b| b.set_effect(p::EFFECT_OFF))?;
-                }
-                HardwareLighting::Effect { effect, brightness, speed, colour, palette } => {
-                    let id = *effect;
-                    dev.update_led(|b| {
-                        b.set_effect(id);
-                        b.set_brightness(id, *brightness);
-                        b.set_speed(id, *speed);
-                        b.set_colour(id, *colour);
-                    })?;
-                    let mut pal = dev.read_palette()?;
-                    let before = pal.clone();
-                    for (slot, c) in palette.iter().enumerate() {
-                        pal.set(id, slot, *c);
-                    }
-                    if pal != before {
-                        dev.write_palette(&pal)?;
-                    }
-                }
-                HardwareLighting::PerKey { colors } => {
-                    dev.update_led(|b| b.set_effect(p::EFFECT_SELF_DEFINE))?;
-                    dev.write_per_key(&HardwareLighting::per_key_table(colors))?;
-                }
+            if dev.read_per_key()? != table {
+                dev.write_per_key(&table)?;
             }
-            Ok(match dev.backup_dir() {
-                Some(b) => format!("Saved to the keyboard. Backup of the previous settings: {}", b.display()),
-                None => "Saved to the keyboard.".to_string(),
-            })
-        })
+            Ok(())
+        })?;
+        out.keep_self_define.store(true, Ordering::Relaxed);
+        Ok("Stored in the keyboard's memory: it shows these colours without Peripheral Studio.".into())
     }
 
-    // ---- preview and live output ------------------------------------------------------------
+    // ---- targets ------------------------------------------------------------------------------
 
-    fn session(self: &Arc<Self>, device: &str) -> Sender<Msg> {
-        let mut s = self.sessions.lock().expect("sessions lock");
+    fn session(self: &Arc<Self>, device: &str) -> Result<Sender<Msg>, String> {
+        let mut s = self.sessions.lock().map_err(|_| "sessions lock")?;
         if let Some(sess) = s.get(device) {
-            return sess.tx.clone();
+            return Ok(sess.tx.clone());
+        }
+        let d = self.device(device)?;
+        if d.layout.is_none() {
+            return Err("This device has no lighting layout.".into());
         }
         let (tx, rx) = channel();
         let me = self.clone();
         let id = device.to_string();
-        std::thread::Builder::new().name(format!("render-{id}")).spawn(move || me.render_loop(id, rx)).expect("spawn render thread");
-        s.insert(device.to_string(), Session { tx: tx.clone() });
-        tx
+        let out = Output::new();
+        let out2 = out.clone();
+        std::thread::Builder::new().name(format!("lighting-{id}")).spawn(move || me.controller(id, rx, out2)).map_err(|e| e.to_string())?;
+        s.insert(device.to_string(), Session { tx: tx.clone(), out, adapter: d.adapter.clone().unwrap_or_default() });
+        Ok(tx)
     }
 
-    pub fn preview(self: &Arc<Self>, device: &str, source: Source) -> Result<(), String> {
-        let d = self.device(device)?;
-        if d.layout.is_none() {
-            return Err("This device has no layout to preview.".into());
+    fn session_out(self: &Arc<Self>, device: &str) -> Result<Arc<Output>, String> {
+        self.session(device)?;
+        self.sessions.lock().map_err(|_| "sessions lock")?.get(device).map(|s| s.out.clone()).ok_or_else(|| "no session".into())
+    }
+
+    /// The UI's single entry point: show `target` in the preview and, when output is allowed,
+    /// on the keyboard. `power` is optional (unchanged when `None`).
+    pub fn set_target(self: &Arc<Self>, device: &str, target: Target, power: Option<Power>) -> Result<(), String> {
+        if let Target::Native { lighting } = &target {
+            lighting.validate()?;
         }
-        let tx = self.session(device);
-        tx.send(Msg::Source(source)).map_err(|e| e.to_string())?;
-        tx.send(Msg::Preview(true)).map_err(|e| e.to_string())
-    }
-
-    /// Updates the scene live output sends, without changing what the preview shows.
-    pub fn live_scene(self: &Arc<Self>, device: &str, scene: Scene) -> Result<(), String> {
-        self.session(device).send(Msg::LiveScene(scene)).map_err(|e| e.to_string())
-    }
-
-    pub fn preview_stop(&self, device: &str) {
-        if let Some(s) = self.sessions.lock().expect("sessions lock").get(device) {
-            let _ = s.tx.send(Msg::Preview(false));
+        let tx = self.session(device)?;
+        if let Some(pw) = power {
+            tx.send(Msg::Power(pw)).map_err(|e| e.to_string())?;
         }
+        tx.send(Msg::Target(target)).map_err(|e| e.to_string())
+    }
+
+    pub fn set_preview(self: &Arc<Self>, device: &str, on: bool) -> Result<(), String> {
+        self.session(device)?.send(Msg::Preview(on)).map_err(|e| e.to_string())
+    }
+
+    pub fn set_paused(self: &Arc<Self>, device: &str, paused: bool) -> Result<(), String> {
+        self.session(device)?.send(Msg::Pause(paused)).map_err(|e| e.to_string())
+    }
+
+    pub fn set_preview_scene(self: &Arc<Self>, device: &str, scene: Option<Scene>) -> Result<(), String> {
+        self.session(device)?.send(Msg::PreviewScene(scene)).map_err(|e| e.to_string())
     }
 
     pub fn key(&self, device: &str, slot: u16) {
-        if let Some(s) = self.sessions.lock().expect("sessions lock").get(device) {
+        if let Some(s) = self.sessions.lock().ok().as_ref().and_then(|s| s.get(device)) {
             let _ = s.tx.send(Msg::Key(slot));
         }
     }
 
-    /// Key presses from the physical keyboard (raw input), for reactive layers.
-    pub fn key_from_hardware(&self, slot: u16) {
-        for s in self.sessions.lock().expect("sessions lock").values() {
-            let _ = s.tx.send(Msg::Key(slot));
+    /// Key presses from a physical keyboard (raw input), for reactive layers: F75 keys go to F75
+    /// sessions (by LED slot), presses on the laptop's own keyboard light the ASUS zone.
+    pub fn key_from_hardware(&self, key: crate::keyinput::KeySource) {
+        use crate::keyinput::KeySource;
+        if let Ok(s) = self.sessions.lock() {
+            for sess in s.values() {
+                let slot = match (key, sess.adapter.as_str()) {
+                    (KeySource::F75(slot), "aula-f75") => slot,
+                    (KeySource::Internal, a) if a == asus_tuf_a14::ADAPTER => 0,
+                    _ => continue,
+                };
+                let _ = sess.tx.send(Msg::Key(slot));
+            }
         }
     }
 
-    pub fn set_live(self: &Arc<Self>, device: &str, on: bool) -> Result<(), String> {
-        if on {
-            let d = self.device(device)?;
-            self.check_access(&d, true)?;
-        } else if !self.sessions.lock().expect("sessions lock").contains_key(device) {
-            return Ok(());
-        }
-        self.session(device).send(Msg::Live(on)).map_err(|e| e.to_string())
+    pub fn status(&self, device: &str) -> Option<OutputStatus> {
+        self.statuses.lock().ok()?.get(device).cloned()
     }
 
+    /// The device list changed (plug, unplug, vendor app started or stopped).
+    pub fn devices_changed(self: &Arc<Self>) {
+        let list = self.devices.lock().map(|d| d.clone()).unwrap_or_default();
+        // Controllers of devices that left stop; their next connection starts fresh.
+        let gone: Vec<String> = self
+            .sessions
+            .lock()
+            .map(|s| s.keys().filter(|id| !list.iter().any(|d| &d.id == *id)).cloned().collect())
+            .unwrap_or_default();
+        for id in gone {
+            if let Some(s) = self.sessions.lock().ok().and_then(|mut s| s.remove(&id)) {
+                let _ = s.tx.send(Msg::Stop);
+            }
+            if let Ok(mut h) = self.handles.lock() {
+                h.remove(&id);
+            }
+        }
+        // A newly connected device gets its active profile straight away.
+        for d in list.iter().filter(|d| d.layout.is_some() && d.adapter.as_deref().is_some_and(|a| LIGHTING_ADAPTERS.contains(&a))) {
+            let adapter = d.adapter.clone().unwrap_or_default();
+            let known = self.sessions.lock().map(|s| s.contains_key(&d.id)).unwrap_or(true);
+            if !known && let Some((target, power)) = self.active_target(&adapter) {
+                let _ = self.set_target(&d.id, target, Some(power));
+            }
+        }
+        self.recheck_all();
+    }
+
+    fn recheck_all(&self) {
+        if let Ok(s) = self.sessions.lock() {
+            for sess in s.values() {
+                let _ = sess.tx.send(Msg::Recheck);
+            }
+        }
+    }
+
+    /// The active profile's target, if there is an active profile.
+    fn active_target(&self, adapter: &str) -> Option<(Target, Power)> {
+        let id = self.store.active(adapter).ok()??;
+        let prof = self.store.get(adapter, &id).ok()?;
+        Some(target_of(&prof))
+    }
+
+    /// Stops every controller; streaming devices get their stored effect back.
     pub fn stop_all(&self) {
-        let sessions: Vec<_> = self.sessions.lock().expect("sessions lock").drain().collect();
+        let sessions: Vec<_> = self.sessions.lock().map(|mut s| s.drain().collect()).unwrap_or_default();
         for (_, s) in sessions {
             let _ = s.tx.send(Msg::Stop);
         }
         // Give output threads time to restore the keyboard's effect.
-        std::thread::sleep(Duration::from_millis(600));
+        std::thread::sleep(Duration::from_millis(800));
     }
 
-    fn render_loop(self: Arc<Self>, device: String, rx: Receiver<Msg>) {
+    fn emit_status(&self, st: OutputStatus) {
+        if let Ok(mut h) = self.health.lock() {
+            let e = h.entry(st.device.clone()).or_default();
+            match st.state {
+                SyncState::Synced | SyncState::Streaming => {
+                    e.last_ok = Some(Instant::now());
+                    e.ok_message = Some(st.message.clone());
+                }
+                SyncState::Error => e.last_error = Some((Instant::now(), st.message.clone())),
+                _ => {}
+            }
+        }
+        let changed = self.statuses.lock().map(|mut m| {
+            let prev = m.insert(st.device.clone(), st.clone());
+            prev.map(|p| p.state != st.state || p.message != st.message).unwrap_or(true)
+        });
+        if changed.unwrap_or(true) {
+            let _ = self.app.emit("output-status", st);
+        }
+    }
+
+    // ---- controller -------------------------------------------------------------------------
+
+    /// Renders the preview and drives the output thread for one device.
+    fn controller(self: Arc<Self>, device: String, rx: Receiver<Msg>, out: Arc<Output>) {
         let Ok(d) = self.device(&device) else { return };
         let Some(layout) = d.layout.clone() else { return };
         let mut engine = Engine::new(&layout);
-        let start = Instant::now();
-        let mut source: Option<Source> = None;
-        let mut live_scene: Option<Scene> = None;
+        let mut target: Option<Target> = None;
+        let mut power = Power::default();
         let mut preview = false;
-        let mut live: Option<LiveOutput> = None;
-        let frame_time = Duration::from_millis(33);
+        // Animation clock: advances only while not paused.
+        let mut t = 0.0f32;
+        let mut last = Instant::now();
+        let mut paused = false;
+        let mut preview_scene: Option<Scene> = None;
+        let adapter = d.adapter.clone().unwrap_or_default();
+        let mono_levels = match d.lighting {
+            Some(LightingModel::Monochrome { levels }) => Some(levels.max(2)),
+            _ => None,
+        };
+        engine.set_monochrome(mono_levels.is_some());
+        let mut quantizer = asus_tuf_a14::Quantizer::default();
+        let mut battery = BatteryWatch::default();
+        let mut stored_cal: Corrector = self.applied_calibration(&adapter).unwrap_or_default().compile();
+        let mut preview_cal: Option<Corrector> = None;
+        let mut override_scene: Option<Scene> = None;
+        let hub = self.hub.clone();
+        let screens = move |p: &AmbientParams| hub.frame(p);
+        let out_thread = {
+            let me = self.clone();
+            let out = out.clone();
+            let id = device.clone();
+            let soft = adapter != "aula-f75";
+            std::thread::Builder::new()
+                .name(format!("output-{id}"))
+                .spawn(move || if soft { me.soft_output_loop(id, out) } else { me.output_loop(id, out) })
+                .ok()
+        };
+        let idle = Idle;
+        // A device that takes frames at a fixed pace gets them rendered at that pace, so each
+        // frame it shows is exactly one interval further on (rendering at 30 fps for a mouse that
+        // takes one frame per 46 ms made the animation advance unevenly: visible as stutter).
+        // The Naga takes one every 23 ms over the cable, 46 ms over the receiver.
+        let frame_time = if adapter == razer_naga_pro::ADAPTER { razer_naga_pro::frame_interval(d.connection) } else { FRAME_TIME };
+        let mut period_stats = Timing::new("render period", &device);
+        let mut work_stats = Timing::new("render work", &device);
+        let mut last_tick = Instant::now();
         loop {
             let tick = Instant::now();
-            let t = start.elapsed().as_secs_f32();
+            period_stats.add(tick - last_tick);
+            last_tick = tick;
+            if !paused {
+                t += (tick - last).as_secs_f32();
+            }
+            last = tick;
+            let mut dirty = false;
             loop {
-                match rx.try_recv() {
-                    Ok(Msg::Source(s)) => {
-                        if let Source::Studio { scene } = &s {
-                            live_scene = Some(scene.clone());
-                        }
-                        source = Some(s);
+                match rx.recv_timeout(Duration::ZERO) {
+                    Ok(Msg::Target(tg)) => {
+                        target = Some(tg);
+                        dirty = true;
                     }
-                    Ok(Msg::LiveScene(s)) => live_scene = Some(s),
+                    Ok(Msg::Power(pw)) => {
+                        power = pw;
+                        dirty = true;
+                    }
                     Ok(Msg::Key(slot)) => engine.hit(slot, t),
                     Ok(Msg::Preview(on)) => preview = on,
-                    Ok(Msg::Live(true)) if live.is_none() => match LiveOutput::start(self.clone(), &d) {
-                        Ok(l) => {
-                            live = Some(l);
-                            self.live_on.lock().expect("live lock").insert(device.clone());
-                            self.status(&device, true, "Live output on: Studio frames are sent to the keyboard.");
-                        }
-                        Err(e) => self.status(&device, false, &e),
-                    },
-                    Ok(Msg::Live(false)) => {
-                        if let Some(l) = live.take() {
-                            l.stop();
-                            self.live_on.lock().expect("live lock").remove(&device);
-                            self.status(&device, false, "Live output off. The keyboard's own effect is restored.");
-                        }
+                    Ok(Msg::Pause(p)) => paused = p,
+                    Ok(Msg::PreviewScene(sc)) => preview_scene = sc,
+                    Ok(Msg::Calibration(c)) => {
+                        stored_cal = c.unwrap_or_default().compile();
+                        dirty = true;
                     }
-                    Ok(Msg::Live(true)) => {}
-                    Ok(Msg::Stop) | Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                        if let Some(l) = live.take() {
-                            l.stop();
-                            self.live_on.lock().expect("live lock").remove(&device);
+                    Ok(Msg::CalibrationPreview(c)) => {
+                        preview_cal = c.map(|c| c.compile());
+                        dirty = true;
+                    }
+                    Ok(Msg::Override(sc)) => {
+                        override_scene = sc;
+                        dirty = true;
+                    }
+                    Ok(Msg::Recheck) => out.recheck.store(true, Ordering::Relaxed),
+                    Ok(Msg::Stop) | Err(RecvTimeoutError::Disconnected) => {
+                        out.stop.store(true, Ordering::Relaxed);
+                        if let Some(h) = out_thread {
+                            let _ = h.join();
                         }
                         return;
                     }
-                    Err(std::sync::mpsc::TryRecvError::Empty) => break,
+                    Err(RecvTimeoutError::Timeout) => break,
                 }
             }
-            if let Some(l) = &live
-                && let Some(e) = l.error() {
-                    live = None;
-                    self.live_on.lock().expect("live lock").remove(&device);
-                    self.status(&device, false, &format!("Live output stopped: {e}"));
+            // Lighting switched off by the profile or by the switch-off rules.
+            let on_battery = battery.on_battery();
+            let dark = !power.lights_on || idle.dark(&power.switch_off, on_battery);
+            let cal = preview_cal.as_ref().unwrap_or(&stored_cal);
+            // A wizard test pattern replaces the target and ignores the power settings.
+            let shown = match &override_scene {
+                Some(sc) => Some(Target::Scene { scene: sc.clone() }),
+                None => target.as_ref().map(|tg| effective(tg, dark)),
+            };
+            if dirty || dark != out.dark.load(Ordering::Relaxed) {
+                out.dark.store(dark, Ordering::Relaxed);
+                if let Some(sh) = &shown {
+                    out.set_target(calibrated(sh, cal));
                 }
-            if let (Some(l), Some(scene)) = (&live, &live_scene) {
-                l.push(engine.render(scene, t));
+            }
+            let (mut scene, approximate) = match &shown {
+                Some(Target::Scene { scene }) => (scene.clone(), false),
+                Some(Target::Native { lighting }) if mono_levels.is_none() && adapter == "aula-f75" => lighting.preview(),
+                _ => (Scene::default(), false),
+            };
+            // Battery rule: brightness cap while the computer runs on battery (streamed scenes).
+            if power.switch_off.battery && on_battery {
+                scene.brightness *= f32::from(power.switch_off.battery_brightness.min(100)) / 100.0;
+            }
+            // Desk scenes share one clock so every device animates in step.
+            let t = if scene.placement.is_some() { self.epoch.elapsed().as_secs_f32() } else { t };
+            let streaming = matches!(shown, Some(Target::Scene { .. }));
+            if scene.uses_audio() || preview_scene.as_ref().is_some_and(|s| s.uses_audio()) {
+                engine.set_audio(self.audio.level());
+            }
+            let mut target_frame = None;
+            if streaming {
+                let colors = engine.render_with(&scene, t, &screens);
+                if let Some(levels) = mono_levels {
+                    // Single white zone: the brightest key decides; the calibration acts as the
+                    // brightness response curve; the result is one of the hardware's levels, and
+                    // the preview shows exactly that level.
+                    let v = colors.first().map(|c| c.r.max(c.g).max(c.b)).unwrap_or(0);
+                    let v = cal.apply_rgb(Rgb::new(v, v, v));
+                    let level = quantizer.level(f32::from(v.r.max(v.g).max(v.b)) / 255.0).min(levels - 1);
+                    // The keyboard's own breathing fades smoothly, so the preview does too.
+                    let g = if adapter == asus_tuf_a14::ADAPTER && asus_breathe(&scene).is_some() {
+                        v.r.max(v.g).max(v.b)
+                    } else {
+                        (u32::from(level) * 255 / u32::from(levels - 1)) as u8
+                    };
+                    let shown = vec![Rgb::new(g, g, g); colors.len().max(1)];
+                    out.push(shown.clone());
+                    target_frame = Some(shown);
+                } else {
+                    // The device gets the calibrated frame; the preview keeps the intended colours.
+                    let mut device_frame = colors.clone();
+                    cal.apply_frame(&mut device_frame);
+                    out.push(device_frame);
+                    target_frame = Some(colors);
+                }
             }
             if preview {
-                let (scene, approximate, studio) = match &source {
-                    Some(Source::Studio { scene }) => (scene.clone(), false, true),
-                    Some(Source::Hardware { lighting }) => {
-                        let (s, a) = lighting.preview();
-                        (s, a, false)
-                    }
-                    None => (Scene::default(), false, false),
+                let (colors, approximate) = match (&preview_scene, target_frame) {
+                    (Some(sc), _) => (engine.render_with(sc, t, &screens), false),
+                    (None, Some(c)) => (c, false),
+                    (None, None) => (engine.render_with(&scene, t, &screens), approximate),
                 };
-                let colors = engine.render(&scene, t);
-                let live = studio && live.is_some();
-                let _ = self.app.emit("rgb-frame", FramePayload { device: device.clone(), colors, approximate, live });
+                let _ = self.app.emit("rgb-frame", FramePayload { device: device.clone(), colors, approximate });
             }
             let spent = tick.elapsed();
+            work_stats.add(spent);
             if spent < frame_time {
                 std::thread::sleep(frame_time - spent);
             }
         }
     }
 
-    fn status(&self, device: &str, on: bool, message: &str) {
-        let _ = self.app.emit("live-status", LiveStatus { device: device.to_string(), on, message: message.to_string() });
+    /// Makes the keyboard follow the controller's target.
+    fn output_loop(self: Arc<Self>, device: String, out: Arc<Output>) {
+        let mut applied: u64 = 0;
+        // Set while streaming: the lighting block before per-key mode was entered.
+        let mut streaming: Option<LedBlock> = None;
+        let mut stream_stats = Timing::new("frame write", &device);
+        let mut retry_at: Option<Instant> = None;
+        let mut last_access_check = Instant::now() - Duration::from_secs(10);
+        let mut allowed: Result<(), String> = Err(String::new());
+        loop {
+            if out.stop.load(Ordering::Relaxed) {
+                if let Some(before) = streaming.take() {
+                    // After an explicit "store in keyboard", the stored per-key colours stay on.
+                    if !out.keep_self_define.load(Ordering::Relaxed) {
+                        self.leave_streaming(&device, &before);
+                    }
+                }
+                return;
+            }
+            let (version, changed, target) = out.snapshot();
+            let Some(target) = target else {
+                std::thread::sleep(Duration::from_millis(15));
+                continue;
+            };
+            // Re-evaluate access when asked, and every second.
+            if out.recheck.swap(false, Ordering::Relaxed) || last_access_check.elapsed() > Duration::from_secs(1) {
+                last_access_check = Instant::now();
+                let now = self.device(&device).and_then(|d| self.check_access(&d, true));
+                if now.is_err() && allowed.is_ok() {
+                    // Output became impossible: stop streaming cleanly if the device is still there.
+                    if let Some(before) = streaming.take() {
+                        self.leave_streaming(&device, &before);
+                    }
+                }
+                if now.is_ok() && allowed.is_err() {
+                    applied = 0; // re-apply the target now that output is possible
+                }
+                allowed = now;
+            }
+            if let Err(why) = &allowed {
+                self.report(&device, SyncState::PreviewOnly, why);
+                std::thread::sleep(Duration::from_millis(50));
+                continue;
+            }
+            if let Some(at) = retry_at {
+                if Instant::now() < at {
+                    std::thread::sleep(Duration::from_millis(20));
+                    continue;
+                }
+                retry_at = None;
+                applied = 0;
+            }
+            match target {
+                Target::Scene { .. } => {
+                    if streaming.is_none() {
+                        match self.device(&device).and_then(|d| self.with_device(&d, true, |dev| dev.enter_live_mode())) {
+                            Ok(before) => {
+                                streaming = Some(before);
+                                self.report(&device, SyncState::Streaming, "Live: the keyboard shows the preview.");
+                            }
+                            Err(e) => {
+                                self.report(&device, SyncState::Error, &format!("Could not start live lighting: {e}. The keyboard keeps its current lighting."));
+                                retry_at = Some(Instant::now() + RETRY_AFTER);
+                                continue;
+                            }
+                        }
+                    }
+                    let frame = out.latest();
+                    let Some(frame) = frame else {
+                        std::thread::sleep(Duration::from_millis(5));
+                        continue;
+                    };
+                    let r = self.device(&device).and_then(|d| {
+                        let h = self.handle(&d)?;
+                        let mut g = h.lock().map_err(|_| "device lock".to_string())?;
+                        let dev = g.as_mut().ok_or("device closed")?;
+                        let t0 = Instant::now();
+                        let r = dev.stream(&frame).map_err(|e| e.to_string());
+                        stream_stats.add(t0.elapsed());
+                        if r.is_err() {
+                            *g = None;
+                        }
+                        r
+                    });
+                    match r {
+                        Ok(()) => {
+                            applied = version;
+                            self.report(&device, SyncState::Streaming, "Live: the keyboard shows the preview.");
+                        }
+                        Err(e) => {
+                            // The handle is gone; per-key mode stays set in the keyboard until the
+                            // next successful start or the restore on exit.
+                            self.report(&device, SyncState::Error, &format!("Live lighting interrupted: {e}. Retrying."));
+                            retry_at = Some(Instant::now() + RETRY_AFTER);
+                        }
+                    }
+                }
+                Target::Native { lighting } => {
+                    if version == applied {
+                        std::thread::sleep(Duration::from_millis(15));
+                        continue;
+                    }
+                    if changed.elapsed() < NATIVE_DEBOUNCE {
+                        self.report(&device, SyncState::Pending, "Applying…");
+                        std::thread::sleep(Duration::from_millis(15));
+                        continue;
+                    }
+                    let r = self.device(&device).and_then(|d| self.with_device(&d, true, |dev| apply_native(dev, &lighting)));
+                    match r {
+                        Ok(()) => {
+                            streaming = None; // the block now holds the native effect
+                            out.keep_self_define.store(false, Ordering::Relaxed);
+                            applied = version;
+                            self.report(&device, SyncState::Synced, "Applied to the keyboard.");
+                        }
+                        Err(e) => {
+                            self.report(&device, SyncState::Error, &format!("Not applied: {e}. The keyboard keeps its previous lighting."));
+                            retry_at = Some(Instant::now() + RETRY_AFTER);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Output for devices without firmware effects (Naga Pro, ASUS keyboard): streamed scenes only.
+    fn soft_output_loop(self: Arc<Self>, device: String, out: Arc<Output>) {
+        let mut handle: Option<Soft> = None;
+        let mut allowed: Result<(), String> = Err(String::new());
+        let mut last_check = Instant::now() - Duration::from_secs(10);
+        let mut retry_at: Option<Instant> = None;
+        // ASUS: the Fn keys change the level in firmware; a change seen while the requested
+        // level stays the same is kept (no write fighting the keys) until the lighting changes.
+        let mut requested: Option<u8> = None;
+        let mut requested_since = Instant::now();
+        let mut last_read = Instant::now();
+        let mut fn_hold: Option<u8> = None;
+        // The last frame the mouse took (or found unchanged); the next new one is sent as soon as allowed.
+        let mut sent_seq: u64 = 0;
+        let mut gap_stats = Timing::new("send gap", &device);
+        let mut tx_stats = Timing::new("frame transaction", &device);
+        let mut last_send: Option<Instant> = None;
+        loop {
+            if out.stop.load(Ordering::Relaxed) {
+                if let Some(Soft::Asus(b)) = &mut handle
+                    && out.dark.load(Ordering::Relaxed)
+                {
+                    // Switched off by a rule when Peripheral Studio stops: give back the level it found.
+                    let _ = b.restore();
+                }
+                return;
+            }
+            if out.recheck.swap(false, Ordering::Relaxed) || last_check.elapsed() > Duration::from_secs(1) {
+                last_check = Instant::now();
+                allowed = self.device(&device).and_then(|d| self.check_access(&d, true));
+                if allowed.is_err() {
+                    handle = None;
+                }
+            }
+            if let Err(why) = &allowed {
+                self.report(&device, SyncState::PreviewOnly, why);
+                std::thread::sleep(Duration::from_millis(50));
+                continue;
+            }
+            if let Some(at) = retry_at {
+                if Instant::now() < at {
+                    std::thread::sleep(Duration::from_millis(20));
+                    continue;
+                }
+                retry_at = None;
+            }
+            let (_, _, target) = out.snapshot();
+            if !matches!(target, Some(Target::Scene { .. })) {
+                std::thread::sleep(Duration::from_millis(15));
+                continue;
+            }
+            let seq = out.seq();
+            let Some(frame) = out.latest() else {
+                std::thread::sleep(Duration::from_millis(5));
+                continue;
+            };
+            let naga = matches!(handle, Some(Soft::Naga(_)));
+            if naga && seq == sent_seq {
+                // Already sent: wait for the next rendered frame (the controller renders one every
+                // 46 ms, still ones too, so the mouse's once-a-second keepalive still happens).
+                std::thread::sleep(Duration::from_millis(1));
+                continue;
+            }
+            if handle.is_none() {
+                match self.open_soft(&device) {
+                    Ok(h) => handle = Some(h),
+                    Err(e) => {
+                        self.report(&device, SyncState::Error, &format!("Could not open the device: {e}. Retrying."));
+                        retry_at = Some(Instant::now() + RETRY_AFTER);
+                        continue;
+                    }
+                }
+            }
+            let r: Result<(), String> = match handle.as_mut().expect("handle") {
+                Soft::Naga(n) => {
+                    let plate_lit = self.settings().naga_side_plate.lit();
+                    let mut c = [[0u8; 3]; razer_naga_pro::protocol::LEDS];
+                    for (i, px) in frame.iter().take(c.len()).enumerate() {
+                        c[i] = [px.r, px.g, px.b];
+                    }
+                    if !plate_lit {
+                        c[razer_naga_pro::protocol::LED_SIDE] = [0; 3];
+                    }
+                    let _bus = razer_naga_pro::BUS.lock();
+                    let t0 = Instant::now();
+                    match n.frame(c) {
+                        Ok(razer_naga_pro::FrameResult::Sent) => {
+                            tx_stats.add(t0.elapsed());
+                            if let Some(l) = last_send {
+                                gap_stats.add(t0 - l);
+                            }
+                            last_send = Some(t0);
+                            sent_seq = seq;
+                            self.confirm(&device);
+                            self.report(&device, SyncState::Streaming, "Live: the mouse acknowledges every frame.");
+                            Ok(())
+                        }
+                        Ok(razer_naga_pro::FrameResult::Unchanged) => {
+                            sent_seq = seq;
+                            Ok(())
+                        }
+                        // Not yet 46 ms since the last frame: keep this one and send it when due.
+                        Ok(_) => Ok(()),
+                        Err(e) => Err(e.to_string()),
+                    }
+                }
+                Soft::Asus(b) => {
+                    use asus_tuf_a14::acpi::{Mode, Speed};
+                    let top = f32::from(asus_tuf_a14::LEVELS - 1);
+                    // A single Breathing layer uses the keyboard's own smooth breathing at the
+                    // layer's peak level; everything else is streamed as levels in static mode.
+                    let breathe = match &target {
+                        Some(Target::Scene { scene }) => asus_breathe(scene),
+                        _ => None,
+                    }
+                    .map(|(peak, speed)| ((peak * top).round() as u8, speed))
+                    .filter(|(level, _)| *level > 0);
+                    let (level, mode, speed) = match breathe {
+                        Some((level, speed)) => (level, Mode::Breathe, speed),
+                        None => {
+                            let v = frame.first().map(|p| p.r.max(p.g).max(p.b)).unwrap_or(0);
+                            (((f32::from(v) / 255.0) * top).round() as u8, Mode::Static, Speed::Normal)
+                        }
+                    };
+                    let mode_set = b.ensure_mode(mode, speed);
+                    if let Ok(true) = mode_set {
+                        self.confirm(&device);
+                    }
+                    if requested != Some(level) {
+                        requested = Some(level);
+                        requested_since = Instant::now();
+                        fn_hold = None;
+                    }
+                    // A steady level: every 2 s, check whether the Fn keys changed it.
+                    if requested_since.elapsed() > Duration::from_secs(3) && last_read.elapsed() > Duration::from_secs(2) {
+                        last_read = Instant::now();
+                        let read = b.read_level();
+                        if read.is_ok() {
+                            self.confirm(&device);
+                        }
+                        if let Ok(now) = read
+                            && b.written().is_some_and(|w| w != now)
+                        {
+                            b.adopt(now);
+                            fn_hold = Some(level);
+                            self.report(&device, SyncState::Synced, &format!(
+                                "Set to {} with the Fn keys. Peripheral Studio keeps it until you change the lighting.",
+                                asus_tuf_a14::LEVEL_NAMES[now as usize]
+                            ));
+                        }
+                    }
+                    if let Err(e) = mode_set {
+                        Err(e.to_string())
+                    } else if fn_hold == Some(level) {
+                        Ok(())
+                    } else {
+                        match b.set_level(level) {
+                            Ok(r @ (asus_tuf_a14::SetResult::Written | asus_tuf_a14::SetResult::Unchanged)) => {
+                                if r == asus_tuf_a14::SetResult::Written {
+                                    self.confirm(&device);
+                                }
+                                let name = asus_tuf_a14::LEVEL_NAMES[level as usize];
+                                let msg = match breathe {
+                                    Some((_, s)) => format!("Applied: the keyboard's own breathing up to {name} ({}).", match s { Speed::Slow => "slow", Speed::Normal => "normal", Speed::Fast => "fast" }),
+                                    None => format!("Applied: backlight {name} (read back from the keyboard)."),
+                                };
+                                self.report(&device, SyncState::Synced, &msg);
+                                Ok(())
+                            }
+                            Ok(asus_tuf_a14::SetResult::TooSoon) => Ok(()),
+                            Err(e) => Err(e.to_string()),
+                        }
+                    }
+                }
+            };
+            if let Err(e) = r {
+                handle = None;
+                self.report(&device, SyncState::Error, &format!("Lighting interrupted: {e}. The device keeps its last lighting. Retrying."));
+                retry_at = Some(Instant::now() + RETRY_AFTER);
+            }
+            std::thread::sleep(Duration::from_millis(if matches!(handle, Some(Soft::Naga(_))) { 1 } else { 10 }));
+        }
+    }
+
+    fn open_soft(&self, device: &str) -> Result<Soft, String> {
+        let d = self.device(device)?;
+        self.check_access(&d, true)?;
+        match d.adapter.as_deref() {
+            Some(a) if a == razer_naga_pro::ADAPTER => {
+                let cols: Vec<_> = ps_hid::snapshot().map_err(|e| e.to_string())?.into_iter().filter(|c| c.physical_id == d.id).collect();
+                let (mut n, _) = razer_naga_pro::open_verified(&cols).map_err(|e| e.to_string())?;
+                n.set_frame_interval(razer_naga_pro::frame_interval(d.connection));
+                Ok(Soft::Naga(n))
+            }
+            Some(a) if a == asus_tuf_a14::ADAPTER => {
+                let acpi = asus_tuf_a14::acpi::AtkAcpi::open().map_err(|e| e.to_string())?;
+                let mut b = asus_tuf_a14::Backlight::new(acpi);
+                b.probe().map_err(|e| e.to_string())?;
+                Ok(Soft::Asus(b))
+            }
+            _ => Err("no output path for this device".into()),
+        }
+    }
+
+    fn leave_streaming(&self, device: &str, before: &LedBlock) {
+        let r = self.device(device).and_then(|d| self.with_device(&d, true, |dev| dev.leave_live_mode(before)));
+        if let Err(e) = r {
+            log::warn!("could not restore the keyboard's effect after live lighting: {e}");
+        }
+    }
+
+    /// Counts a command the device acknowledged itself.
+    fn confirm(&self, device: &str) {
+        if let Ok(mut h) = self.health.lock() {
+            let e = h.entry(device.to_string()).or_default();
+            e.confirmed += 1;
+            e.last_ok = Some(Instant::now());
+        }
+    }
+
+    /// Where a device stands: detected → authorised → connected → synchronised → responding.
+    pub fn diagnostics(&self, device: &str) -> Result<Diagnostics, String> {
+        let d = self.device(device)?;
+        let adapter = d.adapter.clone().unwrap_or_default();
+        let settings = self.settings();
+        let gated = PERMISSION_ADAPTERS.contains(&adapter.as_str());
+        let what = if d.kind == ps_core::DeviceKind::Mouse { "mouse" } else { "keyboard" };
+        let step = |id, label, state, detail: String| DiagStep { id, label, state, detail };
+        let mut steps = Vec::new();
+        steps.push(step("detected", "Detected", "ok", format!("{} ({:?}).", d.name, d.connection)));
+        let authorised = !gated || settings.permitted.iter().any(|a| a == &adapter);
+        steps.push(if !gated {
+            step("authorised", "Authorised", "ok", "No separate permission needed.".into())
+        } else if authorised {
+            step("authorised", "Authorised", "ok", "You allowed Peripheral Studio to control it.".into())
+        } else {
+            step("authorised", "Authorised", "action", format!("Turn on Sync with {what} (or Settings → Hardware tests) to allow control."))
+        });
+        let connected = matches!(d.identity, Identity::Confirmed(_)) && d.conflicts.is_empty();
+        steps.push(match (&d.identity, d.conflicts.is_empty()) {
+            (_, false) => step("connected", "Connected", "fail", format!("{} is running and drives this {what}. Quit it, then Peripheral Studio connects within seconds.", d.conflicts.join(", "))),
+            (Identity::Confirmed(m), true) => step("connected", "Connected", "ok", m.clone()),
+            (Identity::IdsOnly(_), true) if !authorised => step("connected", "Connected", "wait", "Checked once you allow control.".into()),
+            (Identity::IdsOnly(m) | Identity::Deferred(m), true) => step("connected", "Connected", "fail", format!("{m} Retrying every few seconds.")),
+            (Identity::Mismatch(m), true) => step("connected", "Connected", "fail", m.clone()),
+        });
+        let synced = settings.hardware_output.get(&adapter).copied().unwrap_or(false);
+        let access = self.check_access(&d, true);
+        steps.push(match (&access, synced) {
+            (Ok(()), _) => step("synced", "Synchronised", "ok", "Lighting changes are sent to the device.".into()),
+            (Err(_), false) => step("synced", "Synchronised", "action", format!("Sync with {what} is off: changes show in the preview only.")),
+            (Err(e), true) => step("synced", "Synchronised", "wait", e.clone()),
+        });
+        let health = self.health.lock().ok().and_then(|h| h.get(device).cloned()).unwrap_or_default();
+        let fresh_error = health.last_error.as_ref().filter(|(at, _)| health.last_ok.is_none_or(|ok| *at > ok)).map(|(_, m)| m.clone());
+        steps.push(match (&fresh_error, health.last_ok, access.is_ok()) {
+            (Some(m), _, _) => step("responding", "Responding", "fail", format!("Communication failure: {m}")),
+            (None, Some(at), true) => step("responding", "Responding", "ok", format!(
+                "{} Last confirmed {:.0} s ago{}.",
+                health.ok_message.clone().unwrap_or_default(),
+                at.elapsed().as_secs_f32(),
+                if health.confirmed > 0 { format!("; {} commands acknowledged by the device", health.confirmed) } else { String::new() }
+            )),
+            (None, _, true) => step("responding", "Responding", "wait", "Waiting for the first confirmed command.".into()),
+            (None, _, false) => step("responding", "Responding", "wait", "Nothing is sent until the steps above are done.".into()),
+        });
+        let _ = connected;
+        Ok(Diagnostics { device: device.to_string(), steps, notices: d.notices.clone(), confirmed: health.confirmed })
+    }
+
+    fn report(&self, device: &str, state: SyncState, message: &str) {
+        let backup = self.device(device).ok().and_then(|d| self.backup_of(&d));
+        self.emit_status(OutputStatus { device: device.to_string(), state, message: message.to_string(), backup });
     }
 
     // ---- profiles ---------------------------------------------------------------------------
@@ -399,67 +1200,351 @@ impl Lighting {
     }
 }
 
-/// Sends the latest frame to the keyboard on its own thread.
-struct LiveOutput {
-    latest: Arc<Mutex<Option<Vec<Rgb>>>>,
-    stop: Arc<AtomicBool>,
-    error: Arc<Mutex<Option<String>>>,
-    thread: Option<std::thread::JoinHandle<()>>,
+/// What a profile asks the device to show.
+pub fn target_of(p: &LightingProfile) -> (Target, Power) {
+    let l = &p.lighting;
+    let power = Power { lights_on: l.lights_on, switch_off: l.switch_off };
+    if p.adapter != "aula-f75" {
+        // No firmware effects: Quick Effects are single software effects.
+        let quick = l.hardware.clone().and_then(|v| serde_json::from_value::<QuickLighting>(v).ok());
+        let scene = match (l.source, &l.studio, quick) {
+            (LightingSource::Studio, Some(scene), _) => scene.clone(),
+            (_, _, Some(q)) => q.scene(),
+            (_, Some(scene), None) => scene.clone(),
+            _ => Scene::default(),
+        };
+        return (Target::Scene { scene }, power);
+    }
+    let hw = l.hardware.clone().and_then(|v| serde_json::from_value::<HardwareLighting>(v).ok());
+    let target = match (l.source, &l.studio, hw) {
+        (LightingSource::Studio, Some(scene), _) => Target::Scene { scene: scene.clone() },
+        (_, _, Some(h)) => Target::Native { lighting: h },
+        (_, Some(scene), None) => Target::Scene { scene: scene.clone() },
+        _ => Target::Native { lighting: HardwareLighting::Off },
+    };
+    (target, power)
 }
 
-impl LiveOutput {
-    fn start(svc: Arc<Lighting>, d: &DeviceInfo) -> Result<Self, String> {
-        // Per-key mode once, after the backup; the previous effect is restored on stop.
-        let saved: LedBlock = svc.with_device(d, true, |dev| dev.enter_live_mode())?;
-        let handle = svc.handle(d)?;
-        let latest: Arc<Mutex<Option<Vec<Rgb>>>> = Arc::default();
-        let stop = Arc::new(AtomicBool::new(false));
-        let error: Arc<Mutex<Option<String>>> = Arc::default();
-        let (l2, s2, e2) = (latest.clone(), stop.clone(), error.clone());
-        let thread = std::thread::Builder::new()
-            .name("live-output".into())
-            .spawn(move || {
-                while !s2.load(Ordering::Relaxed) {
-                    let frame = l2.lock().ok().and_then(|mut f| f.take());
-                    let Some(frame) = frame else {
-                        std::thread::sleep(Duration::from_millis(5));
-                        continue;
-                    };
-                    let r = handle.lock().map_err(|_| "device lock".to_string()).and_then(|mut g| match g.as_mut() {
-                        Some(dev) => dev.stream(&frame).map_err(|e| e.to_string()),
-                        None => Err("device closed".into()),
-                    });
-                    if let Err(e) = r {
-                        if let Ok(mut g) = handle.lock() {
-                            *g = None;
-                        }
-                        *e2.lock().expect("error lock") = Some(e);
-                        return;
-                    }
-                }
-                let r = handle.lock().ok().and_then(|mut g| g.as_mut().map(|dev| dev.leave_live_mode(&saved)));
-                if let Some(Err(e)) = r {
-                    log::warn!("could not restore the keyboard's effect after live output: {e}");
-                }
-            })
-            .map_err(|e| e.to_string())?;
-        Ok(Self { latest, stop, error, thread: Some(thread) })
+/// Quick Effect of a device without firmware effects: one software effect at a brightness.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct QuickLighting {
+    /// Always `"quick"`.
+    pub mode: String,
+    pub effect: ps_rgb::Effect,
+    #[serde(default = "one")]
+    pub brightness: f32,
+}
+
+fn one() -> f32 {
+    1.0
+}
+
+impl QuickLighting {
+    pub fn scene(&self) -> Scene {
+        if self.mode != "quick" {
+            return Scene::default();
+        }
+        Scene {
+            layers: vec![ps_rgb::Layer {
+                id: "quick".into(),
+                name: "Quick effect".into(),
+                visible: true,
+                opacity: 1.0,
+                blend: ps_rgb::BlendMode::Normal,
+                effect: self.effect.clone(),
+                mask: None,
+                group: None,
+            }],
+            brightness: self.brightness.clamp(0.0, 1.0),
+            ..Scene::default()
+        }
+    }
+}
+
+/// The target with the lighting switched off when `dark`: streamed scenes go black without any
+/// stored write; firmware effects switch to the firmware's Off.
+fn effective(t: &Target, dark: bool) -> Target {
+    match (t, dark) {
+        (_, false) => t.clone(),
+        (Target::Scene { .. }, true) => Target::Scene { scene: Scene::default() },
+        (Target::Native { .. }, true) => Target::Native { lighting: HardwareLighting::Off },
+    }
+}
+
+/// The target as the keyboard should receive it. Streamed scenes are calibrated frame by frame.
+fn calibrated(t: &Target, cal: &Corrector) -> Target {
+    match t {
+        Target::Native { lighting } => Target::Native { lighting: calibrate_native(lighting, cal) },
+        Target::Scene { .. } => t.clone(),
+    }
+}
+
+/// Calibrates the colours of a firmware lighting state where the firmware takes them as plain
+/// RGB values:
+///
+/// * per-key table (Self-define): every key, fully;
+/// * effects with a chosen colour (palette slot 0..6): the palette, so the effect's base colours
+///   are corrected. Brightness steps, fades and blends are still computed by the firmware;
+/// * "Colourful" mode and effects without a colour choice: unchanged, because the firmware picks
+///   those colours itself and Peripheral Studio cannot reach them.
+pub fn calibrate_native(h: &HardwareLighting, cal: &Corrector) -> HardwareLighting {
+    if cal.is_identity() {
+        return h.clone();
+    }
+    match h {
+        HardwareLighting::PerKey { colors } => HardwareLighting::PerKey { colors: colors.iter().map(|(s, c)| (*s, cal.apply_rgb(*c))).collect() },
+        HardwareLighting::Effect { effect, brightness, speed, colour, palette } => {
+            let chosen = p::effect(*effect).is_some_and(|i| i.colour) && *colour != p::COLOURFUL;
+            let palette = if chosen { palette.iter().map(|c| cal.apply_rgb(*c)).collect() } else { palette.clone() };
+            HardwareLighting::Effect { effect: *effect, brightness: *brightness, speed: *speed, colour: *colour, palette }
+        }
+        HardwareLighting::Off => HardwareLighting::Off,
+    }
+}
+
+/// Writes a native lighting state with the official app's sequence, touching only tables that
+/// differ from what the keyboard already holds.
+pub fn apply_native(dev: &mut F75<FeatureChannel>, lighting: &HardwareLighting) -> ps_core::Result<()> {
+    match lighting {
+        HardwareLighting::Off => {
+            dev.update_led(|b| b.set_effect(p::EFFECT_OFF))?;
+        }
+        HardwareLighting::Effect { effect, brightness, speed, colour, palette } => {
+            let id = *effect;
+            // Palette first: the effect then starts with the right colours.
+            let mut pal = dev.read_palette()?;
+            let before = pal.clone();
+            for (slot, c) in palette.iter().enumerate() {
+                pal.set(id, slot, *c);
+            }
+            if pal != before {
+                dev.write_palette(&pal)?;
+            }
+            dev.update_led(|b| {
+                b.set_effect(id);
+                b.set_brightness(id, *brightness);
+                b.set_speed(id, *speed);
+                b.set_colour(id, *colour);
+            })?;
+        }
+        HardwareLighting::PerKey { colors } => {
+            let table = HardwareLighting::per_key_table(colors);
+            if dev.read_per_key()? != table {
+                dev.write_per_key(&table)?;
+            }
+            dev.update_led(|b| b.set_effect(p::EFFECT_SELF_DEFINE))?;
+        }
+    }
+    Ok(())
+}
+
+/// Shared state between a controller and its output thread.
+struct Output {
+    stop: AtomicBool,
+    /// Per-key colours were stored on request: leave Self-define selected when streaming ends.
+    keep_self_define: AtomicBool,
+    recheck: AtomicBool,
+    dark: AtomicBool,
+    version: AtomicU64,
+    state: Mutex<(Instant, Option<Target>)>,
+    frame: Mutex<Option<Vec<Rgb>>>,
+    /// Counts pushed frames, so a streaming device sends each rendered frame exactly once.
+    frame_seq: AtomicU64,
+}
+
+impl Output {
+    fn new() -> Arc<Self> {
+        Arc::new(Self {
+            stop: AtomicBool::new(false),
+            keep_self_define: AtomicBool::new(false),
+            recheck: AtomicBool::new(true),
+            dark: AtomicBool::new(false),
+            version: AtomicU64::new(0),
+            state: Mutex::new((Instant::now(), None)),
+            frame: Mutex::new(None),
+            frame_seq: AtomicU64::new(0),
+        })
+    }
+
+    fn set_target(&self, t: Target) {
+        if let Ok(mut s) = self.state.lock() {
+            if s.1.as_ref() == Some(&t) {
+                return;
+            }
+            *s = (Instant::now(), Some(t));
+            self.version.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+
+    fn snapshot(&self) -> (u64, Instant, Option<Target>) {
+        let s = self.state.lock().expect("output state");
+        (self.version.load(Ordering::Relaxed), s.0, s.1.clone())
     }
 
     fn push(&self, frame: Vec<Rgb>) {
-        if let Ok(mut f) = self.latest.lock() {
+        if let Ok(mut f) = self.frame.lock() {
             *f = Some(frame);
+            self.frame_seq.fetch_add(1, Ordering::Release);
         }
     }
 
-    fn error(&self) -> Option<String> {
-        self.error.lock().ok().and_then(|e| e.clone())
+    fn seq(&self) -> u64 {
+        self.frame_seq.load(Ordering::Acquire)
     }
 
-    fn stop(mut self) {
-        self.stop.store(true, Ordering::Relaxed);
-        if let Some(t) = self.thread.take() {
-            let _ = t.join();
+    /// The most recent frame (kept, so it is re-sent until a newer one arrives).
+    fn latest(&self) -> Option<Vec<Rgb>> {
+        self.frame.lock().ok().and_then(|f| f.clone())
+    }
+}
+
+/// The ASUS keyboard breathes smoothly in firmware (G-Helper's and Armoury Crate's Breathe mode),
+/// while stepping through its four levels in software looks stepped. A scene that is one visible
+/// Breathing layer on the device alone (not a desk scene, which shares one clock across devices)
+/// therefore uses the firmware mode: returns the peak brightness 0..1 and the speed. Measured on
+/// the FA401WV: Slow is smooth; Normal already looks stepped, so speeds below 0.8 use Slow.
+fn asus_breathe(scene: &Scene) -> Option<(f32, asus_tuf_a14::acpi::Speed)> {
+    use asus_tuf_a14::acpi::Speed;
+    if scene.placement.is_some() {
+        return None;
+    }
+    let mut shown = scene.layers.iter().filter(|l| scene.shown(l) && l.opacity > 0.0);
+    let (Some(l), None) = (shown.next(), shown.next()) else { return None };
+    let ps_rgb::Effect::Breathing { colors, speed } = &l.effect else { return None };
+    let peak = colors.iter().map(|c| c.r.max(c.g).max(c.b)).max().unwrap_or(255);
+    let peak = f32::from(peak) / 255.0 * l.opacity.clamp(0.0, 1.0) * scene.brightness.clamp(0.0, 1.0);
+    Some((peak, if *speed < 0.8 { Speed::Slow } else if *speed < 0.95 { Speed::Normal } else { Speed::Fast }))
+}
+
+/// Timing samples for one output path, logged every 5 s at debug level
+/// (`RUST_LOG=peripheral_studio=debug`): median, 95th percentile and maximum, in ms.
+struct Timing {
+    what: &'static str,
+    device: String,
+    samples: Vec<f32>,
+    since: Instant,
+}
+
+impl Timing {
+    fn new(what: &'static str, device: &str) -> Self {
+        Self { what, device: device.to_string(), samples: Vec::new(), since: Instant::now() }
+    }
+
+    fn add(&mut self, d: Duration) {
+        if !log::log_enabled!(log::Level::Debug) {
+            return;
         }
+        self.samples.push(d.as_secs_f32() * 1000.0);
+        if self.since.elapsed() >= Duration::from_secs(5) {
+            let v = &mut self.samples;
+            v.sort_by(f32::total_cmp);
+            let at = |q: f32| v[((v.len() - 1) as f32 * q) as usize];
+            log::debug!("timing {} {}: n={} median {:.1} p95 {:.1} max {:.1} ms", self.device, self.what, v.len(), at(0.5), at(0.95), at(1.0));
+            v.clear();
+            self.since = Instant::now();
+        }
+    }
+}
+
+/// Idle and display-off detection for the SWITCH OFF LIGHTING rules.
+#[derive(Default)]
+struct Idle;
+
+impl Idle {
+    fn dark(&self, rules: &SwitchOff, on_battery: bool) -> bool {
+        let idle = idle_seconds();
+        (rules.idle && idle >= u64::from(rules.idle_minutes.clamp(1, 15)) * 60)
+            || (rules.battery && on_battery && idle >= u64::from(rules.battery_idle_minutes.clamp(1, 15)) * 60)
+            || (rules.display_off && crate::keyinput::display_off())
+    }
+}
+
+/// Power source, checked at most once a second.
+#[derive(Default)]
+struct BatteryWatch {
+    at: Option<Instant>,
+    on: bool,
+}
+
+impl BatteryWatch {
+    fn on_battery(&mut self) -> bool {
+        if self.at.is_none_or(|a| a.elapsed() > Duration::from_secs(1)) {
+            self.at = Some(Instant::now());
+            self.on = asus_tuf_a14::system::on_battery().unwrap_or(false);
+        }
+        self.on
+    }
+}
+
+#[cfg(windows)]
+fn idle_seconds() -> u64 {
+    use windows_sys::Win32::System::SystemInformation::GetTickCount;
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
+    let mut info = LASTINPUTINFO { cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32, dwTime: 0 };
+    // SAFETY: plain Win32 calls with a correctly sized struct.
+    let ok = unsafe { GetLastInputInfo(&mut info) };
+    if ok == 0 {
+        return 0;
+    }
+    let now = unsafe { GetTickCount() };
+    u64::from(now.wrapping_sub(info.dwTime)) / 1000
+}
+
+#[cfg(not(windows))]
+fn idle_seconds() -> u64 {
+    0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn warm() -> Corrector {
+        let mut c = Calibration::default();
+        c.white.blue = 0.5;
+        c.compile()
+    }
+
+    #[test]
+    fn native_calibration_covers_only_colours_the_firmware_takes_as_rgb() {
+        let k = warm();
+        let pal = vec![Rgb::WHITE; 7];
+        // Breathing (colour choice) with palette slot 0: palette corrected.
+        let h = HardwareLighting::Effect { effect: 2, brightness: 9, speed: 2, colour: 0, palette: pal.clone() };
+        let HardwareLighting::Effect { palette, brightness, .. } = calibrate_native(&h, &k) else { panic!() };
+        assert_eq!(palette[0], Rgb::new(255, 255, 128));
+        assert_eq!(brightness, 9, "firmware settings untouched");
+        // Colourful mode and rainbow effects: unchanged.
+        let h = HardwareLighting::Effect { effect: 2, brightness: 9, speed: 2, colour: p::COLOURFUL, palette: pal.clone() };
+        assert_eq!(calibrate_native(&h, &k), h);
+        let h = HardwareLighting::Effect { effect: 3, brightness: 9, speed: 2, colour: 0, palette: pal };
+        assert_eq!(calibrate_native(&h, &k), h);
+        // Per-key: every key.
+        let h = HardwareLighting::PerKey { colors: [(5u16, Rgb::WHITE)].into_iter().collect() };
+        let HardwareLighting::PerKey { colors } = calibrate_native(&h, &k) else { panic!() };
+        assert_eq!(colors[&5], Rgb::new(255, 255, 128));
+        // No calibration: identical.
+        let h = HardwareLighting::PerKey { colors: [(5u16, Rgb::WHITE)].into_iter().collect() };
+        assert_eq!(calibrate_native(&h, &Corrector::default()), h);
+        assert_eq!(calibrate_native(&HardwareLighting::Off, &k), HardwareLighting::Off);
+    }
+
+    #[test]
+    fn quick_effects_of_software_devices_become_scenes() {
+        let mut p = LightingProfile { id: "a".into(), name: "A".into(), adapter: razer_naga_pro::ADAPTER.into(), modified: 0, lighting: Default::default() };
+        p.lighting.hardware = Some(serde_json::json!({"mode": "quick", "effect": {"type": "static", "color": "#ff0000"}, "brightness": 0.5}));
+        let (t, _) = target_of(&p);
+        let Target::Scene { scene } = t else { panic!("scene expected") };
+        assert_eq!(scene.layers.len(), 1);
+        assert_eq!(scene.brightness, 0.5);
+        // An F75 hardware block on a mouse profile is never sent as a native target.
+        p.lighting.hardware = Some(serde_json::json!({"mode": "off"}));
+        assert!(matches!(target_of(&p).0, Target::Scene { .. }));
+    }
+
+    #[test]
+    fn scene_targets_pass_through_unchanged() {
+        let t = Target::Scene { scene: Scene::default() };
+        assert_eq!(calibrated(&t, &warm()), t);
     }
 }

@@ -66,3 +66,35 @@ Behaviour learned:
 
 - Synapse's filter driver and services (`RzActionSvc`, Chroma SDK services, `RazerAppEngine`) run all the time. Our app must detect them and either share politely or ask the user to quit Synapse before taking control.
 - Synapse applies changes immediately (no Save), so UI study must stay read-only.
+
+## Repair and hardware verification (2026-12-12)
+
+- **Why nothing reached the mouse:** the adapter picked the control interface by looking for the 90-byte feature item (`95 5A` + `B1`) in the report descriptor. Windows/hidapi rebuilds the descriptor and drops that constant item, so no collection matched and the app reported "found 0". It now selects interface 0, usage page 0x0001, usage 0x0002, the same rule OpenRGB's detector uses (`REGISTER_HID_DETECTOR_IPU(..., 0x00, 0x01, 0x02)`).
+- Verified on the owner's wired Naga Pro (firmware v2.02), each step confirmed by eye: solid colour, three zones (wheel R, logo G, side B), breathing, spectrum, brightness, off, desk wave with the other devices.
+- Transaction about 5 ms (median 4.7–5.0, max 12). No busy replies or errors at 46, 33, 23 or 16 ms per frame.
+- Pace: Synapse streams every 46 ms; at that pace a slow Spectrum showed visible colour steps (about 9/255 per frame). Over the cable the app now sends every 23 ms (owner: smooth at 23 and 16 ms); over the receiver it keeps 46 ms. The controller renders at the same pace and each rendered frame is sent once, so the animation advances evenly (rendering at 30 fps for a 46 ms device made it stutter).
+- Razer background services (RzSDK etc.) did not interfere; only the Synapse UI process (razerappengine.exe) is treated as a conflict.
+
+## Stage 4 implementation notes (2026-12-12)
+
+The lighting adapter is in `crates/adapters/razer-naga-pro` and has only been tested against a simulated mouse (`sim.rs`).
+
+**Report format.** 90-byte feature report with transaction id `0x1F`. The CRC is the XOR of bytes 2..87. Source: OpenRazer protocol facts, and the Synapse captures above.
+
+**Allow-list.** Every command is checked before it is sent. Only these are allowed:
+- `0F/02` with the NOSTORE flag only (custom-frame mode);
+- `0F/03` (frame);
+- reads `0F/84` (brightness), `00/81` (firmware), `07/80` (battery) and `07/84` (charging).
+
+`0F/04` (set brightness) uses VARSTORE, which is persistent, so it is refused. Brightness is applied in software by scaling the frame instead.
+
+**Frames.**
+- One frame per 46 ms at most, the same cadence as Synapse.
+- Identical frames are skipped, with a 1 s keep-alive.
+- LEDs: 0 is the wheel, 1 the logo, 2 the side panel.
+
+**Side plates.** There is no verified way to read which plate is fitted. The owner chooses it on the Lighting page, and the side zone is forced to black unless the 12-button plate is chosen.
+
+**Connections.** Bluetooth is not supported. Wired and HyperSpeed receiver are allowed after the identity check (the firmware read).
+
+**Conflicts.** While Synapse runs, the mouse is "Deferred" and nothing is sent.

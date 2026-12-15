@@ -100,3 +100,53 @@ export function Field({ label, children, hint }: { label: string; children: Reac
     </div>
   );
 }
+
+/** Synapse 4 slider: thin track, value bubble riding above the thumb, end labels below. */
+export function BubbleSlider({ value, min, max, step = 1, onChange, disabled, reason, format, minLabel, maxLabel }: {
+  value: number;
+  min: number;
+  max: number;
+  step?: number;
+  onChange: (v: number) => void;
+  disabled?: boolean;
+  reason?: string;
+  format?: (v: number) => string;
+  minLabel?: string;
+  maxLabel?: string;
+}) {
+  const pct = max > min ? ((value - min) / (max - min)) * 100 : 0;
+  return (
+    <div className={`bslider${disabled ? " disabled" : ""}`} data-tip={disabled ? reason : undefined}>
+      <div className="bslider-track">
+        <span className="bslider-bubble" style={{ left: `${pct}%` }}>{format ? format(value) : value}</span>
+        <input type="range" min={min} max={max} step={step} value={value} disabled={disabled}
+          style={{ ["--pct" as string]: `${pct}%` }} onChange={(e) => onChange(Number(e.target.value))} />
+      </div>
+      <div className="bslider-ends"><span>{minLabel ?? (format ? format(min) : min)}</span><span>{maxLabel ?? (format ? format(max) : max)}</span></div>
+    </div>
+  );
+}
+
+/** Square checkbox with a label, as in Synapse's SWITCH OFF LIGHTING card. */
+export function Check({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode; disabled?: boolean }) {
+  return (
+    <label className={`check${disabled ? " disabled" : ""}`}>
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      <span className="check-box" aria-hidden>{checked && <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 6.5l2.5 2.5L10 3.5" stroke="currentColor" strokeWidth="1.8" fill="none" /></svg>}</span>
+      <span>{label}</span>
+    </label>
+  );
+}
+
+/** Rounded two-or-more option switch ("Quick Effects | Advanced Effects"). */
+export function PillSwitch<T extends string>({ items, value, onChange }: { items: { id: T; label: string; title?: string }[]; value: T; onChange: (v: T) => void }) {
+  return (
+    <div className="pillswitch" role="radiogroup">
+      {items.map((i) => (
+        <button key={i.id} role="radio" aria-checked={i.id === value} title={i.title} className={i.id === value ? "on" : ""} onClick={() => onChange(i.id)}>
+          {i.label}
+        </button>
+      ))}
+    </div>
+  );
+}

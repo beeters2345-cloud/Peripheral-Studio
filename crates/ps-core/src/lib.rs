@@ -196,9 +196,29 @@ pub struct DeviceInfo {
     pub interfaces: usize,
     /// Software currently known to drive this device (e.g. "AULA F75 app", "Razer Synapse").
     pub conflicts: Vec<String>,
+    /// Software that also changes this device but does not block it (shown as information),
+    /// e.g. G-Helper on the ASUS keyboard: it sets the same backlight level as the Fn keys.
+    #[serde(default)]
+    pub notices: Vec<String>,
     pub capabilities: Capabilities,
     /// Physical layout when the adapter defines one.
     pub layout: Option<Layout>,
+    /// What the lighting hardware can show; `None` for devices without lighting support.
+    #[serde(default)]
+    pub lighting: Option<LightingModel>,
+}
+
+/// What a device's lighting hardware can physically show. The UI and the output path adapt to it:
+/// a monochrome keyboard never gets colour controls, a zone device never pretends to be per-key.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum LightingModel {
+    /// One RGB colour per key (every LED slot of the layout).
+    PerKeyRgb,
+    /// A few RGB zones (each layout entry is one zone).
+    ZoneRgb,
+    /// One white backlight with `levels` brightness steps including off (4 = Off/Low/Medium/High).
+    Monochrome { levels: u8 },
 }
 
 /// One HID top-level collection as enumerated by the transport.
@@ -225,9 +245,17 @@ pub struct ProbeContext {
     pub processes: Vec<String>,
     /// Whether read-only identity probes may run now.
     pub allow_probe: bool,
+    /// Adapters whose first contact with the hardware the owner has explicitly permitted (Stage 4
+    /// devices: Naga Pro lighting, ASUS keyboard). Without it they are recognised but never
+    /// sent anything, not even a read-only probe.
+    pub permitted: Vec<String>,
 }
 
 impl ProbeContext {
+    pub fn permitted(&self, adapter: &str) -> bool {
+        self.permitted.iter().any(|a| a == adapter)
+    }
+
     pub fn running(&self, exe: &str) -> bool {
         self.processes.iter().any(|p| p == exe)
     }

@@ -1,6 +1,7 @@
 // Colour picker: saturation/value square, hue strip, hex and RGB inputs, preset swatches and a
 // custom palette of 10 colours kept on this computer.
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { ChevronDown } from "./Icons";
 import type { Hex } from "../lighting/api";
 
 export function hexToRgb(h: Hex): [number, number, number] {
@@ -194,6 +195,111 @@ export function ColorList({ colors, onChange, min = 1, max = 7, allowEmpty, empt
         )}
       </div>
       {colors.length > 0 && <ColorPicker value={colors[i]} onChange={(c) => onChange(colors.map((x, k) => (k === i ? c : x)))} />}
+    </div>
+  );
+}
+
+/** Synapse's colour control: a swatch with a caret that opens the picker in a popover. */
+export function ColorDropdown({ value, onChange, disabled, label }: { value: Hex; onChange: (c: Hex) => void; disabled?: boolean; label?: string }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("pointerdown", close);
+    window.addEventListener("keydown", esc);
+    return () => { window.removeEventListener("pointerdown", close); window.removeEventListener("keydown", esc); };
+  }, [open]);
+  return (
+    <div className="colordrop" ref={ref}>
+      <button className="colordrop-btn" disabled={disabled} onClick={() => setOpen(!open)} aria-label={label ?? "Colour"} aria-expanded={open}>
+        <span className="colordrop-swatch" style={{ background: disabled ? "#333" : value }} />
+        <ChevronDown size={12} />
+      </button>
+      {open && !disabled && (
+        <div className="colordrop-pop">
+          <ColorPicker value={value} onChange={onChange} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Colour palettes offered for multi-colour effects. An empty list means the effect's rainbow. */
+export const PALETTES: { name: string; colors: Hex[] }[] = [
+  { name: "Spectrum", colors: [] },
+  { name: "Fire", colors: ["#ff2000", "#ff8000", "#ffd000"] },
+  { name: "Ocean", colors: ["#0010ff", "#0090ff", "#00ffd0"] },
+  { name: "Sunset", colors: ["#ff0060", "#ff6000", "#8000ff"] },
+  { name: "Forest", colors: ["#00ff20", "#80ff00", "#008040"] },
+  { name: "Ice", colors: ["#ffffff", "#80d0ff", "#0040ff"] },
+  { name: "Mono", colors: ["#ffffff", "#303030"] },
+];
+
+const grad = (colors: Hex[]) =>
+  colors.length === 0 ? "linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)"
+    : colors.length === 1 ? colors[0] : `linear-gradient(to right, ${colors.join(", ")})`;
+
+/** Gradient editor: a bar with stops (click to select, drag along the bar to reorder), add and
+ *  remove, palette presets, and the shared picker for the selected stop. */
+export function GradientEditor({ colors, onChange, min = 1, max = 8, allowEmpty }: {
+  colors: Hex[];
+  onChange: (c: Hex[], commit?: boolean) => void;
+  min?: number;
+  max?: number;
+  allowEmpty?: boolean;
+}) {
+  const [sel, setSel] = useState(0);
+  const bar = useRef<HTMLDivElement>(null);
+  const i = Math.min(sel, Math.max(0, colors.length - 1));
+  const pos = (k: number) => (colors.length <= 1 ? 50 : (k / (colors.length - 1)) * 100);
+
+  const dragStop = (k: number) => (e: React.PointerEvent) => {
+    e.preventDefault();
+    setSel(k);
+    let cur = k;
+    const move = (ev: PointerEvent) => {
+      const r = bar.current!.getBoundingClientRect();
+      const t = Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width));
+      const to = Math.round(t * (colors.length - 1));
+      if (to !== cur) {
+        const n = [...colors];
+        const [c] = n.splice(cur, 1);
+        n.splice(to, 0, c);
+        cur = to;
+        setSel(to);
+        onChange(n);
+      }
+    };
+    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  return (
+    <div className="gradient">
+      <div className="grad-bar" ref={bar} style={{ background: grad(colors) }}>
+        {colors.map((c, k) => (
+          <button key={k} className={`grad-stop${k === i ? " on" : ""}`} style={{ left: `${pos(k)}%`, background: c }}
+            onPointerDown={dragStop(k)} aria-label={`Colour stop ${k + 1}`} />
+        ))}
+      </div>
+      <div className="row between">
+        <div className="row">
+          <button className="swatch add" disabled={colors.length >= max} onClick={() => { const n = [...colors]; n.splice(i + 1, 0, colors[i] ?? "#ffffff"); onChange(n); setSel(i + 1); }} aria-label="Add colour">+</button>
+          <button className="swatch add" disabled={colors.length <= (allowEmpty ? 0 : min)} onClick={() => onChange(colors.filter((_, k) => k !== i))} aria-label="Remove colour">−</button>
+          <span className="muted small">{colors.length ? `${colors.length} colours` : "Spectrum"}</span>
+        </div>
+        <select className="mini-select" value="" onChange={(e) => {
+          const p = PALETTES.find((x) => x.name === e.target.value);
+          if (p && (p.colors.length || allowEmpty)) { onChange(p.colors.length ? [...p.colors] : []); setSel(0); }
+        }} aria-label="Palettes">
+          <option value="">Palettes…</option>
+          {PALETTES.filter((p) => p.colors.length || allowEmpty).map((p) => <option key={p.name} value={p.name}>{p.name}</option>)}
+        </select>
+      </div>
+      {colors.length > 0 && <ColorPicker value={colors[i]} onChange={(c) => onChange(colors.map((x, k) => (k === i ? c : x)), false)} />}
     </div>
   );
 }

@@ -57,12 +57,207 @@ pub enum Effect {
     Snake { colors: Vec<Rgb>, speed: f32, length: f32 },
     /// Fixed colour per LED slot (hand-painted). Unlisted slots are transparent.
     Paint { colors: std::collections::BTreeMap<u16, Rgb> },
+    /// Ambient Awareness: colours from a display (rendered by [`crate::Engine`] from screen
+    /// frames; transparent until the first frame arrives).
+    Ambient(crate::ambient::AmbientParams),
+    /// A brightness timeline (custom monochrome effect): keyframes, curve, looping, randomness,
+    /// key-press trigger. Works on every device; the natural effect for white-only keyboards.
+    Keyframes(Keyframes),
+    /// Audio Meter: brightness (and colour along `colors`) follows the loudness of what the
+    /// computer plays (rendered by [`crate::Engine`] from the level it is given; silence is black).
+    Audio(AudioParams),
+}
+
+/// Settings of an Audio Meter layer.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AudioParams {
+    /// Colours from quiet to loud (one colour = that colour at every level).
+    pub colors: Vec<Rgb>,
+    /// Gain applied to the loudness, 0.25..=4.
+    pub sensitivity: f32,
+    /// Loudness below this (0..1) counts as silence.
+    pub floor: f32,
+    /// Output brightness range.
+    pub min: f32,
+    pub max: f32,
+}
+
+impl Default for AudioParams {
+    fn default() -> Self {
+        Self { colors: vec![Rgb::new(255, 255, 255)], sensitivity: 1.0, floor: 0.08, min: 0.0, max: 1.0 }
+    }
+}
+
+impl AudioParams {
+    /// Colour for a loudness 0..1 (the audio meter's smoothed level).
+    pub fn color(&self, loudness: f32) -> Color {
+        let x = if loudness.is_finite() { loudness } else { 0.0 };
+        let floor = self.floor.clamp(0.0, 0.95);
+        let v = (((x - floor) / (1.0 - floor)).max(0.0) * self.sensitivity.clamp(0.25, 4.0)).clamp(0.0, 1.0);
+        let (lo, hi) = (self.min.clamp(0.0, 1.0), self.max.clamp(0.0, 1.0));
+        let b = if v <= 0.0 { lo } else { lo + (hi - lo) * v };
+        let c = if self.colors.is_empty() { Color::new(1.0, 1.0, 1.0) } else { crate::color::gradient_linear(&self.colors, v) };
+        c.scale(b)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum Interp {
+    #[default]
+    Linear,
+    /// Smoothstep between keyframes.
+    Smooth,
+    /// Cosine ease in and out.
+    EaseInOut,
+    /// Hold each keyframe until the next.
+    Step,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum Repeat {
+    #[default]
+    Loop,
+    /// Forwards, then backwards.
+    PingPong,
+    /// Once, then hold the last keyframe.
+    Once,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum Trigger {
+    /// Runs all the time.
+    #[default]
+    Always,
+    /// Starts again at every key press (shows the first keyframe while idle).
+    KeyPress,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Keyframe {
+    /// Position in the cycle, 0..=1.
+    pub at: f32,
+    /// Brightness, 0..=1.
+    pub level: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Keyframes {
+    pub keys: Vec<Keyframe>,
+    /// Seconds per cycle at speed 1.
+    pub duration: f32,
+    /// Playback speed multiplier 0.25..=4.
+    pub speed: f32,
+    /// Output range.
+    pub min: f32,
+    pub max: f32,
+    pub interp: Interp,
+    pub repeat: Repeat,
+    /// 0..=1: each cycle's levels are scaled down by a random amount up to this.
+    pub random: f32,
+    pub trigger: Trigger,
+    /// Colour at full brightness (white for monochrome keyboards).
+    pub color: Rgb,
+}
+
+impl Default for Keyframes {
+    fn default() -> Self {
+        Self {
+            keys: vec![Keyframe { at: 0.0, level: 0.0 }, Keyframe { at: 0.5, level: 1.0 }, Keyframe { at: 1.0, level: 0.0 }],
+            duration: 3.0,
+            speed: 1.0,
+            min: 0.0,
+            max: 1.0,
+            interp: Interp::Smooth,
+            repeat: Repeat::Loop,
+            random: 0.0,
+            trigger: Trigger::Always,
+            color: Rgb::WHITE,
+        }
+    }
+}
+
+impl Keyframes {
+    /// Brightness (0..=1) at `t` seconds, given the time of the last key press.
+    pub fn level(&self, t: f32, last_hit: Option<f32>) -> f32 {
+        let mut keys: Vec<Keyframe> = self.keys.iter().filter(|k| k.at.is_finite() && k.level.is_finite()).copied().collect();
+        if keys.is_empty() {
+            return 0.0;
+        }
+        keys.sort_by(|a, b| a.at.total_cmp(&b.at));
+        let dur = if self.duration.is_finite() { self.duration.clamp(0.05, 600.0) } else { 3.0 };
+        let speed = if self.speed.is_finite() { self.speed.clamp(0.25, 4.0) } else { 1.0 };
+        let tau = match self.trigger {
+            Trigger::Always => t * speed,
+            Trigger::KeyPress => match last_hit {
+                Some(h) if t >= h => (t - h) * speed,
+                _ => return self.out(keys[0].level.clamp(0.0, 1.0)),
+            },
+        };
+        let cycles = tau / dur;
+        let cycle = cycles.floor().max(0.0) as u32;
+        let mut phase = match self.repeat {
+            Repeat::Loop => cycles.fract(),
+            Repeat::PingPong => if cycle.is_multiple_of(2) { cycles.fract() } else { 1.0 - cycles.fract() },
+            Repeat::Once => cycles.min(1.0),
+        };
+        if self.trigger == Trigger::KeyPress && self.repeat != Repeat::Once {
+            // A key press plays the timeline once; the trigger restarts it.
+            phase = cycles.min(1.0);
+        }
+        let v = sample(&keys, phase.clamp(0.0, 1.0), self.interp);
+        let jitter = self.random.clamp(0.0, 1.0) * hash(cycle, 0x51);
+        self.out((v * (1.0 - jitter)).clamp(0.0, 1.0))
+    }
+
+    fn out(&self, v: f32) -> f32 {
+        let lo = self.min.clamp(0.0, 1.0);
+        let hi = self.max.clamp(0.0, 1.0).max(lo);
+        lo + (hi - lo) * v
+    }
+}
+
+fn sample(keys: &[Keyframe], x: f32, interp: Interp) -> f32 {
+    let first = keys[0];
+    let last = keys[keys.len() - 1];
+    if x <= first.at {
+        return first.level.clamp(0.0, 1.0);
+    }
+    if x >= last.at {
+        return last.level.clamp(0.0, 1.0);
+    }
+    let i = keys.windows(2).position(|w| x >= w[0].at && x <= w[1].at).unwrap_or(0);
+    let (a, b) = (keys[i], keys[i + 1]);
+    let span = (b.at - a.at).max(1e-6);
+    let u = ((x - a.at) / span).clamp(0.0, 1.0);
+    let w = match interp {
+        Interp::Linear => u,
+        Interp::Smooth => u * u * (3.0 - 2.0 * u),
+        Interp::EaseInOut => 0.5 - 0.5 * (u * std::f32::consts::PI).cos(),
+        Interp::Step => 0.0,
+    };
+    (a.level + (b.level - a.level) * w).clamp(0.0, 1.0)
 }
 
 impl Effect {
     /// Whether the effect reacts to key presses (they must be fed to the engine).
     pub fn uses_keys(&self) -> bool {
         matches!(self, Effect::Reactive { .. } | Effect::Ripple { .. })
+            || matches!(self, Effect::Keyframes(k) if k.trigger == Trigger::KeyPress)
+    }
+
+    /// Whether the effect needs screen frames.
+    pub fn uses_screen(&self) -> bool {
+        matches!(self, Effect::Ambient(_))
+    }
+
+    /// Whether the effect needs the audio level.
+    pub fn uses_audio(&self) -> bool {
+        matches!(self, Effect::Audio(_))
     }
 }
 
@@ -90,7 +285,7 @@ pub(crate) fn hz(speed: f32) -> f32 {
 }
 
 /// Stable pseudo-random 0..1 for (a, b).
-pub(crate) fn hash(a: u32, b: u32) -> f32 {
+pub fn hash(a: u32, b: u32) -> f32 {
     let mut x = a.wrapping_mul(0x9E37_79B9) ^ b.wrapping_mul(0x85EB_CA6B) ^ 0xC2B2_AE35;
     x ^= x >> 16;
     x = x.wrapping_mul(0x7FEB_352D);
@@ -228,5 +423,63 @@ pub fn render(effect: &Effect, p: &LedPoint, t: f32, hits: &[Hit]) -> (Color, f3
             Some(c) => ((*c).into(), 1.0),
             None => (Color::BLACK, 0.0),
         },
+        // Whole-frame and stateful: the engine renders it from screen frames.
+        Effect::Ambient(_) => (Color::BLACK, 0.0),
+        // Rendered by the engine from its audio level; silent without one.
+        Effect::Audio(p) => (p.color(0.0), 1.0),
+        Effect::Keyframes(k) => {
+            let last = hits.iter().map(|h| h.t).filter(|h| *h <= t).fold(None, |a: Option<f32>, h| Some(a.map_or(h, |x| x.max(h))));
+            (Color::from(k.color).scale(k.level(t, last)), 1.0)
+        }
+    }
+}
+
+#[cfg(test)]
+mod keyframe_tests {
+    use super::*;
+
+    fn kf(keys: &[(f32, f32)]) -> Keyframes {
+        Keyframes { keys: keys.iter().map(|&(at, level)| Keyframe { at, level }).collect(), duration: 2.0, interp: Interp::Linear, ..Default::default() }
+    }
+
+    #[test]
+    fn linear_loop_and_ping_pong() {
+        let k = kf(&[(0.0, 0.0), (1.0, 1.0)]);
+        assert!((k.level(1.0, None) - 0.5).abs() < 1e-5);
+        assert!((k.level(3.0, None) - 0.5).abs() < 1e-5, "loops");
+        let p = Keyframes { repeat: Repeat::PingPong, ..k.clone() };
+        assert!((p.level(2.5, None) - 0.75).abs() < 1e-5, "second cycle runs backwards");
+        let o = Keyframes { repeat: Repeat::Once, ..k };
+        assert_eq!(o.level(10.0, None), 1.0, "once holds the end");
+    }
+
+    #[test]
+    fn curves_min_max_speed_and_step() {
+        let k = Keyframes { min: 0.2, max: 0.6, ..kf(&[(0.0, 0.0), (1.0, 1.0)]) };
+        assert!((k.level(0.0, None) - 0.2).abs() < 1e-5 && (k.level(1.999, None) - 0.6).abs() < 1e-3);
+        let s = Keyframes { interp: Interp::Step, ..kf(&[(0.0, 0.3), (0.5, 0.9), (1.0, 0.1)]) };
+        assert!((s.level(0.9, None) - 0.3).abs() < 1e-5 && (s.level(1.1, None) - 0.9).abs() < 1e-5);
+        let fast = Keyframes { speed: 2.0, ..kf(&[(0.0, 0.0), (1.0, 1.0)]) };
+        assert!((fast.level(0.5, None) - 0.5).abs() < 1e-5);
+        let e = Keyframes { interp: Interp::EaseInOut, ..kf(&[(0.0, 0.0), (1.0, 1.0)]) };
+        assert!(e.level(0.2, None) < 0.1 && (e.level(1.0, None) - 0.5).abs() < 1e-4);
+    }
+
+    #[test]
+    fn key_press_trigger_plays_once_per_press() {
+        let k = Keyframes { trigger: Trigger::KeyPress, ..kf(&[(0.0, 1.0), (1.0, 0.0)]) };
+        assert_eq!(k.level(5.0, None), 1.0, "idle shows the first keyframe");
+        assert!((k.level(6.0, Some(5.0)) - 0.5).abs() < 1e-5);
+        assert_eq!(k.level(9.0, Some(5.0)), 0.0, "finished");
+    }
+
+    #[test]
+    fn random_and_hostile_values_stay_in_range() {
+        let k = Keyframes { random: 1.0, duration: f32::NAN, speed: f32::INFINITY, ..Default::default() };
+        for i in 0..200 {
+            let v = k.level(i as f32 * 0.37, None);
+            assert!((0.0..=1.0).contains(&v), "{v}");
+        }
+        assert_eq!(Keyframes { keys: vec![], ..Default::default() }.level(1.0, None), 0.0);
     }
 }

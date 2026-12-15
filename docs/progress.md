@@ -114,3 +114,171 @@ Known limitations:
 - Studio effects run only while the app runs (also in the tray). Live output is wired only, at most 21 frames per second.
 - Side light bar, receiver and Bluetooth lighting are not implemented.
 - Profiles do not switch automatically per application yet. Selecting a profile loads it into the editor; it is sent with Save to keyboard or Live output.
+
+## Stage 3 correction: references, protocol, automatic apply, Synapse and Chroma Studio UI (2026-12-12)
+
+Stage 3 is **not complete**: no lighting command has been verified on the keyboard yet. Everything below was built and tested without sending anything to a device.
+
+References and research:
+- Razer UI references now come from Synapse 4 and Chroma Studio screenshots and support articles for keyboards (BlackWidow V4 75%, Synapse 4 LIGHTING tab, Chroma Studio guide), not from the Naga Pro. Notes in `research/razer-keyboard-ui-reference.md`; the images stay local (`research/screens/`, ignored).
+- OemDrv.exe decompiled with Ghidra 12.2 (local only, `research/re/` ignored). Findings in `research/aula-f75.md` → "Stage 3 correction": the block's effect slots follow the app's list position (Self-define at 94/95, not 98), no direction setting exists, no volatile effect command exists, the side bar is not written by the official app for the F75, music mode streams frames continuously.
+
+Root cause of black or wrong lighting:
+- Live output skipped repeated frames. The firmware shows live frames only while they keep arriving, so a still scene fell back to the stored per-key table (mostly black). Frames now repeat at the official app's cadence (≥ 47 ms).
+- The Self-define slot offset was wrong in the block model (not used for writes).
+- Failures never send black: the keyboard keeps its last state and the write is retried.
+
+Automatic apply (no Save button):
+- One backend entry point, `lighting_set(device, target, power)`. Quick Effects are written after a 350 ms debounce with the official sequence, only the tables that differ. Advanced Effects stream. The preview is rendered by the same controller.
+- Profiles save themselves 800 ms after the last change. On first run a "Default" profile is created from what the keyboard shows (read-only), so opening the app changes nothing.
+- The active profile is applied when the keyboard connects or reconnects.
+- New: brightness toggle (lights on/off), SWITCH OFF LIGHTING (display off, idle 1–15 min) handled while the app runs, play/pause for Studio animation, Chroma Studio preview while the profile still uses a Quick Effect.
+
+UI:
+- LIGHTING page in the Synapse 4 layout: keyboard on top with a sync bar, BRIGHTNESS and SWITCH OFF LIGHTING cards on the left, EFFECTS card with Quick Effects | Advanced Effects on the right. Controls depend on the effect (colour, Random Color, keyboard palette, speed; per-key brush/eraser/select for Custom). White accent kept.
+- CHROMA STUDIO page in Razer's three-panel layout: effect layers with groups, eye toggles, drag reordering, "…" menu (rename, change effect, duplicate, delete), ADD EFFECT icon grid; canvas with quick selections, select / brush / fill / eraser / pan tools, clear, undo/redo, zoom and pan, play/pause, keyboard input; right panel with COLOR (picker, gradient editor, palettes), PROPERTIES, PLAYBACK, LAYER (opacity, blend, keys). Software effects are badged as such; Quick Effects are badged "On keyboard".
+- New F75 drawing: case, cable, plate, keycaps with legends, knob, per-key tint and underglow.
+- `vite dev` with `?demo` mocks the core with a simulated F75 for UI review (development only, not in the release build).
+
+Tests run (no hardware):
+- `cargo test --workspace` and `cargo clippy --workspace --all-targets`: pass, clean. New tests: Self-define/Off slot mapping, repeated live frames, hidden groups.
+- `tsc` and `vite build`: clean; the demo code is not in the bundle.
+- UI checked in the browser pane against the reference screenshots: Lighting page card grid, Studio panels, adding an effect, rectangle selection, undo, grouping.
+
+Still to do:
+- Hardware tests (`docs/stage3-hardware-tests.md`), with the owner's permission, recorded in `docs/stage3-verification.md`.
+- Not implemented and documented as such: side light bar (not written by the official app for the F75), music/audio-reactive effects, lighting over the receiver or Bluetooth. (Ambient Awareness was added on 2026-12-12, see below.)
+
+## Colour calibration and Ambient Awareness (2026-12-12), built, not tested on the keyboard
+
+Design, support levels and benchmark: [calibration-and-ambient.md](calibration-and-ambient.md). Hardware steps: stage3-hardware-tests.md sections E and F (pending, need the owner's permission).
+
+Built:
+- `ps_rgb::calibration`: white balance, 9 hue anchors and a 5-point tone curve.
+  - Compiled to a `Corrector` applied after brightness and before hardware encoding, for this keyboard model only.
+  - Stored in `%APPDATA%\PeripheralStudio\profiles\calibration\aula-f75.json`. No presets exist until the owner saves one.
+- COLOR CALIBRATION card on the LIGHTING page, between BRIGHTNESS and SWITCH OFF LIGHTING. It has:
+  - the toggle;
+  - a preset list with create, rename, duplicate and delete;
+  - Calibrate display and Reset calibration;
+  - comparison swatches;
+  - a support label: Chroma Studio and per-key are fully calibrated, Quick Effects with a chosen colour partly, Random Color and colour-less effects not.
+- 7-step wizard.
+  - Test colours are streamed through an override scene and the working calibration is a preview. Cancel, Esc or hiding to the tray restore everything.
+  - The reference colour goes full screen on another display (a `reference` window), or shows in the wizard on the app's own display.
+  - Monitor, Windows colour and GPU settings are never touched.
+- `ps-capture`: DXGI Desktop Duplication with GPU downsampling to 128 px wide, HDR to SDR mapping, change detection, adaptive rate, pause while the display is off.
+- `ps_rgb::ambient`: 32×18 grid analysis, black bars, five sampling modes, adaptive smoothing.
+- Ambient Awareness Chroma Studio layer with DISPLAY, SAMPLING, APPEARANCE, MOTION and PERFORMANCE settings and a live status line. Frames are streamed with `0x08` only, at most about 21/s to the keyboard.
+
+Checks (no hardware):
+- `cargo test --workspace` passes, including the new tests: calibration 9, ambient 9, capture 4, profiles 1, engine 1.
+- `cargo clippy --workspace --all-targets`: clean.
+- `tsc` and `vite build`: clean.
+- Card, all seven wizard steps, saving a preset and the Studio Ambient panel checked in the `?demo` browser UI.
+- Capture benchmark run on this laptop (numbers in the design doc).
+
+Known limitations:
+- "Read from keyboard" returns corrected colours while a calibration is active.
+- Mapping for rotated (portrait) source displays is not verified.
+- HDR capture path is untested (no HDR display connected).
+
+## Desktop shortcut and launcher (2026-12-11)
+
+- `tools\install_shortcut.ps1` installs `bin\Peripheral Studio.exe` (the launcher, `app\launcher`) and creates the desktop shortcut with the app icon. Details in docs/dev-environment.md.
+- The launcher rebuilds the release app when the source changed, with no console window, and starts the newest build. It needs no pnpm and no session PATH.
+- Verified without opening the app:
+  - Both exes are GUI-subsystem (no console).
+  - The shortcut points at the launcher and uses its embedded icon.
+  - `--check` reports stale after a source edit and fresh again when the edit is undone.
+  - The release build has the `custom-protocol` feature, so the interface is embedded, not the dev server.
+  - A forced rebuild with PATH reduced to `System32` (as after a restart) succeeded in 126 s.
+- Not yet seen: double-clicking the shortcut on the desktop (progress window, app window).
+
+## Stage 4, part 1: Ambient black handling and colour controls (2026-12-12)
+
+Status: implemented and software tested. It still needs a check on the real keyboard.
+
+**Cause of "black areas light up white":**
+- Minimum brightness was applied to every colour, including pure black, which turned it into grey or white.
+- Colourful or bright neighbours pulled the lightness of dark keys upwards.
+- After a capture failure the last frame was kept with no end.
+- Loose black-bar detection could crop a dark scene down to its bright centre.
+
+**Fixes:**
+- Lightness comes from each key's own screen area.
+- Black is a gate: a black threshold, with Preserve Pure Black on by default.
+- Capture loss holds the last frame for 1 s, then fades to black.
+- Bars must look the same for 12 frames before they count, must be symmetric and pure black, and are dropped at once when picture appears in them.
+
+**New controls:**
+- Saturation 0–300 %, vibrance, contrast, gamma, intensity, black and white thresholds, highlight and shadow protection, and minimum brightness, all in OKLab (`crates/ps-rgb/src/colorproc.rs`).
+- In the UI, each control has a slider, an exact value, a reset button and a tooltip, under an expandable Advanced section.
+
+**Also added:** White Area Detection for single-zone white keyboards (`mono_level`, `render_mono`), not yet wired to a device.
+
+**Tests:** regression test `pure_black_stays_rgb_0_0_0_through_the_whole_pipeline` (Ambient → compositing → brightness → calibration), plus mixed black/white and black/colour regions, dark-scene bars, capture loss, saturation and vibrance, and white-area shares.
+
+## Stage 4, part 2: ASUS TUF A14 and Naga Pro lighting, unified Studio, responsive layout (2026-12-12)
+
+Status: implemented and software tested with simulated devices. **No hardware command has been sent to either device.** Both stay silent until the owner allows the hardware test in Settings → Hardware tests. Checklists and status labels are in `docs/stage4-hardware-tests.md`.
+
+**ASUS TUF A14 keyboard** (`crates/adapters/asus-tuf-a14`, research in `research/asus-tuf-a14.md`):
+- Listed only on an FA401W, through a registry model check.
+- Uses ATKACPI DSTS/DEVS on device `0x00050021` only.
+- Four real levels; the quantiser has hysteresis.
+- At most 4 writes a second, and only when the level changes.
+- Fn-key changes are adopted; the found level is restored on exit.
+- Battery rules: brightness cap and a shorter idle time.
+
+**Razer Naga Pro** (`crates/adapters/razer-naga-pro`):
+- The allow-list protocol only permits volatile 3-zone frames at Synapse's 46 ms cadence, plus reads.
+- Brightness is applied in software.
+- The side plate is chosen by the owner; Bluetooth is unsupported.
+
+**Lighting service** (`app/src-tauri/src/lighting.rs`):
+- Access gates per adapter.
+- A separate output loop for devices without firmware effects.
+- Monochrome rendering: the preview shows exactly the level sent.
+- Calibration is kept per device model.
+- A shared clock for desk scenes.
+- Key presses are routed by keyboard: F75 keys to the F75, laptop keys to the ASUS.
+
+**Effects:**
+- New Custom brightness (keyframes) effect: curve, duration, speed, minimum and maximum, randomness, loop, ping-pong or once, start on key press, and presets.
+- Ambient on monochrome keyboards: White Area Detection (default) or Screen Luminance, with controls for white level, tint tolerance, sensitivity, response curve, gamma, minimum and maximum.
+
+**User interface:**
+- Lighting page for the mouse and the laptop keyboard, in the same Synapse layout. Unsupported effects are marked.
+- Brightness response card (the ASUS calibration).
+- Side plate card.
+- Settings → Hardware tests.
+- Home → Chroma Studio is a desk canvas:
+  - drag and resize devices;
+  - shared or per-device layers;
+  - synchronised or independent timing;
+  - saved desk configurations (`profiles/desks/*.json`);
+  - Apply writes each device's Advanced Effects.
+
+**Responsive layout:**
+- Breakpoints at 1180, 980, 820 and 600 px wide and 620 px high. Chroma Studio stacks its panels on narrow windows, and its canvas fits the view's height.
+- The minimum window size is now 480×360, so the app fits 1024×768 at 200 %.
+- No transform scaling.
+- An automated sweep of 8 pages found no horizontal overflow, clipped controls or squeezed buttons at these sizes:
+  - CSS sizes 512×384, 600×900, 683×512, 853×480, 911×512, 960×540, 1024×768, 1093×614, 1280×480, 1280×720, 1366×768, 1920×1080 and 2560×1440;
+  - these cover 1024×768–3840×2160 at 100–200 % scaling.
+
+**Tests:**
+- Rust: `cargo test --workspace` passes. Naga 13, ASUS 13, ps-rgb 61, F75 26, app 6, profiles 5, capture 4, others.
+- `cargo clippy --workspace --all-targets` is clean.
+- `tsc` passes and `vite build` succeeds.
+
+## Stage 4 repair: Naga Pro and ASUS TUF A14 working on hardware (2026-12-12)
+
+Checkpoint before the work: git tag `checkpoint/pre-naga-asus-repair` (commit 9ba19eb, created without touching the branch) and `backups/pre-naga-asus-repair/` (previous exe and app data). Nothing committed since.
+
+- **Naga Pro:** the control interface was never found (Windows drops the descriptor item the adapter looked for), so nothing was sent. Selection now follows OpenRGB (interface 0, mouse collection). Frames are rendered at the mouse's pace and each sent once; 23 ms over the cable (measured and observed smooth), 46 ms (Synapse) over the receiver.
+- **ASUS:** G-Helper running had deferred the device as a conflict; it is now a notice. Level writes are read back, at most every 100 ms (measured). Breathing uses the keyboard's own Breathe mode (Linux/G-Helper `0x0010005A`, command B3 only, never B4). New Audio Meter effect (WASAPI loopback loudness, nothing recorded).
+- **Layout:** FA401WV keyboard rebuilt from a top-down photo measurement (82 lit keys plus the unlit round power button), one zone in Chroma Studio.
+- **Activation and diagnostics:** Sync on now also grants the device's permission (one switch). Connection card with Detected, Authorised, Connected, Synchronised, Responding / Communication failure, counting commands the device acknowledged. Debug timing logs (`RUST_LOG=peripheral_studio=debug`).
+- Physical results: see `docs/stage4-hardware-tests.md`.

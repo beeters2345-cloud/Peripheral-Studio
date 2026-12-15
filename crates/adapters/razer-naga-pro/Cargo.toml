@@ -9,3 +9,9 @@ publish.workspace = true
 
 [dependencies]
 ps-core.workspace = true
+ps-hid.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+ps-rgb.workspace = true

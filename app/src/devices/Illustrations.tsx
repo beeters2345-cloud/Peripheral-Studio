@@ -1,5 +1,6 @@
 // Original device drawings. No vendor artwork is used.
 import { KeyboardCanvas } from "./KeyboardCanvas";
+import { MouseCanvas } from "./MouseCanvas";
 import type { DeviceInfo } from "../types";
 
 /** Razer Naga Pro, top view, simplified. */
@@ -17,7 +18,12 @@ export function NagaPro({ width = 150 }: { width?: number }) {
 }
 
 export function DeviceArt({ device, size = "tile" }: { device: DeviceInfo; size?: "tile" | "page" | "tab" }) {
-  if (device.layout) return <KeyboardCanvas layout={device.layout} width={size === "page" ? 760 : 250} labels={size === "page"} />;
-  if (device.adapter === "razer-naga-pro") return <NagaPro width={size === "page" ? 190 : 92} />;
+  if (device.adapter === "razer-naga-pro") {
+    if (device.layout) return <MouseCanvas layout={device.layout} width={size === "page" ? 190 : 92} />;
+    return <NagaPro width={size === "page" ? 190 : 92} />;
+  }
+  if (device.layout)
+    return <KeyboardCanvas layout={device.layout} width={size === "page" ? 760 : 250} labels={size === "page"}
+      chassis={device.adapter === "asus-tuf-a14" ? "laptop" : "f75"} label={device.name} />;
   return null;
 }

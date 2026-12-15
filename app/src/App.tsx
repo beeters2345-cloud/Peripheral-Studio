@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { hasBackend, listDevices, onDevices } from "./backend";
 import { NavBar, Pills, TabStrip, tabKey, type Tab } from "./components/Chrome";
+import { DeskPage } from "./desk/DeskPage";
 import { LightingProvider } from "./lighting/state";
 import { DevicePage, DeviceSubnav } from "./pages/Device";
 import { Dashboard, DeviceList, GlobalShortcuts, HOME_TABS, type HomeTab } from "./pages/Home";
@@ -74,6 +75,7 @@ export default function App() {
     );
     const open = (id: string) => openTab({ kind: "device", id });
     body = loc.sub === "devices" ? <DeviceList devices={devices} backend={backend} onOpen={open} />
+      : loc.sub === "desk" ? <DeskPage devices={devices} backend={backend} />
       : loc.sub === "shortcuts" ? <GlobalShortcuts />
       : <Dashboard devices={devices} backend={backend} onOpen={open} />;
   } else if (loc.tab.kind === "settings") {
@@ -87,14 +89,14 @@ export default function App() {
   } else if (activeDevice) {
     title = activeDevice.name;
     subnav = <DeviceSubnav device={activeDevice} page={loc.sub} onPage={(p) => go({ tab: loc.tab, sub: p })} />;
-    body = <DevicePage device={activeDevice} page={loc.sub} />;
+    body = <DevicePage device={activeDevice} page={loc.sub} onPage={(p) => go({ tab: loc.tab, sub: p })} />;
   }
 
   // Lighting state lives per device tab, above the sub navigation (profiles) and the page.
   const main = (
     <>
       {subnav}
-      <main className="content">{body}</main>
+      <main className={`content${(activeDevice?.layout && loc.sub === "studio") || (loc.tab.kind === "home" && loc.sub === "desk") ? " full" : ""}`}>{body}</main>
     </>
   );
 

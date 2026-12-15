@@ -3,10 +3,11 @@ import { Cable, Lock, Wireless } from "../components/Icons";
 import { DeviceArt } from "../devices/Illustrations";
 import { CONNECTION_LABEL, IDENTITY_LABEL, hex4, type DeviceInfo } from "../types";
 
-export type HomeTab = "dashboard" | "devices" | "shortcuts";
+export type HomeTab = "dashboard" | "devices" | "desk" | "shortcuts";
 export const HOME_TABS: { id: HomeTab; label: string }[] = [
   { id: "dashboard", label: "Dashboard" },
   { id: "devices", label: "Devices" },
+  { id: "desk", label: "Chroma Studio" },
   { id: "shortcuts", label: "Global Shortcuts" },
 ];
 

@@ -175,15 +175,17 @@ Decoded state:
 
 | Offset | Meaning |
 |---|---|
-| 9 | 1 = per-key "self-define" mode selected (unverified) |
+| 9 | 1 = per-key "self-define" mode selected (OemDrv: `block[9] = (selected == GaoshouIndex)`) |
 | 10 | Hardware effect id |
 | 15 | Win-key lock |
 | 18 | Side light bar mode: 0 off, 1 fill, 2 breathing, 3 static |
 | 24 (0x18) | Sleep timer, 30 s units (KB.ini `SleepHW` 2..40 = 60..1200 s). 0 = never. Wireless only |
 | 26 | Knob mode: 0 media, 1 lighting |
 | 27 | OS mode: 0 Windows, 1 Android, 2 Mac |
-| 58 + 2·(id−1) | Per-effect brightness 0..9 |
+| 58 + 2·(id−1) | Per-effect brightness 0..9 (ids 1..18) |
 | 59 + 2·(id−1) | Per-effect `(speed 0..4) << 4 | colour 0..7` (0..6 palette slot, 7 = multicolour/random) |
+| 94 / 95 | Self-define (id 21) brightness / speed·colour (list position 18, not 58 + 2·20) |
+| 96 / 97 | Off (id 0) slot (list position 19) |
 | 126..127 | `5A A5` signature |
 
 ## Effects
@@ -235,3 +237,42 @@ Pages and features seen in the UI (screenshots kept locally in `research/screens
 6. Firmware/driver update (needs USB; **out of scope: never flash**), cloud sharing centre and account (out of scope: no accounts).
 
 Strings shared from the OEM framework but not applicable to the F75 (mouse DPI, polling, fire key and so on) were ignored.
+
+
+## Stage 3 correction: what OemDrv.exe does (Ghidra, 2026-12-12)
+
+OemDrv.exe (AULA F75 v2.0) was decompiled with Ghidra 12.2 to confirm the lighting protocol. The decompiled code is not in the repository (`research/re/` is ignored); only these facts are.
+
+### The lighting block builder (`FUN_0048d810`)
+
+- `block[9] = 1` only when the selected list entry is KB.ini `GaoshouIndex` (18 = Self-define).
+- `block[10]` = the entry's hardware id (`LedOpt` column 2). `block[11]` = colour group (not used by the F75 entries).
+- `block[0x38]` and `block[0x39]` are set to `0xFF`.
+- For each `LedOpt` entry *i* (list position 0..19): `block[0x3A + 2i]` = brightness and `block[0x3B + 2i]` = `speed << 4 | colour`. The slot is the **list position**, not the hardware id: ids 1..18 sit at position id − 1, Self-define (21) at 18 (offsets 94/95) and Off (0) at 19 (offsets 96/97). Our earlier Self-define offset (98) was wrong; it was never written, and `LedBlock::slot` now uses this mapping.
+- Other fields written from the global settings in the same block: `[3]` debounce, `[0x16]` tap, `[0x18]` sleep, `[0x1A]` knob mode. Peripheral Studio leaves all of them untouched (read-modify-write limited to 9, 10 and 58..125).
+- **No direction byte** exists for any effect: the `LedOpt` direction column is 0 for every entry and the builder never reads it. Direction controls are therefore not offered for Quick Effects.
+
+### Side light bar
+
+The side LED branch of the builder runs only when a family flag in the config is set; it is not set for the F75 profile. For the family that uses it, `[0x12]` = mode, `[0x13]` = colour index (0 red, 1 green, 2 blue, 3 yellow, 4 magenta, 5 cyan, 6 white, 7 random), `[0x14]` = brightness, `[0x15]` = speed. The owner's block holds 2, 0, 2, 1 there. The official app never writes these bytes for the F75, so Peripheral Studio does not either (the bar keeps being controlled by its Fn combination). Writing them would be an unverified command.
+
+### Per-key and live frames
+
+- `FUN_0048dbc0` writes the per-key table (`0x06`) only while Self-define is selected, then the block.
+- `FUN_0047f250` (music mode) sends full live frames: `0x08`, sub 0, 0x17A = 378 bytes of interleaved RGB. There is no separate "volatile effect" command: firmware effects are always stored by the block write.
+- The app streams frames **continuously** (about every 46.5–47 ms), including frames identical to the previous one. Community reports (cloudglides, Keylux) agree that the firmware shows live frames only while they keep arriving and otherwise falls back to the stored effect, which in Self-define mode is the stored per-key table.
+
+### Why effects went black in the first Stage 3 build
+
+Peripheral Studio skipped duplicate live frames and only re-sent a frame every 2 s. A still or slow Studio scene therefore stopped the frame flow; the keyboard fell back to its stored per-key table, which on this board is mostly black (9 orange keys). The output now repeats the latest frame continuously at the official app's cadence (`LIVE_REPEATS_UNCHANGED`), and a failed write keeps the keyboard's previous lighting instead of sending black.
+
+### Wired commands used by OemDrv
+
+`0x03` keymap, `0x04` lighting block, `0x05` macros, `0x06` per-key, `0x08` live frame, `0x0A` palette, `0x0B`, `0x0D`, `0x11` factory reset (never sent by Peripheral Studio). Reads are the same codes with bit 7 set.
+
+### Open questions for the hardware test
+
+1. Speed direction: is speed 0 the slowest or the fastest? The UI assumes 0 = slow.
+2. Brightness 0: dim or dark?
+3. Keylux states that byte 59 must be `0x47` for per-key streaming. On this board it already is; OemDrv has no such special case. Verify by streaming with the stored block unchanged.
+4. Effect 12 (Reaction) shows nothing until a key is pressed; confirm it is not reported as "black".

@@ -6,9 +6,12 @@ members = [
     "crates/ps-discovery",
     "crates/ps-rgb",
     "crates/ps-profiles",
+    "crates/ps-capture",
     "crates/adapters/aula-f75",
     "crates/adapters/razer-naga-pro",
+    "crates/adapters/asus-tuf-a14",
     "app/src-tauri",
+    "app/launcher",
 ]
 
 [workspace.package]
@@ -24,8 +27,10 @@ ps-hid = { path = "crates/ps-hid" }
 ps-discovery = { path = "crates/ps-discovery" }
 ps-rgb = { path = "crates/ps-rgb" }
 ps-profiles = { path = "crates/ps-profiles" }
+ps-capture = { path = "crates/ps-capture" }
 aula-f75 = { path = "crates/adapters/aula-f75" }
 razer-naga-pro = { path = "crates/adapters/razer-naga-pro" }
+asus-tuf-a14 = { path = "crates/adapters/asus-tuf-a14" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"

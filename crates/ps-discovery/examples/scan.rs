@@ -1,5 +1,9 @@
 //! One discovery pass, printed. Sends only the adapters' read-only identity probes.
+//! Adapters needing permission are probed only when named in PS_PERMIT (comma-separated).
 fn main() {
+    if let Ok(p) = std::env::var("PS_PERMIT") {
+        ps_discovery::set_permitted(p.split(',').map(String::from).collect());
+    }
     let mut d = ps_discovery::Discovery::default();
     let t = std::time::Instant::now();
     let list = d.scan();

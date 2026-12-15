@@ -7,7 +7,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use ps_rgb::Scene;
+use ps_rgb::{Calibration, Scene};
 use serde::{Deserialize, Serialize};
 
 /// Which of a profile's lighting setups is in use.
@@ -21,7 +21,7 @@ pub enum LightingSource {
     Studio,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ProfileLighting {
     #[serde(default)]
     pub source: LightingSource,
@@ -30,6 +30,68 @@ pub struct ProfileLighting {
     pub hardware: Option<serde_json::Value>,
     #[serde(default)]
     pub studio: Option<Scene>,
+    /// Synapse's BRIGHTNESS toggle: `false` switches the lighting off without losing the effect.
+    #[serde(default = "lights_on_default")]
+    pub lights_on: bool,
+    /// Synapse's SWITCH OFF LIGHTING card (handled by Peripheral Studio while it runs).
+    #[serde(default)]
+    pub switch_off: SwitchOff,
+}
+
+fn lights_on_default() -> bool {
+    true
+}
+
+impl Default for ProfileLighting {
+    fn default() -> Self {
+        Self { source: LightingSource::default(), hardware: None, studio: None, lights_on: true, switch_off: SwitchOff::default() }
+    }
+}
+
+/// When Peripheral Studio turns the lighting off by itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SwitchOff {
+    #[serde(default)]
+    pub display_off: bool,
+    #[serde(default)]
+    pub idle: bool,
+    /// 1..=15, as in Synapse.
+    #[serde(default = "idle_minutes_default")]
+    pub idle_minutes: u8,
+    /// Battery rules (laptops): apply while the computer runs on battery.
+    #[serde(default)]
+    pub battery: bool,
+    /// Brightness cap on battery, percent (0..=100).
+    #[serde(default = "battery_brightness_default")]
+    pub battery_brightness: u8,
+    /// Shorter idle timeout on battery, minutes (1..=15); used when `battery` is on.
+    #[serde(default = "battery_idle_default")]
+    pub battery_idle_minutes: u8,
+}
+
+fn battery_brightness_default() -> u8 {
+    50
+}
+
+fn battery_idle_default() -> u8 {
+    1
+}
+
+fn idle_minutes_default() -> u8 {
+    5
+}
+
+impl Default for SwitchOff {
+    fn default() -> Self {
+        Self {
+            display_off: false,
+            idle: false,
+            idle_minutes: idle_minutes_default(),
+            battery: false,
+            battery_brightness: battery_brightness_default(),
+            battery_idle_minutes: battery_idle_default(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -158,6 +220,55 @@ impl ProfileStore {
         self.save(p)
     }
 
+    // ---- desk configurations (unified Chroma Studio) ----
+    // A desk is stored as the app sends it (layers, device placement); only `id`, `name` and
+    // `modified` are interpreted here, so the format can grow without a migration.
+
+    fn desk_file(&self, id: &str) -> Result<PathBuf> {
+        if id.is_empty() || !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+            return Err(ProfileError(format!("invalid desk id {id:?}")));
+        }
+        Ok(self.root.join("desks").join(format!("{id}.json")))
+    }
+
+    pub fn desks(&self) -> Result<Vec<serde_json::Value>> {
+        let mut out = Vec::new();
+        let Ok(rd) = std::fs::read_dir(self.root.join("desks")) else { return Ok(out) };
+        for e in rd.flatten() {
+            let path = e.path();
+            if path.extension().and_then(|x| x.to_str()) != Some("json") {
+                continue;
+            }
+            match std::fs::read(&path).map_err(err("read")).and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).map_err(err("parse"))) {
+                Ok(v) if v.is_object() => out.push(v),
+                Ok(_) => eprintln!("skipping desk {}: not an object", path.display()),
+                Err(e) => eprintln!("skipping desk {}: {e}", path.display()),
+            }
+        }
+        out.sort_by_key(|v| v["name"].as_str().unwrap_or("").to_lowercase());
+        Ok(out)
+    }
+
+    /// Creates or replaces a desk; an empty id creates a new one. Returns the stored desk.
+    pub fn save_desk(&self, mut desk: serde_json::Value) -> Result<serde_json::Value> {
+        let obj = desk.as_object_mut().ok_or_else(|| ProfileError("a desk must be an object".into()))?;
+        let name = clean_name(obj.get("name").and_then(|n| n.as_str()).unwrap_or(""))?;
+        let id = match obj.get("id").and_then(|i| i.as_str()) {
+            Some(i) if !i.is_empty() => i.to_string(),
+            _ => new_id(),
+        };
+        obj.insert("name".into(), name.into());
+        obj.insert("id".into(), id.clone().into());
+        obj.insert("modified".into(), now().into());
+        let path = self.desk_file(&id)?;
+        write_atomic(&path, &serde_json::to_vec_pretty(&desk).expect("desk json"))?;
+        Ok(desk)
+    }
+
+    pub fn delete_desk(&self, id: &str) -> Result<()> {
+        std::fs::remove_file(self.desk_file(id)?).map_err(err("delete desk"))
+    }
+
     pub fn active(&self, adapter: &str) -> Result<Option<String>> {
         let path = self.dir(adapter)?.join("active.json");
         let Ok(b) = std::fs::read(&path) else { return Ok(None) };
@@ -200,6 +311,84 @@ impl ProfileStore {
     }
 }
 
+/// A saved keyboard colour calibration.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct CalibrationPreset {
+    /// Empty when the UI creates a preset; the store assigns one.
+    #[serde(default)]
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub modified: u64,
+    pub calibration: Calibration,
+}
+
+/// A device model's calibration presets and which one is applied. Starts empty: there are no
+/// built-in presets.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct CalibrationState {
+    /// Calibration is applied only when enabled and a preset is active.
+    #[serde(default)]
+    pub enabled: bool,
+    #[serde(default)]
+    pub active: Option<String>,
+    #[serde(default)]
+    pub presets: Vec<CalibrationPreset>,
+}
+
+impl CalibrationState {
+    /// The calibration to apply, if any.
+    pub fn applied(&self) -> Option<Calibration> {
+        if !self.enabled {
+            return None;
+        }
+        let id = self.active.as_deref()?;
+        self.presets.iter().find(|p| p.id == id).map(|p| p.calibration.sanitized())
+    }
+}
+
+impl ProfileStore {
+    fn calibration_file(&self, adapter: &str) -> Result<PathBuf> {
+        self.dir(adapter)?;
+        Ok(self.root.join("calibration").join(format!("{adapter}.json")))
+    }
+
+    /// The adapter's calibration presets (empty when none were saved).
+    pub fn calibration(&self, adapter: &str) -> Result<CalibrationState> {
+        let path = self.calibration_file(adapter)?;
+        let Ok(b) = std::fs::read(&path) else { return Ok(CalibrationState::default()) };
+        let mut s: CalibrationState = serde_json::from_slice(&b).map_err(err("parse calibration"))?;
+        for p in &mut s.presets {
+            p.calibration = p.calibration.sanitized();
+        }
+        Ok(s)
+    }
+
+    /// Replaces the adapter's calibration state: names are cleaned, new presets get ids, values
+    /// are clamped, and an `active` id that names no preset is cleared. Returns what was stored.
+    pub fn save_calibration(&self, adapter: &str, mut s: CalibrationState) -> Result<CalibrationState> {
+        let path = self.calibration_file(adapter)?;
+        let t = now();
+        let mut seen = std::collections::HashSet::new();
+        for p in &mut s.presets {
+            p.name = clean_name(&p.name)?;
+            if p.id.is_empty() || !p.id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') || !seen.insert(p.id.clone()) {
+                p.id = new_id();
+                seen.insert(p.id.clone());
+            }
+            if p.modified == 0 {
+                p.modified = t;
+            }
+            p.calibration = p.calibration.sanitized();
+        }
+        if s.active.as_ref().is_some_and(|a| !s.presets.iter().any(|p| &p.id == a)) {
+            s.active = None;
+        }
+        write_atomic(&path, &serde_json::to_vec_pretty(&s).expect("calibration json"))?;
+        Ok(s)
+    }
+}
+
 fn clean_name(n: &str) -> Result<String> {
     let n: String = n.trim().chars().filter(|c| !c.is_control()).take(60).collect();
     if n.is_empty() {
@@ -229,6 +418,23 @@ fn write_atomic(path: &Path, data: &[u8]) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn desks_round_trip_and_reject_bad_ids() {
+        let dir = std::env::temp_dir().join(format!("ps-desk-test-{}", std::process::id()));
+        let store = super::ProfileStore::new(&dir);
+        let saved = store.save_desk(serde_json::json!({ "id": "", "name": "  My desk ", "layers": [], "devices": [{ "device": "x" }] })).unwrap();
+        let id = saved["id"].as_str().unwrap().to_string();
+        assert_eq!(saved["name"], "My desk");
+        let all = store.desks().unwrap();
+        assert_eq!(all.len(), 1);
+        assert_eq!(all[0]["devices"][0]["device"], "x");
+        assert!(store.save_desk(serde_json::json!({ "id": "../evil", "name": "x" })).is_err());
+        assert!(store.save_desk(serde_json::json!(["not", "an", "object"])).is_err());
+        store.delete_desk(&id).unwrap();
+        assert!(store.desks().unwrap().is_empty());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
     use super::*;
 
     fn store(tag: &str) -> (ProfileStore, PathBuf) {
@@ -243,8 +449,43 @@ mod tests {
             name: name.into(),
             adapter: "aula-f75".into(),
             modified: 0,
-            lighting: ProfileLighting { source: LightingSource::Studio, hardware: None, studio: Some(Scene::default()) },
+            lighting: ProfileLighting { source: LightingSource::Studio, studio: Some(Scene::default()), ..Default::default() },
         }
+    }
+
+    #[test]
+    fn calibration_starts_empty_and_persists() {
+        let (s, d) = store("calibration");
+        let empty = s.calibration("aula-f75").unwrap();
+        assert!(empty.presets.is_empty() && empty.applied().is_none());
+        let mut cal = Calibration::default();
+        cal.white.blue = 0.7;
+        cal.white.red = 7.0; // clamped on save
+        let state = CalibrationState {
+            enabled: true,
+            active: None,
+            presets: vec![CalibrationPreset { id: String::new(), name: "  Desk  ".into(), modified: 0, calibration: cal }],
+        };
+        let mut saved = s.save_calibration("aula-f75", state).unwrap();
+        assert_eq!(saved.presets[0].name, "Desk");
+        assert!(!saved.presets[0].id.is_empty());
+        assert!(saved.applied().is_none(), "no active preset yet");
+        saved.active = Some(saved.presets[0].id.clone());
+        s.save_calibration("aula-f75", saved.clone()).unwrap();
+        // A new store on the same folder (app restart) reads it back.
+        let again = ProfileStore::new(&d).calibration("aula-f75").unwrap();
+        let applied = again.applied().unwrap();
+        assert_eq!((applied.white.blue, applied.white.red), (0.7, 1.0));
+        // Disabled keeps the presets but applies nothing; other adapters are unaffected.
+        let mut off = again.clone();
+        off.enabled = false;
+        assert!(off.applied().is_none());
+        assert!(s.calibration("razer-naga-pro").unwrap().presets.is_empty());
+        // An active id that names no preset is cleared.
+        let mut bad = again;
+        bad.active = Some("nope".into());
+        assert!(s.save_calibration("aula-f75", bad).unwrap().active.is_none());
+        let _ = std::fs::remove_dir_all(d);
     }
 
     #[test]

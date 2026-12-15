@@ -1,0 +1,242 @@
+// Development only: `vite dev` with `?demo` in the URL mocks the Tauri core with a simulated
+// AULA F75, Razer Naga Pro and ASUS TUF A14 keyboard so the interface can be reviewed in a browser.
+// `?demo=f75` (or `naga`, `asus`, comma-separated) limits the simulated devices. Nothing here reaches a device, and the
+// production build never includes it (main.tsx imports it only when import.meta.env.DEV).
+import { emit } from "@tauri-apps/api/event";
+import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
+import type { DeviceInfo, KeyPos, Layout } from "../types";
+import asusLayout from "./asus-layout.json";
+
+type Row = [string, string, number, number, number][];
+const ROWS: Row[] = [
+  [["Esc", "Esc", 1, 0, 0], ["F1", "F1", 1, 12, 0.9], ["F2", "F2", 1, 18, 0], ["F3", "F3", 1, 24, 0], ["F4", "F4", 1, 30, 0], ["F5", "F5", 1, 36, 0.35], ["F6", "F6", 1, 42, 0], ["F7", "F7", 1, 48, 0], ["F8", "F8", 1, 54, 0], ["F9", "F9", 1, 60, 0.35], ["F10", "F10", 1, 66, 0], ["F11", "F11", 1, 72, 0], ["F12", "F12", 1, 78, 0]],
+  [["Grave", "`", 1, 1, 0], ["1", "1", 1, 7, 0], ["2", "2", 1, 13, 0], ["3", "3", 1, 19, 0], ["4", "4", 1, 25, 0], ["5", "5", 1, 31, 0], ["6", "6", 1, 37, 0], ["7", "7", 1, 43, 0], ["8", "8", 1, 49, 0], ["9", "9", 1, 55, 0], ["0", "0", 1, 61, 0], ["Minus", "-", 1, 67, 0], ["Equal", "=", 1, 73, 0], ["Backspace", "Backspace", 2, 79, 0], ["Delete", "Del", 1, 85, 0]],
+  [["Tab", "Tab", 1.5, 2, 0], ["Q", "Q", 1, 8, 0], ["W", "W", 1, 14, 0], ["E", "E", 1, 20, 0], ["R", "R", 1, 26, 0], ["T", "T", 1, 32, 0], ["Y", "Y", 1, 38, 0], ["U", "U", 1, 44, 0], ["I", "I", 1, 50, 0], ["O", "O", 1, 56, 0], ["P", "P", 1, 62, 0], ["LBracket", "[", 1, 68, 0], ["RBracket", "]", 1, 74, 0], ["Backslash", "\\", 1.5, 80, 0], ["PgUp", "PgUp", 1, 86, 0]],
+  [["CapsLock", "Caps", 1.75, 3, 0], ["A", "A", 1, 9, 0], ["S", "S", 1, 15, 0], ["D", "D", 1, 21, 0], ["F", "F", 1, 27, 0], ["G", "G", 1, 33, 0], ["H", "H", 1, 39, 0], ["J", "J", 1, 45, 0], ["K", "K", 1, 51, 0], ["L", "L", 1, 57, 0], ["Semicolon", ";", 1, 63, 0], ["Quote", "'", 1, 69, 0], ["Enter", "Enter", 2.25, 81, 0], ["PgDn", "PgDn", 1, 87, 0]],
+  [["LShift", "Shift", 2.25, 4, 0], ["Z", "Z", 1, 10, 0], ["X", "X", 1, 16, 0], ["C", "C", 1, 22, 0], ["V", "V", 1, 28, 0], ["B", "B", 1, 34, 0], ["N", "N", 1, 40, 0], ["M", "M", 1, 46, 0], ["Comma", ",", 1, 52, 0], ["Period", ".", 1, 58, 0], ["Slash", "/", 1, 64, 0], ["RShift", "Shift", 1.75, 70, 0], ["Up", "↑", 1, 82, 0], ["End", "End", 1, 88, 0]],
+  [["LCtrl", "Ctrl", 1.25, 5, 0], ["LWin", "Win", 1.25, 11, 0], ["LAlt", "Alt", 1.25, 17, 0], ["Space", "", 6.25, 35, 0], ["Fn", "Fn", 1, 53, 0.25], ["RCtrl", "Ctrl", 1.25, 59, 0], ["Left", "←", 1, 77, 0.5], ["Down", "↓", 1, 83, 0], ["Right", "→", 1, 89, 0]],
+];
+
+function layoutKeys(): KeyPos[] {
+  const keys: KeyPos[] = [];
+  ROWS.forEach((row, r) => {
+    const y = r === 0 ? 0 : r + 0.25;
+    let x = 0;
+    for (const [id, label, w, led, gap] of row) {
+      x += gap;
+      keys.push({ id, label, x, y, w, h: 1, led, shape: "key" });
+      x += w;
+    }
+  });
+  keys.push({ id: "Knob", label: "", x: 15, y: 0, w: 1, h: 1, led: null, shape: "knob" });
+  return keys;
+}
+
+const DEVICE: DeviceInfo = {
+  id: "demo-f75", adapter: "aula-f75", name: "AULA F75", vendor: "AULA", kind: "keyboard", connection: "wired",
+  vid: 0x258a, pid: 0x010c, firmware: null, identity: { state: "confirmed", detail: "Demo device" }, battery: null, interfaces: 4, conflicts: [],
+  capabilities: {
+    pages: [{ id: "customize", label: "CUSTOMIZE" }, { id: "lighting", label: "LIGHTING" }, { id: "studio", label: "CHROMA STUDIO" }, { id: "power", label: "POWER" }],
+    features: [{ id: "lighting.effect", page: "lighting", label: "Built-in effects", support: "not_verified", note: "Demo" }],
+  },
+  layout: { width: 16, height: 6.25, led_slots: 126, keys: layoutKeys() },
+  lighting: { kind: "per_key_rgb" },
+};
+
+const zone = (id: string, label: string, x: number, y: number, w: number, h: number, led: number): KeyPos => ({ id, label, x, y, w, h, led, shape: "zone" });
+const NAGA: DeviceInfo = {
+  id: "demo-naga", adapter: "razer-naga-pro", name: "Razer Naga Pro", vendor: "Razer", kind: "mouse", connection: "receiver",
+  vid: 0x1532, pid: 0x0090, firmware: "v1.01", identity: { state: "confirmed", detail: "Demo device" }, battery: 80, interfaces: 3, conflicts: [],
+  capabilities: {
+    pages: [{ id: "customize", label: "CUSTOMIZE" }, { id: "lighting", label: "LIGHTING" }, { id: "studio", label: "CHROMA STUDIO" }, { id: "calibration", label: "CALIBRATION" }],
+    features: [{ id: "lighting.live", page: "lighting", label: "Live lighting", support: "not_verified", note: "Demo" }],
+  },
+  layout: { width: 150, height: 230, led_slots: 3, keys: [zone("wheel", "Scroll wheel", 66, 28, 18, 40, 0), zone("logo", "Logo", 57, 160, 36, 36, 1), zone("side", "Side panel (12-button plate)", 8, 94, 18, 72, 2)] },
+  lighting: { kind: "zone_rgb" },
+};
+
+const ASUS: DeviceInfo = {
+  id: "platform:asus-tuf-a14-keyboard", adapter: "asus-tuf-a14", name: "ASUS TUF Gaming A14 keyboard", vendor: "ASUS", kind: "keyboard", connection: "wired",
+  vid: 0x0b05, pid: 0, firmware: null, identity: { state: "confirmed", detail: "Demo device" }, battery: null, interfaces: 1, conflicts: [],
+  capabilities: {
+    pages: [{ id: "lighting", label: "LIGHTING" }, { id: "studio", label: "CHROMA STUDIO" }, { id: "power", label: "POWER" }],
+    features: [{ id: "lighting.level", page: "lighting", label: "Backlight level", support: "not_verified", note: "Demo" }],
+  },
+  // The FA401 layout exactly as the asus-tuf-a14 crate defines it
+  // (`cargo run -p asus-tuf-a14 --example layout_json > app/src/dev/asus-layout.json`).
+  layout: asusLayout as Layout,
+  lighting: { kind: "monochrome", levels: 4 },
+};
+
+const hsv = (h: number) => {
+  const f = (n: number) => { const k = (n + h * 6) % 6; return Math.round(255 * (1 - Math.max(0, Math.min(k, 4 - k, 1)))); };
+  return `#${[f(5), f(3), f(1)].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+};
+const hexv = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Any = any;
+
+function pickDevices(): DeviceInfo[] {
+  const q = new URLSearchParams(location.search).get("demo") ?? "";
+  const want = q.split(",").map((x) => x.trim()).filter(Boolean);
+  const all: [string, DeviceInfo][] = [["f75", DEVICE], ["naga", NAGA], ["asus", ASUS]];
+  return all.filter(([k]) => !want.length || want.includes(k)).map(([, d]) => d);
+}
+
+export function installDemo() {
+  (globalThis as Any).isTauri = true;
+  mockWindows("main");
+  const devices = pickDevices();
+  const target: Record<string, Any> = {};
+  const preview: Record<string, Any> = {};
+  let paused = false;
+  const calibration: Record<string, Any> = {};
+  let settings: Any = { hardware_output: { "aula-f75": true }, permitted: [], naga_side_plate: "twelve" };
+  let desks: Any[] = [];
+  let t = 0;
+  const powerDefault = { lights_on: true, switch_off: { display_off: false, idle: false, idle_minutes: 5, battery: false, battery_brightness: 50, battery_idle_minutes: 1 } };
+  const profiles: Record<string, Any[]> = {
+    "aula-f75": [{
+      id: "demo", name: "Default", adapter: "aula-f75", modified: 0,
+      lighting: { source: "hardware", hardware: { mode: "effect", effect: 11, brightness: 8, speed: 3, colour: 7, palette: ["#ff0000", "#ff8000", "#ffff00", "#00ff00", "#00ffff", "#0000ff", "#ff00ff"] }, studio: null, ...powerDefault },
+    }],
+    "razer-naga-pro": [{ id: "demo", name: "Default", adapter: "razer-naga-pro", modified: 0, lighting: { source: "hardware", hardware: { mode: "quick", effect: { type: "spectrum", speed: 0.3 }, brightness: 1 }, studio: null, ...powerDefault } }],
+    "asus-tuf-a14": [{ id: "demo", name: "Default", adapter: "asus-tuf-a14", modified: 0, lighting: { source: "hardware", hardware: { mode: "quick", effect: { type: "breathing", colors: ["#ffffff"], speed: 0.4 }, brightness: 1 }, studio: null, ...powerDefault } }],
+  };
+  const active: Record<string, string | null> = { "aula-f75": "demo", "razer-naga-pro": "demo", "asus-tuf-a14": "demo" };
+
+  const sceneOf = (t: Any) => (t?.kind === "scene" ? t.scene : null);
+  const frame = (d: DeviceInfo, scene: Any | null, native: Any | null) => {
+    const lay = d.layout!;
+    const out: string[] = Array(lay.led_slots).fill("#000000");
+    const pl = scene?.placement;
+    for (const k of lay.keys.filter((k) => k.led != null)) {
+      let x = (k.x + k.w / 2) / lay.width;
+      if (pl) x = pl.x + x * pl.w;
+      let c = "#000000";
+      if (native) {
+        if (native.mode === "per_key") c = native.colors[String(k.led)] ?? "#000000";
+        else if (native.mode === "effect") c = native.effect === 1 ? native.palette[native.colour === 7 ? 0 : native.colour] : hsv((x + t * 0.15) % 1);
+      } else if (scene) {
+        for (const l of scene.layers) {
+          if (!l.visible || (l.mask && !l.mask.includes(k.led))) continue;
+          const e = l.effect;
+          if (e.type === "ambient") { if (d.lighting?.kind === "monochrome") c = "#aaaaaa"; continue; } // no screen capture in the demo
+          if (e.type === "static") c = e.color;
+          else if (e.type === "paint") c = e.colors[String(k.led)] ?? c;
+          else if (e.type === "breathing") { const v = 0.5 + 0.5 * Math.sin(t * 6 * (e.speed || 0.4)); c = `#${hexv(e.colors?.[0] ?? "#ffffff").map((n) => Math.round(n * v).toString(16).padStart(2, "0")).join("")}`; }
+          else if (e.type === "keyframes") { const v = 0.5 + 0.5 * Math.sin((t * 2 * Math.PI) / Math.max(0.2, e.duration)); c = `#${hexv(e.color).map((n) => Math.round(n * v).toString(16).padStart(2, "0")).join("")}`; }
+          else if (e.colors?.length) c = e.colors[Math.floor(((x + t * e.speed) % 1) * e.colors.length)] ?? c;
+          else c = hsv((x + t * (e.speed ?? 0.3)) % 1);
+        }
+        const b = scene.brightness ?? 1;
+        c = `#${hexv(c).map((n) => Math.round(n * b).toString(16).padStart(2, "0")).join("")}`;
+      }
+      // Shared slots (the ASUS keyboard): the brightest key wins.
+      const prev = hexv(out[k.led!]);
+      out[k.led!] = `#${hexv(c).map((n, i) => Math.max(n, prev[i]).toString(16).padStart(2, "0")).join("")}`;
+    }
+    if (d.lighting?.kind === "monochrome") {
+      const v = Math.max(...hexv(out[0] ?? "#000000")) / 255;
+      const g = Math.round((Math.round(v * 3) / 3) * 255).toString(16).padStart(2, "0");
+      return out.map(() => `#${g}${g}${g}`);
+    }
+    if (d.adapter === "razer-naga-pro" && settings.naga_side_plate !== "twelve") out[2] = "#000000";
+    return out;
+  };
+
+  setInterval(() => {
+    if (!paused) t += 0.1;
+    for (const d of devices) {
+      const tg = target[d.id];
+      const native = tg?.kind === "native" ? tg.lighting : null;
+      const pv = preview[d.id];
+      emit("rgb-frame", { device: d.id, colors: frame(d, pv ?? sceneOf(tg), pv ? null : native), approximate: !pv && !!native && native.mode === "effect" });
+    }
+  }, 100);
+
+  const status = (id: string) => ({ device: id, state: target[id]?.kind === "scene" ? "streaming" : "synced", message: target[id]?.kind === "scene" ? "Streaming live (demo)." : "Stored on the keyboard (demo).", backup: null });
+
+  mockIPC((cmd, args: Any) => {
+    switch (cmd) {
+      case "list_devices": return devices;
+      case "app_info": return { version: "demo", license: "Apache-2.0" };
+      case "f75_effects": throw new Error("demo: use the built-in effect list");
+      case "settings_get": return settings;
+      case "hardware_output_set": {
+        // As the core: Sync on also grants a gated device's permission.
+        const gated = args.adapter !== "aula-f75";
+        const permitted = gated && args.on && !settings.permitted.includes(args.adapter) ? [...settings.permitted, args.adapter] : settings.permitted;
+        settings = { ...settings, permitted, hardware_output: { ...settings.hardware_output, [args.adapter]: args.on } };
+        return settings;
+      }
+      case "hardware_permission_set":
+        settings = { ...settings, permitted: [...settings.permitted.filter((a: string) => a !== args.adapter), ...(args.on ? [args.adapter] : [])],
+          hardware_output: { ...settings.hardware_output, [args.adapter]: args.on } };
+        return settings;
+      case "device_diagnostics": {
+        const d = devices.find((x) => x.id === args.device);
+        const a = d?.adapter ?? "";
+        const gated = a !== "aula-f75";
+        const auth = !gated || settings.permitted.includes(a);
+        const sync = !!settings.hardware_output[a];
+        const noun = d?.kind === "mouse" ? "mouse" : "keyboard";
+        return {
+          device: args.device, confirmed: auth && sync ? 42 : 0,
+          notices: a === "asus-tuf-a14" ? ["G-Helper is running. It can also change the backlight level (for example on battery or after sleep); Peripheral Studio keeps a level it sets, like an Fn-key change."] : [],
+          steps: [
+            { id: "detected", label: "Detected", state: "ok", detail: `${d?.name} (demo).` },
+            auth ? { id: "authorised", label: "Authorised", state: "ok", detail: gated ? "You allowed Peripheral Studio to control it." : "No separate permission needed." }
+              : { id: "authorised", label: "Authorised", state: "action", detail: `Turn on Sync with ${noun} (or Settings → Hardware tests) to allow control.` },
+            auth ? { id: "connected", label: "Connected", state: "ok", detail: "Demo device answered the identity check." } : { id: "connected", label: "Connected", state: "wait", detail: "Checked once you allow control." },
+            sync && auth ? { id: "synced", label: "Synchronised", state: "ok", detail: "Lighting changes are sent to the device." } : { id: "synced", label: "Synchronised", state: "action", detail: `Sync with ${noun} is off: changes show in the preview only.` },
+            sync && auth ? { id: "responding", label: "Responding", state: "ok", detail: "Live (demo). Last confirmed 0 s ago; 42 commands acknowledged by the device." } : { id: "responding", label: "Responding", state: "wait", detail: "Nothing is sent until the steps above are done." },
+          ],
+        };
+      }
+      case "naga_side_plate_set": settings = { ...settings, naga_side_plate: args.plate }; return settings;
+      case "profiles_list": return { profiles: profiles[args.adapter] ?? [], active: active[args.adapter] ?? null };
+      case "profile_save": {
+        const p = { ...args.profile, id: args.profile.id || `p${Date.now().toString(36)}` };
+        profiles[p.adapter] = [...(profiles[p.adapter] ?? []).filter((x: Any) => x.id !== p.id), p];
+        return p;
+      }
+      case "profile_activate": active[args.adapter] = args.id; return null;
+      case "output_status": return status(args.device);
+      case "lighting_set":
+        target[args.device] = args.target;
+        setTimeout(() => emit("output-status", status(args.device)), 300);
+        return null;
+      case "preview_scene": preview[args.device] = args.scene; return null;
+      case "preview_pause": paused = args.paused; return null;
+      case "lighting_read": return profiles["aula-f75"][0].lighting.hardware;
+      // Calibration and Ambient Awareness. The demo has no screen capture; it applies the white
+      // balance gains and a straight-line tone curve, roughly, so the swatches and level strip change.
+      case "calibration_get": return calibration[args.adapter] ?? { enabled: false, active: null, presets: [] };
+      case "calibration_save": calibration[args.adapter] = args.state; return args.state;
+      case "calibration_preview": case "lighting_override": case "reference_hide": return null;
+      case "reference_show": throw new Error("demo: no reference window in a browser");
+      case "reference_pattern": return null;
+      case "calibration_correct": {
+        const w = args.calibration.white;
+        const tone: number[] = args.calibration.tone ?? [0.1, 0.25, 0.5, 0.75, 1];
+        const xs = [0, 0.1, 0.25, 0.5, 0.75, 1], ys = [0, ...tone];
+        const curve = (x: number) => { for (let i = 0; i < 5; i++) if (x <= xs[i + 1]) return ys[i] + ((ys[i + 1] - ys[i]) * (x - xs[i])) / (xs[i + 1] - xs[i]); return 1; };
+        return args.colors.map((c: string) => {
+          const g = [w.red, w.green, w.blue].map((x: number) => x * w.intensity);
+          return `#${hexv(c).map((v, i) => Math.round(Math.min(255, curve(v / 255) * 255 * g[i])).toString(16).padStart(2, "0")).join("")}`;
+        });
+      }
+      case "displays_list": return [
+        { id: "\\\\.\\DISPLAY1", name: "Demo laptop panel", width: 2560, height: 1600, x: 0, y: 0, primary: true, hdr: false, sdr_white_nits: 80 },
+        { id: "\\\\.\\DISPLAY2", name: "Demo external display", width: 3840, height: 2160, x: 2560, y: 0, primary: false, hdr: true, sdr_white_nits: 240 },
+      ];
+      case "ambient_status": return [];
+      case "desk_list": return desks;
+      case "desk_save": { const d = { ...args.desk, id: args.desk.id || `d${Date.now().toString(36)}` }; desks = [...desks.filter((x) => x.id !== d.id), d]; return d; }
+      case "desk_delete": desks = desks.filter((x) => x.id !== args.id); return null;
+      default: return null;
+    }
+  }, { shouldMockEvents: true });
+}

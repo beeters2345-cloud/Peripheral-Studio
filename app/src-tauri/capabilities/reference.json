@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "reference",
+  "description": "Calibration reference window: receives the pattern to show, nothing else",
+  "windows": ["reference"],
+  "permissions": ["core:event:default"]
+}

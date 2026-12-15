@@ -7,13 +7,31 @@
 //! official AULA app is closed). Devices no adapter claims are never sent anything.
 
 use std::collections::{BTreeMap, HashMap};
-use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use ps_core::{Adapter, Collection, DeviceInfo, ProbeContext};
 
 /// Software that drives devices we support; its presence is reported and defers probes.
-const WATCHED_PROCESSES: &[&str] = &["oemdrv.exe", "razerappengine.exe", "openrgb.exe", "signalrgb.exe"];
+const WATCHED_PROCESSES: &[&str] = &["oemdrv.exe", "razerappengine.exe", "openrgb.exe", "signalrgb.exe", "armourycrate.exe", "ghelper.exe"];
+
+/// Adapters whose first hardware contact the owner has permitted (Settings → Hardware tests).
+static PERMITTED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+/// Set when something outside the HID bus changed (permissions): the watcher rescans.
+static RESCAN: AtomicBool = AtomicBool::new(true);
+
+/// Updates the permitted adapters and asks the watcher for a fresh scan.
+pub fn set_permitted(adapters: Vec<String>) {
+    if let Ok(mut p) = PERMITTED.lock() {
+        *p = adapters;
+    }
+    RESCAN.store(true, Ordering::Relaxed);
+}
+
+fn permitted() -> Vec<String> {
+    PERMITTED.lock().map(|p| p.clone()).unwrap_or_default()
+}
 
 pub fn adapters() -> Vec<Arc<dyn Adapter>> {
     vec![Arc::new(aula_f75::AulaF75), Arc::new(razer_naga_pro::NagaPro)]
@@ -22,12 +40,15 @@ pub fn adapters() -> Vec<Arc<dyn Adapter>> {
 struct Cached {
     signature: String,
     conflicts: Vec<String>,
+    at: std::time::Instant,
     info: DeviceInfo,
 }
 
 pub struct Discovery {
     adapters: Vec<Arc<dyn Adapter>>,
     cache: HashMap<String, Cached>,
+    /// The computer's model strings, read once (built-in devices such as the ASUS keyboard).
+    model: Option<asus_tuf_a14::SystemModel>,
 }
 
 impl Default for Discovery {
@@ -38,7 +59,7 @@ impl Default for Discovery {
 
 impl Discovery {
     pub fn new(adapters: Vec<Arc<dyn Adapter>>) -> Self {
-        Self { adapters, cache: HashMap::new() }
+        Self { adapters, cache: HashMap::new(), model: None }
     }
 
     /// One discovery pass. Returns supported physical devices, sorted by name.
@@ -50,7 +71,7 @@ impl Discovery {
                 return self.cache.values().map(|c| c.info.clone()).collect();
             }
         };
-        let ctx = ProbeContext { processes: running_watched(), allow_probe: true };
+        let ctx = ProbeContext { processes: running_watched(), allow_probe: true, permitted: permitted() };
         let mut groups: BTreeMap<(String, String), Vec<Collection>> = BTreeMap::new();
         for c in collections {
             if let Some(a) = self.adapters.iter().find(|a| a.claims(c.vid, c.pid)) {
@@ -62,16 +83,20 @@ impl Discovery {
             cols.sort_by(|a, b| a.path.cmp(&b.path));
             let signature = cols.iter().map(|c| c.path.as_str()).collect::<Vec<_>>().join("|");
             let adapter = self.adapters.iter().find(|a| a.id() == adapter_id).expect("adapter").clone();
-            let conflicts: Vec<String> = ctx.processes.clone();
+            let conflicts: Vec<String> = ctx.processes.iter().chain(ctx.permitted.iter()).cloned().collect();
             let fresh = match self.cache.get(&pid) {
-                Some(c) => c.signature != signature || c.conflicts != conflicts,
+                Some(c) => c.signature != signature || c.conflicts != conflicts || retry_due(c),
                 None => true,
             };
             if fresh {
                 let info = adapter.describe(&pid, &cols, &ctx);
                 log::info!("described {} ({}): {:?}", info.name, pid, info.identity);
-                self.cache.insert(pid.clone(), Cached { signature, conflicts, info });
+                self.cache.insert(pid.clone(), Cached { signature, conflicts, info, at: std::time::Instant::now() });
             }
+            seen.push(pid);
+        }
+        // Built-in devices: found from the computer's model, not from USB ids.
+        if let Some(pid) = self.platform(&ctx) {
             seen.push(pid);
         }
         self.cache.retain(|k, _| seen.contains(k));
@@ -79,6 +104,42 @@ impl Discovery {
         out.sort_by(|a, b| a.name.cmp(&b.name).then(a.id.cmp(&b.id)));
         out
     }
+}
+
+/// An identity check that could not run (device busy, interface missing) is tried again after a
+/// few seconds instead of staying stuck until the device is replugged.
+fn retry_due(c: &Cached) -> bool {
+    matches!(c.info.identity, ps_core::Identity::Deferred(_)) && c.at.elapsed() > std::time::Duration::from_secs(5)
+}
+
+impl Discovery {
+    /// The ASUS TUF A14 keyboard on a supported FA401 laptop. The read-only backlight check runs
+    /// only when the owner has permitted it; otherwise nothing is sent to the ATK driver.
+    fn platform(&mut self, ctx: &ProbeContext) -> Option<String> {
+        let model = self.model.get_or_insert_with(asus_tuf_a14::system::read_model).clone();
+        asus_tuf_a14::detect(&model)?;
+        let signature = "platform".to_string();
+        let conflicts: Vec<String> = ctx.processes.iter().chain(ctx.permitted.iter()).cloned().collect();
+        let id = asus_tuf_a14::DEVICE_ID.to_string();
+        let fresh = self.cache.get(&id).is_none_or(|c| c.conflicts != conflicts || retry_due(c));
+        if fresh {
+            let info = asus_tuf_a14::describe(&model, ctx, probe_asus)?;
+            log::info!("described {} ({}): {:?}", info.name, id, info.identity);
+            self.cache.insert(id.clone(), Cached { signature, conflicts, info, at: std::time::Instant::now() });
+        }
+        Some(id)
+    }
+}
+
+#[cfg(windows)]
+fn probe_asus() -> ps_core::Result<u8> {
+    let acpi = asus_tuf_a14::acpi::AtkAcpi::open()?;
+    asus_tuf_a14::Backlight::new(acpi).probe()
+}
+
+#[cfg(not(windows))]
+fn probe_asus() -> ps_core::Result<u8> {
+    Err(ps_core::Error::Hid("not supported on this platform".into()))
 }
 
 /// Runs discovery on a background thread and calls `on_change` with the full list whenever the
@@ -102,6 +163,9 @@ where
             let mut next_full = std::time::Instant::now();
             let mut pending = true;
             loop {
+                if RESCAN.swap(false, Ordering::Relaxed) {
+                    pending = true;
+                }
                 if pending || std::time::Instant::now() >= next_full {
                     // Let a burst of interface notifications settle before scanning.
                     std::thread::sleep(Duration::from_millis(250));

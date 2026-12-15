@@ -47,7 +47,6 @@ pub struct Timing {
     /// Before reading a persistent write back (our restore tool: 150 ms).
     pub verify_delay: Duration,
     pub live_gap: Duration,
-    pub keepalive: Duration,
 }
 
 impl Default for Timing {
@@ -57,7 +56,6 @@ impl Default for Timing {
             write_settle: Duration::from_millis(100),
             verify_delay: Duration::from_millis(150),
             live_gap: Duration::from_millis(p::MIN_LIVE_GAP_MS),
-            keepalive: Duration::from_millis(p::LIVE_KEEPALIVE_MS),
         }
     }
 }
@@ -75,7 +73,7 @@ pub struct F75<IO: FeatureIo> {
     io: IO,
     timing: Timing,
     backup_dir: Option<PathBuf>,
-    last_live: Option<(Instant, [u8; p::LIVE_LEN])>,
+    last_live: Option<Instant>,
     last_write: Option<Instant>,
 }
 
@@ -257,14 +255,11 @@ impl<IO: FeatureIo> F75<IO> {
         Ok(())
     }
 
-    /// Sends one live frame (`colors[slot]`), never faster than the verified minimum gap. An
-    /// unchanged frame is skipped unless the keepalive is due. Returns whether a frame was sent.
-    pub fn stream(&mut self, colors: &[Rgb]) -> Result<bool> {
+    /// Sends one live frame (`colors[slot]`), never sooner than the verified minimum gap after the
+    /// previous write. Every frame is sent, including repeats: the firmware shows live frames only
+    /// while they keep arriving (see [`p::LIVE_REPEATS_UNCHANGED`]).
+    pub fn stream(&mut self, colors: &[Rgb]) -> Result<()> {
         let payload = p::live_payload(colors);
-        if let Some((t, last)) = &self.last_live
-            && *last == payload && t.elapsed() < self.timing.keepalive {
-                return Ok(false);
-            }
         if let Some(t) = self.last_write {
             let since = t.elapsed();
             if since < self.timing.live_gap {
@@ -272,8 +267,13 @@ impl<IO: FeatureIo> F75<IO> {
             }
         }
         self.write(cmd::LIVE_WRITE, p::LIVE_LEN as u16, &payload)?;
-        self.last_live = Some((Instant::now(), payload));
-        Ok(true)
+        self.last_live = Some(Instant::now());
+        Ok(())
+    }
+
+    /// When the last live frame went out, if any.
+    pub fn last_frame_at(&self) -> Option<Instant> {
+        self.last_live
     }
 
     pub fn into_io(self) -> IO {

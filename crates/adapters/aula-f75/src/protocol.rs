@@ -40,8 +40,11 @@ pub const SIGNATURE: [u8; 2] = [0x5A, 0xA5];
 /// Wired live frames need at least 46 ms between writes (≤ 21.7 fps). The official app streams at
 /// 46.5-47 ms; faster starves the keyboard's key scanning (reported by Keylux).
 pub const MIN_LIVE_GAP_MS: u64 = 47;
-/// An unchanged live frame is re-sent this often, in case the firmware repaints on its own.
-pub const LIVE_KEEPALIVE_MS: u64 = 2000;
+/// Live frames are an overlay: the firmware drops back to its stored per-key table when they stop
+/// arriving. The official app therefore sends every frame, changed or not, at its fixed cadence
+/// (capture 2026-12-11: consecutive identical music-mode frames 46.5-47 ms apart). Peripheral
+/// Studio does the same and never skips a repeated frame.
+pub const LIVE_REPEATS_UNCHANGED: bool = true;
 
 /// 8-byte header: `06 cmd sub 00 total=1 index=0 lenLE`.
 pub fn header(cmd: u8, sub: u8, len: u16) -> [u8; HEADER_LEN] {
@@ -153,8 +156,20 @@ impl LedBlock {
         }
     }
 
+    /// Offset of an effect's brightness byte (its `speed << 4 | colour` byte follows).
+    ///
+    /// The official app writes one pair per entry of KB.ini's `LedOpt` list at `0x3A + 2·i`,
+    /// where `i` is the entry's position in that list (decompiled `FUN_0048d810`), not the
+    /// firmware id: ids 1..=18 sit at positions 0..=17, Self-define (21) at 18 (`GaoshouIndex`)
+    /// and Off (0) at 19. Effect 11 at offset 78 matches the app capture.
     fn slot(id: u8) -> Option<usize> {
-        (1..=34).contains(&id).then(|| 58 + 2 * (id as usize - 1))
+        let i = match id {
+            1..=18 => id as usize - 1,
+            EFFECT_SELF_DEFINE => 18,
+            EFFECT_OFF => 19,
+            _ => return None,
+        };
+        Some(0x3A + 2 * i)
     }
 
     pub fn brightness(&self, id: u8) -> Option<u8> {

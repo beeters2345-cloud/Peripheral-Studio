@@ -83,10 +83,11 @@ impl HardwareLighting {
             blend: BlendMode::Normal,
             effect,
             mask: None,
+            group: None,
         };
         match self {
-            Self::Off => (Scene { layers: vec![], brightness: 1.0 }, false),
-            Self::PerKey { colors } => (Scene { layers: vec![layer(Effect::Paint { colors: colors.clone() })], brightness: 1.0 }, false),
+            Self::Off => (Scene { layers: vec![], brightness: 1.0, groups: vec![], placement: None }, false),
+            Self::PerKey { colors } => (Scene { layers: vec![layer(Effect::Paint { colors: colors.clone() })], brightness: 1.0, groups: vec![], placement: None }, false),
             Self::Effect { effect, brightness, speed, colour, palette } => {
                 let s = *speed as f32 / p::SPEED_MAX as f32;
                 let info = p::effect(*effect);
@@ -113,7 +114,7 @@ impl HardwareLighting {
                     _ => (Effect::Static { color: single }, true),
                 };
                 let b = *brightness as f32 / p::BRIGHTNESS_MAX as f32;
-                (Scene { layers: vec![layer(fx)], brightness: b }, approx)
+                (Scene { layers: vec![layer(fx)], brightness: b, groups: vec![], placement: None }, approx)
             }
         }
     }

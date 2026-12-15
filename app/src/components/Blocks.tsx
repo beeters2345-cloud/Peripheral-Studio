@@ -19,15 +19,15 @@ export function Section({ title, children, collapsible = true }: { title: string
   );
 }
 
-export function Card({ title, help, children }: { title?: string; help?: string; children: ReactNode }) {
+export function Card({ title, help, extra, children, className }: { title?: string; help?: string; extra?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <div className="card">
+    <div className={`card${className ? ` ${className}` : ""}`}>
       {help && (
         <span className="help tooltip" data-tip={help}>
           <Help size={16} color="var(--text-3)" />
         </span>
       )}
-      {title && <h3 className="card-title">{title}</h3>}
+      {title && (extra ? <div className="card-titlerow"><h3 className="card-title">{title}</h3>{extra}</div> : <h3 className="card-title">{title}</h3>)}
       {children}
     </div>
   );
