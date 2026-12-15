@@ -282,3 +282,9 @@ Checkpoint before the work: git tag `checkpoint/pre-naga-asus-repair` (commit 9b
 - **Layout:** FA401WV keyboard rebuilt from a top-down photo measurement (82 lit keys plus the unlit round power button), one zone in Chroma Studio.
 - **Activation and diagnostics:** Sync on now also grants the device's permission (one switch). Connection card with Detected, Authorised, Connected, Synchronised, Responding / Communication failure, counting commands the device acknowledged. Debug timing logs (`RUST_LOG=peripheral_studio=debug`).
 - Physical results: see `docs/stage4-hardware-tests.md`.
+
+## Comprehensive update (2026-12-15), worktree `C:\Projects\PeripheralStudio-update`, branch `update/comprehensive`
+
+- Adaptive Hardware Calibration for the Naga Pro side panel, an F75 Caps Lock indicator fallback, Chroma Studio layout root-cause fixes, Spatial Screen Mapping modes and editor, an interface motion system with a setting, a startup progress screen, and hiding-aware preview.
+- Full report, verification table and the physical tests still needed: [comprehensive-update-report.md](comprehensive-update-report.md).
+- Checkpoint before the work: tag `checkpoint/pre-comprehensive-update`. Not merged into the main checkout, not pushed, not launched; no hardware tests yet.

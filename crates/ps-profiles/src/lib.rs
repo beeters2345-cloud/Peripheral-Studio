@@ -7,7 +7,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use ps_rgb::{Calibration, Scene};
+use ps_rgb::{AdaptiveState, Calibration, Scene};
 use serde::{Deserialize, Serialize};
 
 /// Which of a profile's lighting setups is in use.
@@ -387,6 +387,45 @@ impl ProfileStore {
         write_atomic(&path, &serde_json::to_vec_pretty(&s).expect("calibration json"))?;
         Ok(s)
     }
+
+    fn adaptive_file(&self, adapter: &str) -> Result<PathBuf> {
+        self.dir(adapter)?;
+        Ok(self.root.join("calibration").join(format!("{adapter}.adaptive.json")))
+    }
+
+    /// The adapter's adaptive hardware compensation profiles (empty when none were saved). A
+    /// file that cannot be parsed is reported, never silently replaced.
+    pub fn adaptive(&self, adapter: &str) -> Result<AdaptiveState> {
+        let path = self.adaptive_file(adapter)?;
+        let Ok(b) = std::fs::read(&path) else { return Ok(AdaptiveState::default()) };
+        let mut s: AdaptiveState = serde_json::from_slice(&b).map_err(err("parse adaptive calibration"))?;
+        s.profiles = s.profiles.into_iter().map(|p| p.sanitized()).collect();
+        Ok(s)
+    }
+
+    /// Replaces the adapter's adaptive state: names cleaned, new profiles get ids, values
+    /// clamped, a dangling `active` id cleared. Returns what was stored.
+    pub fn save_adaptive(&self, adapter: &str, mut s: AdaptiveState) -> Result<AdaptiveState> {
+        let path = self.adaptive_file(adapter)?;
+        let t = now();
+        let mut seen = std::collections::HashSet::new();
+        for p in &mut s.profiles {
+            p.name = clean_name(&p.name)?;
+            if p.id.is_empty() || !p.id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') || !seen.insert(p.id.clone()) {
+                p.id = new_id();
+                seen.insert(p.id.clone());
+            }
+            if p.modified == 0 {
+                p.modified = t;
+            }
+            *p = p.clone().sanitized();
+        }
+        if s.active.as_ref().is_some_and(|a| !s.profiles.iter().any(|p| &p.id == a)) {
+            s.active = None;
+        }
+        write_atomic(&path, &serde_json::to_vec_pretty(&s).expect("adaptive json"))?;
+        Ok(s)
+    }
 }
 
 fn clean_name(n: &str) -> Result<String> {
@@ -451,6 +490,27 @@ mod tests {
             modified: 0,
             lighting: ProfileLighting { source: LightingSource::Studio, studio: Some(Scene::default()), ..Default::default() },
         }
+    }
+
+    #[test]
+    fn adaptive_profiles_persist_per_adapter() {
+        let (s, d) = store("adaptive");
+        assert!(s.adaptive("razer-naga-pro").unwrap().profiles.is_empty());
+        let mut prof = ps_rgb::AdaptiveProfile { name: "  12-button plate ".into(), zones: vec![2], ..Default::default() };
+        prof.points[0].max = 0.4;
+        prof.margin = 5.0; // clamped
+        let saved = s.save_adaptive("razer-naga-pro", AdaptiveState { enabled: true, active: Some("missing".into()), profiles: vec![prof] }).unwrap();
+        assert_eq!(saved.active, None, "dangling active id cleared");
+        assert_eq!(saved.profiles[0].name, "12-button plate");
+        let mut st = saved.clone();
+        st.active = Some(st.profiles[0].id.clone());
+        s.save_adaptive("razer-naga-pro", st).unwrap();
+        let again = ProfileStore::new(&d).adaptive("razer-naga-pro").unwrap();
+        let applied = again.applied().unwrap();
+        assert_eq!(applied.points[0].max, 0.4);
+        assert_eq!(applied.margin, ps_rgb::adaptive::MAX_MARGIN);
+        assert!(s.adaptive("aula-f75").unwrap().profiles.is_empty(), "other devices unaffected");
+        let _ = std::fs::remove_dir_all(d);
     }
 
     #[test]

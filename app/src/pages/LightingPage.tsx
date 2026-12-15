@@ -7,6 +7,7 @@ import { ColorDropdown } from "../components/ColorPicker";
 import { BubbleSlider, Check, PillSwitch, Select, Toggle } from "../components/Controls";
 import { allSlots, applySelection, groupSlots, KEY_GROUPS, KeyboardCanvas, type SelectMode } from "../devices/KeyboardCanvas";
 import { effectLabel, isStaticScene, type HardwareLighting, type Hex } from "../lighting/api";
+import { CapsCard } from "../lighting/CapsCard";
 import { CalibrationCard } from "../lighting/CalibrationCard";
 import { defaultHardware, useLighting, usePreviewFrames } from "../lighting/state";
 import { SoftLightingPage } from "./SoftLightingPage";
@@ -142,6 +143,8 @@ function F75LightingPage({ onOpenStudio }: { onOpenStudio: () => void }) {
           </Card>
 
           <CalibrationCard />
+
+          <CapsCard />
 
           <Card title="Switch off lighting" help="Peripheral Studio turns the lighting off and back on while it is running (also from the tray).">
             <div className="checks">

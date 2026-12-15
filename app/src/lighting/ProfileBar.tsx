@@ -1,8 +1,10 @@
 // Profile dropdown and actions menu in the device sub-navigation (Synapse places them top left).
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ChevronDown, More, Profiles } from "../components/Icons";
 import { Button } from "../components/Controls";
+import { Popover, usePopover } from "../components/Popover";
 import { useLighting } from "./state";
+
 
 export function Modal({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
   useEffect(() => {
@@ -35,18 +37,6 @@ export function NameDialog({ title, initial, onDone, onClose }: { title: string;
   );
 }
 
-export function usePopover() {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    window.addEventListener("pointerdown", close);
-    return () => window.removeEventListener("pointerdown", close);
-  }, [open]);
-  return { open, setOpen, ref };
-}
-
 export function ProfileBar() {
   const L = useLighting();
   const list = usePopover();
@@ -62,13 +52,13 @@ export function ProfileBar() {
   return (
     <>
       <Profiles size={18} color="var(--text-2)" />
-      <div className="popover-anchor" ref={list.ref}>
-        <button className="dropdown" onClick={() => list.setOpen(!list.open)} aria-haspopup="listbox" aria-expanded={list.open} title={backendOnly}>
+      <div className="popover-anchor">
+        <button className="dropdown" ref={list.ref} onClick={() => list.setOpen(!list.open)} aria-haspopup="listbox" aria-expanded={list.open} title={backendOnly}>
           <span className="ellipsis">{L.profileName}</span>
           <ChevronDown size={14} />
         </button>
         {list.open && (
-          <div className="menu" role="listbox" style={{ width: 260 }}>
+          <Popover anchor={list.ref} onClose={list.close} role="listbox" width={260} label="Profiles">
             {L.profiles.length === 0 && <div className="menu-empty">No saved profiles yet</div>}
             {L.profiles.map((p) => (
               <button key={p.id} role="option" aria-selected={p.id === L.activeId} className={`menu-item${p.id === L.activeId ? " on" : ""}`}
@@ -79,13 +69,13 @@ export function ProfileBar() {
             ))}
             <div className="menu-sep" />
             <button className="menu-item" disabled={!L.backend} onClick={() => { list.setOpen(false); setDialog("new"); }}>New profile from current lighting…</button>
-          </div>
+          </Popover>
         )}
       </div>
-      <div className="popover-anchor" ref={menu.ref}>
-        <button className="iconbtn" aria-label="Profile actions" onClick={() => menu.setOpen(!menu.open)} aria-haspopup="menu"><More /></button>
+      <div className="popover-anchor">
+        <button className="iconbtn" ref={menu.ref} aria-label="Profile actions" onClick={() => menu.setOpen(!menu.open)} aria-haspopup="menu" aria-expanded={menu.open}><More /></button>
         {menu.open && (
-          <div className="menu" role="menu" style={{ width: 220 }}>
+          <Popover anchor={menu.ref} onClose={menu.close} role="menu" width={220}>
             {item("New profile…", () => setDialog("new"), !L.backend)}
             {item("Rename…", () => setDialog("rename"), !has)}
             {item("Duplicate", () => L.duplicateProfile(), !has)}
@@ -93,7 +83,7 @@ export function ProfileBar() {
             <div className="menu-sep" />
             {item("Import…", () => L.importProfile(), !L.backend)}
             {item("Export…", () => L.exportProfile(), !has)}
-          </div>
+          </Popover>
         )}
       </div>
       {dialog === "new" && <NameDialog title="New profile" initial={has ? `${L.profileName} copy` : "My lighting"} onDone={(n) => L.newProfile(n)} onClose={() => setDialog(null)} />}

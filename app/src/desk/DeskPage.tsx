@@ -199,7 +199,8 @@ export function DeskPage({ devices, backend }: { devices: DeviceInfo[]; backend:
                   onChange={(e) => setLayers(layers.map((x) => (x.id === layer.id ? { ...x, name: e.target.value } : x)))} />
                 <button className="iconbtn" title="Reset effect settings" onClick={() => setLayers(layers.map((x) => (x.id === layer.id ? { ...newLayer(layer.effect.type), id: x.id, name: x.name } : x)))}><Reset size={16} /></button>
               </div>
-              <EffectEditor layer={layer} embedded brush="#ffffff" onBrush={() => {}}
+              <EffectEditor layer={layer} embedded brush="#ffffff" onBrush={() => {}} desk={!ownerDev}
+                devices={ownerDev ? eligible.filter((d) => d.id === ownerDev.device) : eligible.filter((d) => desk.devices.some((x) => x.device === d.id))}
                 mono={!!ownerDev && eligible.find((d) => d.id === ownerDev.device)?.lighting?.kind === "monochrome"}
                 onChange={(p) => setLayers(layers.map((x) => (x.id === layer.id ? { ...x, ...p } : x)))} />
             </>

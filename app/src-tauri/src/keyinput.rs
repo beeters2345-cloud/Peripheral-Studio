@@ -4,11 +4,64 @@
 //! cannot delay or block typing. Only key-down events from the F75 itself (matched by its USB ids)
 //! are used; each is turned into an LED slot and handed to the lighting engine in memory.
 //! Nothing is logged or stored. The listener starts with the first lighting session.
+//!
+//! The same listener tracks the Caps Lock state for the F75's indicator over streamed lighting:
+//! every Caps Lock press from any keyboard (including the laptop's and injected input) toggles it,
+//! and every 2 s the thread compares Windows' own toggle state (`GetKeyState`) with the last one it
+//! read, adopting it when it changed (Caps Lock switched by software, or a missed event). Only the
+//! on/off state is kept; no key is logged.
 
 use std::sync::OnceLock;
 
 type Sink = Box<dyn Fn(KeySource) + Send + Sync>;
 static SINK: OnceLock<Sink> = OnceLock::new();
+type CapsSink = Box<dyn Fn(bool) + Send + Sync>;
+static CAPS_SINK: OnceLock<CapsSink> = OnceLock::new();
+
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+
+static CAPS: AtomicBool = AtomicBool::new(false);
+/// Caps Lock held down (auto-repeat sends more key-downs; only the first toggles).
+static CAPS_DOWN: AtomicBool = AtomicBool::new(false);
+/// What `GetKeyState` said last time: 0 off, 1 on, 2 not read yet.
+static CAPS_READ: AtomicU8 = AtomicU8::new(2);
+
+/// Whether Caps Lock is on, as far as Peripheral Studio knows.
+pub fn caps_lock() -> bool {
+    CAPS.load(Ordering::Relaxed)
+}
+
+/// Called with the new state whenever Caps Lock changes.
+pub fn on_caps(f: impl Fn(bool) + Send + Sync + 'static) {
+    let _ = CAPS_SINK.set(Box::new(f));
+}
+
+fn set_caps(on: bool) {
+    if CAPS.swap(on, Ordering::Relaxed) != on
+        && let Some(f) = CAPS_SINK.get()
+    {
+        f(on);
+    }
+}
+
+/// A Caps Lock key event (any keyboard): the first key-down of a press toggles the state.
+fn caps_key(down: bool) {
+    if down {
+        if !CAPS_DOWN.swap(true, Ordering::Relaxed) {
+            set_caps(!caps_lock());
+        }
+    } else {
+        CAPS_DOWN.store(false, Ordering::Relaxed);
+    }
+}
+
+/// Adopts Windows' toggle state when it differs from the last one read (first call: always).
+fn caps_sync(windows_says: bool) {
+    let v = u8::from(windows_says);
+    if CAPS_READ.swap(v, Ordering::Relaxed) != v {
+        set_caps(windows_says);
+    }
+}
 
 /// Where a key press came from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -90,14 +143,22 @@ mod win {
         RIDEV_INPUTSINK, RIDI_DEVICENAME, RID_INPUT, RIM_TYPEKEYBOARD,
     };
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, RegisterClassW, HWND_MESSAGE, MSG, WM_INPUT, WNDCLASSW,
+        CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, RegisterClassW, SetTimer, HWND_MESSAGE, MSG, WM_INPUT, WM_TIMER, WNDCLASSW,
     };
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetKeyState;
 
     use windows_sys::Win32::System::Power::{RegisterPowerSettingNotification, POWERBROADCAST_SETTING};
     use windows_sys::Win32::System::SystemServices::GUID_CONSOLE_DISPLAY_STATE;
     use windows_sys::Win32::UI::WindowsAndMessaging::{DEVICE_NOTIFY_WINDOW_HANDLE, PBT_POWERSETTINGCHANGE, WM_POWERBROADCAST};
 
-    use super::{key_id, KeySource, DISPLAY_OFF, SINK};
+    use super::{caps_key, caps_sync, key_id, KeySource, DISPLAY_OFF, SINK};
+
+    const VK_CAPITAL: u16 = 0x14;
+
+    fn read_caps() -> bool {
+        // SAFETY: plain Win32 call.
+        unsafe { GetKeyState(i32::from(VK_CAPITAL)) & 1 != 0 }
+    }
 
     #[derive(Clone, Copy, PartialEq, Eq)]
     enum Kind {
@@ -148,6 +209,10 @@ mod win {
             }
             return 1;
         }
+        if msg == WM_TIMER {
+            caps_sync(read_caps());
+            return 0;
+        }
         if msg == WM_INPUT {
             let mut raw: RAWINPUT = unsafe { std::mem::zeroed() };
             let mut size = std::mem::size_of::<RAWINPUT>() as u32;
@@ -157,6 +222,9 @@ mod win {
             if n != u32::MAX && raw.header.dwType == RIM_TYPEKEYBOARD {
                 let kb = unsafe { raw.data.keyboard };
                 let key_down = kb.Flags & 1 == 0;
+                if kb.VKey == VK_CAPITAL {
+                    caps_key(key_down);
+                }
                 if key_down && let Some(sink) = SINK.get() {
                     match device_kind(raw.header.hDevice as usize) {
                         Kind::F75 => {
@@ -194,6 +262,8 @@ mod win {
                 log::warn!("RegisterRawInputDevices failed; reactive layers will respond to preview clicks only");
                 return;
             }
+            caps_sync(read_caps());
+            SetTimer(hwnd, 1, 2000, None);
             let mut msg: MSG = std::mem::zeroed();
             while GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 {
                 DispatchMessageW(&msg);
@@ -226,6 +296,27 @@ mod tests {
     }
 
     use super::key_id;
+
+    #[test]
+    fn caps_lock_follows_presses_and_windows_changes() {
+        use super::*;
+        caps_sync(false);
+        assert!(!caps_lock());
+        caps_key(true);
+        assert!(caps_lock(), "press turns it on");
+        caps_key(true);
+        assert!(caps_lock(), "auto-repeat does not toggle");
+        caps_key(false);
+        caps_key(true);
+        caps_key(false);
+        assert!(!caps_lock(), "second press turns it off");
+        // Windows still reports the old value: nothing changes (no fighting the key events).
+        caps_sync(false);
+        assert!(!caps_lock());
+        // Windows reports a change (software toggle): adopted.
+        caps_sync(true);
+        assert!(caps_lock());
+    }
 
     #[test]
     fn every_lit_f75_key_except_fn_has_a_virtual_key() {

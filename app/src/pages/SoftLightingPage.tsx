@@ -13,6 +13,7 @@ import {
 } from "../lighting/api";
 import { BrightnessResponseCard } from "../lighting/BrightnessResponseCard";
 import { CalibrationCard } from "../lighting/CalibrationCard";
+import { AdaptiveCard } from "../lighting/AdaptiveCard";
 import { EffectEditor } from "../lighting/EffectEditor";
 import { defaultQuick, useLighting, usePreviewFrames } from "../lighting/state";
 import { MessageLine, SyncBar } from "./LightingPage";
@@ -88,6 +89,7 @@ export function SoftLightingPage({ onOpenStudio }: { onOpenStudio: () => void })
           </Card>
 
           {mono ? <BrightnessResponseCard /> : <CalibrationCard />}
+          {mouse && <AdaptiveCard />}
 
           {mouse && (
             <Card title="Side plate" help="The Naga Pro has swappable side plates. Only the 12-button plate has lighting, and the mouse does not report which plate is fitted, so choose it here.">

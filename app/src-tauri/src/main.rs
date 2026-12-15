@@ -170,6 +170,59 @@ fn lighting_override(svc: Svc<'_>, device: String, scene: Option<ps_rgb::Scene>)
     svc.set_override(&device, scene)
 }
 
+// ---- adaptive hardware calibration and the Caps Lock indicator -----------------------------
+
+#[tauri::command]
+fn adaptive_get(svc: Svc<'_>, adapter: String) -> Result<ps_rgb::AdaptiveState, String> {
+    svc.adaptive_state(&adapter)
+}
+
+/// Saves the adaptive profiles (enable flag, active profile, list) and applies the result.
+#[tauri::command]
+fn adaptive_save(svc: Svc<'_>, adapter: String, state: ps_rgb::AdaptiveState) -> Result<ps_rgb::AdaptiveState, String> {
+    svc.save_adaptive(&adapter, state)
+}
+
+/// The adaptive wizard's working profile for one device (`None` = back to the stored one).
+#[tauri::command]
+fn adaptive_preview(svc: Svc<'_>, device: String, profile: Option<ps_rgb::AdaptiveProfile>) -> Result<(), String> {
+    svc.preview_adaptive(&device, profile)
+}
+
+/// What the stored calibration and a profile do to some colours (calibrated, then compensated).
+#[tauri::command]
+fn adaptive_evaluate(svc: Svc<'_>, adapter: String, profile: Option<ps_rgb::AdaptiveProfile>, colors: Vec<ps_core::Rgb>) -> Vec<lighting::Evaluated> {
+    svc.evaluate(&adapter, profile, &colors)
+}
+
+/// Which colour stages the device gets while a calibration tool compares them (never stored).
+#[tauri::command]
+fn lighting_compare(svc: Svc<'_>, device: String, mode: lighting::CompareMode) -> Result<(), String> {
+    svc.set_compare(&device, mode)
+}
+
+/// A test colour on some slots of a device (`None` = back to its lighting).
+#[tauri::command]
+fn lighting_zone_test(svc: Svc<'_>, device: String, test: Option<lighting::ZoneTest>) -> Result<(), String> {
+    svc.zone_test(&device, test)
+}
+
+/// The last frame handed to the device after every colour stage (for fault reports).
+#[tauri::command]
+fn lighting_sent(svc: Svc<'_>, device: String) -> Option<Vec<ps_core::Rgb>> {
+    svc.last_sent(&device)
+}
+
+#[tauri::command]
+fn caps_indicator_set(svc: Svc<'_>, caps: lighting::CapsIndicator) -> Result<Settings, String> {
+    svc.set_caps_indicator(caps)
+}
+
+#[tauri::command]
+fn caps_lock_state() -> bool {
+    keyinput::caps_lock()
+}
+
 #[tauri::command]
 async fn displays_list() -> Result<Vec<ps_capture::DisplayInfo>, String> {
     blocking(|| ps_capture::displays().map_err(|e| e.to_string())).await
@@ -178,6 +231,38 @@ async fn displays_list() -> Result<Vec<ps_capture::DisplayInfo>, String> {
 #[tauri::command]
 fn ambient_status(svc: Svc<'_>) -> Vec<ambient::AmbientStatus> {
     svc.ambient_status()
+}
+
+/// Where each LED of a device samples the display under a layer's mapping (the same function the
+/// lighting uses), for the screen mapping editor. `aspect` = display width / height.
+#[tauri::command]
+fn ambient_mapping(state: State<'_, Devices>, device: String, params: ps_rgb::AmbientParams, aspect: f32) -> Result<Vec<ps_rgb::ambient::MappedPoint>, String> {
+    let layout = state.0.lock().map_err(|_| "device list lock")?.iter().find(|d| d.id == device).and_then(|d| d.layout.clone()).ok_or("The device has no lighting layout.")?;
+    let points = ps_rgb::led_points(&layout);
+    Ok(ps_rgb::ambient::map_points(&points, &params.mapping(), aspect))
+}
+
+/// A coarse mosaic (32 × 18 cell averages) of the display a layer samples, for the screen
+/// mapping editor's preview. Only requested while the editor is open; nothing is stored.
+#[derive(serde::Serialize)]
+struct Snapshot {
+    cols: usize,
+    rows: usize,
+    aspect: f32,
+    content_rect: [f32; 4],
+    cells: Vec<ps_core::Rgb>,
+}
+
+#[tauri::command]
+fn ambient_snapshot(svc: Svc<'_>, params: ps_rgb::AmbientParams) -> Option<Snapshot> {
+    let f = svc.screen_frame(&params)?;
+    Some(Snapshot {
+        cols: ps_rgb::ambient::GRID_W,
+        rows: ps_rgb::ambient::GRID_H,
+        aspect: f.aspect,
+        content_rect: f.content_rect,
+        cells: f.full.mean.iter().map(|c| c.to_rgb()).collect(),
+    })
 }
 
 // ---- profiles --------------------------------------------------------------------------------
@@ -281,6 +366,17 @@ fn main() {
             lighting_override,
             displays_list,
             ambient_status,
+            ambient_mapping,
+            ambient_snapshot,
+            adaptive_get,
+            adaptive_save,
+            adaptive_preview,
+            adaptive_evaluate,
+            lighting_compare,
+            lighting_zone_test,
+            lighting_sent,
+            caps_indicator_set,
+            caps_lock_state,
             reference::reference_show,
             reference::reference_hide,
             reference::reference_pattern,
@@ -292,6 +388,10 @@ fn main() {
             app.manage(svc.clone());
             {
                 let svc = svc.clone();
+                let h = handle.clone();
+                keyinput::on_caps(move |on| {
+                    let _ = h.emit("caps-lock", on);
+                });
                 keyinput::start(move |key| svc.key_from_hardware(key));
             }
             let svc2 = svc.clone();

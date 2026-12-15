@@ -6,13 +6,17 @@ import { BubbleSlider, Check, PillSwitch, Select } from "../components/Controls"
 import { defaultMono, defaultTone, withAmbientDefaults, type AmbientParams, type DarkScene, type MonoMode, type MonoParams, type Performance, type ResponseCurve, type SamplingMode } from "./api";
 import { calApi, type AmbientStatus, type DisplayInfo } from "./calibration";
 import { PanelSection } from "./EffectEditor";
+import { MappingSummary, ScreenMappingEditor } from "./ScreenMappingEditor";
+import { displayKey, sanitizeMapping, type ScreenMapping } from "./api";
+import type { DeviceInfo } from "../types";
 
 const MODES: { value: SamplingMode; label: string; hint: string }[] = [
   { value: "spatial", label: "Spatial screen mapping", hint: "Each key shows the part of the screen at the same place: left keys follow the left of the screen." },
+  // Older layers: a custom rectangle, now the Custom mode of spatial mapping.
+  { value: "region", label: "Spatial screen mapping", hint: "Each key shows the part of the screen at the same place." },
   { value: "dominant", label: "Dominant color", hint: "The whole keyboard takes the screen's most prominent colour." },
   { value: "average", label: "Average color", hint: "The whole keyboard takes the plain average of the screen." },
   { value: "edges", label: "Screen edge sampling", hint: "Keys follow the nearest edge of the screen, like bias lighting." },
-  { value: "region", label: "Custom screen region", hint: "Maps one rectangle of the screen onto this layer's keys. Use several layers with different keys for several regions." },
 ];
 
 const PERF: { id: Performance; label: string; title: string }[] = [
@@ -60,16 +64,23 @@ function Tune({ label, tip, value, min, max, scale, unit = "%", reset, onChange 
 
 const pct = (v: number) => `${v}%`;
 
-export function AmbientEditor({ params: raw, onChange, mono = false }: {
+export function AmbientEditor({ params: raw, onChange, mono = false, devices = [], desk = false }: {
   params: AmbientParams;
   onChange: (p: Partial<AmbientParams>, commit?: boolean) => void;
   /** Single-zone white keyboard: white-area detection or screen luminance instead of colours. */
   mono?: boolean;
+  /** The devices this layer lights (for the screen mapping editor). */
+  devices?: DeviceInfo[];
+  /** A desk scene layer (several devices). */
+  desk?: boolean;
 }) {
   // Layers saved before the tone controls existed lack those fields.
   const params = withAmbientDefaults(raw);
   const tone = defaultTone();
   const [advanced, setAdvanced] = useState(false);
+  const [mapping, setMapping] = useState(false);
+  const setMap = (m: ScreenMapping, commit = true) =>
+    onChange({ mode: "spatial", mappings: { ...(params.mappings ?? {}), [displayKey(params)]: sanitizeMapping(m) } }, commit);
   const [displays, setDisplays] = useState<DisplayInfo[]>([]);
   const [status, setStatus] = useState<AmbientStatus | null>(null);
 
@@ -82,7 +93,7 @@ export function AmbientEditor({ params: raw, onChange, mono = false }: {
     let live = true;
     const poll = () => calApi.ambientStatus().then((s) => live && setStatus(s.find((x) => x.request === want) ?? null)).catch(() => {});
     poll();
-    const t = setInterval(poll, 1000);
+    const t = setInterval(() => document.visibilityState !== "hidden" && poll(), 1000);
     return () => { live = false; clearInterval(t); };
   }, [want]);
 
@@ -93,18 +104,6 @@ export function AmbientEditor({ params: raw, onChange, mono = false }: {
     ...(missing ? [{ value: params.display!, label: "Selected display (not connected)" }] : []),
   ];
   const mode = MODES.find((m) => m.value === params.mode) ?? MODES[0];
-  const r = params.region;
-  const setRegion = (i: number, v: number) => {
-    const n = [...r] as AmbientParams["region"];
-    n[i] = v;
-    // Keep at least 5 % between the edges.
-    if (i === 0) n[2] = Math.max(n[2], v + 0.05);
-    if (i === 1) n[3] = Math.max(n[3], v + 0.05);
-    if (i === 2) n[0] = Math.min(n[0], v - 0.05);
-    if (i === 3) n[1] = Math.min(n[1], v - 0.05);
-    onChange({ region: n.map((x) => Math.max(0, Math.min(1, x))) as AmbientParams["region"] }, false);
-  };
-
   let line: string;
   if (!status) line = "Not sampling. The screen is sampled only while this layer is visible and shown on the keyboard.";
   else if (status.paused) line = "Paused while the display is off.";
@@ -122,6 +121,7 @@ export function AmbientEditor({ params: raw, onChange, mono = false }: {
 
   return (
     <>
+      {mapping && <ScreenMappingEditor params={params} devices={devices} desk={desk} displays={displays} onChange={onChange} onClose={() => setMapping(false)} />}
       <PanelSection title="Display">
         <Prop label="Screen">
           <Select value={params.display ?? ""} width={250} options={displayOptions} onChange={(v) => onChange({ display: v || null })} />
@@ -137,16 +137,8 @@ export function AmbientEditor({ params: raw, onChange, mono = false }: {
           <Select value={params.mode} width={250} options={MODES.map((m) => ({ value: m.value, label: m.label }))} onChange={(v) => onChange({ mode: v })} />
         </Prop>
         <p className="muted small">{mode.hint}</p>
-        {params.mode === "region" && (
-          <>
-            <Prop label="Left"><BubbleSlider value={Math.round(r[0] * 100)} min={0} max={95} onChange={(v) => setRegion(0, v / 100)} format={pct} /></Prop>
-            <Prop label="Top"><BubbleSlider value={Math.round(r[1] * 100)} min={0} max={95} onChange={(v) => setRegion(1, v / 100)} format={pct} /></Prop>
-            <Prop label="Right"><BubbleSlider value={Math.round(r[2] * 100)} min={5} max={100} onChange={(v) => setRegion(2, v / 100)} format={pct} /></Prop>
-            <Prop label="Bottom"><BubbleSlider value={Math.round(r[3] * 100)} min={5} max={100} onChange={(v) => setRegion(3, v / 100)} format={pct} /></Prop>
-            <div className="amb-region" aria-hidden>
-              <span style={{ left: `${r[0] * 100}%`, top: `${r[1] * 100}%`, width: `${(r[2] - r[0]) * 100}%`, height: `${(r[3] - r[1]) * 100}%` }} />
-            </div>
-          </>
+        {(params.mode === "spatial" || params.mode === "region") && (
+          <MappingSummary params={params} device={devices[0]} displays={displays} onChange={setMap} onOpen={() => setMapping(true)} />
         )}
       </PanelSection>}
 

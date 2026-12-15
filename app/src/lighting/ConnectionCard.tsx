@@ -18,7 +18,8 @@ export function ConnectionCard() {
     let live = true;
     const load = () => api.diagnostics(L.device.id).then((d) => live && setDiag(d)).catch(() => {});
     load();
-    const t = window.setInterval(load, 1500);
+    // Refreshed while the window is visible only.
+    const t = window.setInterval(() => document.visibilityState !== "hidden" && load(), 1500);
     return () => { live = false; window.clearInterval(t); };
   }, [L.backend, L.device.id, L.hardwareOutput, L.settings]);
 

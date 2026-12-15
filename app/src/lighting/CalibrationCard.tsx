@@ -7,7 +7,8 @@ import { Button, Select, Toggle } from "../components/Controls";
 import { More } from "../components/Icons";
 import { calApi, calibrationSupport, identityCalibration, type Calibration, type CalibrationState } from "./calibration";
 import { CalibrationWizard } from "./CalibrationWizard";
-import { Modal, NameDialog, usePopover } from "./ProfileBar";
+import { Modal, NameDialog } from "./ProfileBar";
+import { Popover, usePopover } from "../components/Popover";
 import { useLighting } from "./state";
 import { newId, type Hex } from "./api";
 
@@ -82,17 +83,17 @@ export function CalibrationCard() {
           <Select value={state.active ?? ""} width={240} disabled={!L.backend || !state.presets.length}
             options={[{ value: "", label: state.presets.length ? "None (original colours)" : "No presets yet" }, ...state.presets.map((p) => ({ value: p.id, label: p.name }))]}
             onChange={select} />
-          <div className="popover-anchor" ref={menu.ref}>
-            <button className="iconbtn" aria-label="Preset actions" disabled={!L.backend || !loaded} onClick={() => menu.setOpen(!menu.open)} aria-haspopup="menu"><More /></button>
+          <div className="popover-anchor">
+            <button className="iconbtn" ref={menu.ref} aria-label="Preset actions" disabled={!L.backend || !loaded} onClick={() => menu.setOpen(!menu.open)} aria-haspopup="menu" aria-expanded={menu.open}><More /></button>
             {menu.open && (
-              <div className="menu" role="menu" style={{ width: 220 }}>
+              <Popover anchor={menu.ref} onClose={menu.close} role="menu" width={220}>
                 {item("Create new preset…", () => setWizard({ from: identityCalibration(), presetId: null }))}
                 {item("Rename…", () => setDialog("rename"), !active)}
                 {item("Duplicate", () => active && save({
                   ...state, presets: [...state.presets, { ...active, id: newId(), modified: 0, name: `${active.name} copy` }],
                 }, `Duplicated “${active.name}”.`), !active)}
                 {item("Delete…", () => setDialog("delete"), !active)}
-              </div>
+              </Popover>
             )}
           </div>
         </div>

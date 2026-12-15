@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { appInfo } from "../backend";
 import { Card, FeatureRow } from "../components/Blocks";
-import { Toggle } from "../components/Controls";
+import { Segmented, Toggle } from "../components/Controls";
+import { motionMode, setMotion, useMotionSetting, type MotionSetting } from "../motion";
 import { api, type Settings as AppSettings } from "../lighting/api";
 
 export type SettingsTab = "general" | "hardware" | "about";
@@ -59,6 +60,32 @@ function HardwareTests() {
   );
 }
 
+const MOTION: { id: MotionSetting; label: string; title: string }[] = [
+  { id: "system", label: "Match Windows", title: "Follow Windows' Animation effects setting" },
+  { id: "full", label: "Full", title: "All interface transitions" },
+  { id: "reduced", label: "Reduced", title: "Fades only, no movement" },
+  { id: "off", label: "Off", title: "No interface animation" },
+];
+
+function InterfaceCard() {
+  const setting = useMotionSetting();
+  const mode = motionMode(setting);
+  return (
+    <Card title="Interface">
+      <div className="setting-row">
+        <div className="setting-text">
+          <span className="flabel">Animations</span>
+          <span className="fnote">
+            {setting === "system" ? `Windows currently asks for ${mode === "full" ? "full" : "reduced"} motion. ` : ""}
+            Only affects this window. Lighting effects keep their own speed.
+          </span>
+        </div>
+        <Segmented items={MOTION} value={setting} onChange={setMotion} />
+      </div>
+    </Card>
+  );
+}
+
 export function Settings({ tab }: { tab: SettingsTab }) {
   const [info, setInfo] = useState<{ version: string; license: string } | null>(null);
   useEffect(() => {
@@ -75,9 +102,10 @@ export function Settings({ tab }: { tab: SettingsTab }) {
           <FeatureRow f={{ id: "app.startup", page: "general", label: "Launch at Windows startup", support: "not_implemented", note: "Arrives with the installer in Stage 7." }} />
           <FeatureRow f={{ id: "app.language", page: "general", label: "Language", support: "not_implemented", note: "English only for now." }} />
         </Card>
+        <InterfaceCard />
         <Card title="Privacy">
           <p style={{ color: "var(--text-2)", lineHeight: 1.5, margin: 0 }}>
-            Peripheral Studio works offline. It has no account, sends nothing over the internet and stores profiles on this computer only. Screen-reactive lighting, when it arrives, samples the screen in memory and never saves or transmits it.
+            Peripheral Studio works offline. It has no account, sends nothing over the internet and stores profiles on this computer only. Ambient Awareness samples the screen in memory, only while an ambient effect is running, and never saves or transmits it.
           </p>
         </Card>
       </div>

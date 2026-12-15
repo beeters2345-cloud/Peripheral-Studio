@@ -23,7 +23,8 @@
 //! changes and at most four times a second.
 //!
 //! Colour pipeline: effect → compositing → master brightness → **device calibration** →
-//! hardware encoding. Calibration (ps_rgb::calibration) is applied to every streamed frame and to
+//! **adaptive hardware compensation** (per-zone brightness limits, ps_rgb::adaptive) → hardware
+//! encoding. Calibration (ps_rgb::calibration) is applied to every streamed frame and to
 //! the colours of native targets the firmware takes as plain RGB (per-key table, single-colour
 //! palette entries). It never changes the in-app preview, which shows the intended colours.
 
@@ -40,6 +41,7 @@ use aula_f75::F75;
 use ps_core::{DeviceInfo, Identity, LightingModel, Rgb};
 use ps_hid::FeatureChannel;
 use ps_profiles::{CalibrationState, LightingProfile, LightingSource, ProfileStore, SwitchOff};
+use ps_rgb::adaptive::{AdaptiveProfile, AdaptiveState, Compensator};
 use ps_rgb::{AmbientParams, Calibration, Corrector, Engine, Scene};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
@@ -151,6 +153,68 @@ pub struct Settings {
     /// Side plate fitted to the Razer Naga Pro (only the 12-button plate is lit).
     #[serde(default)]
     pub naga_side_plate: razer_naga_pro::SidePlate,
+    /// Caps Lock indicator drawn over streamed lighting on the F75.
+    #[serde(default)]
+    pub caps_indicator: CapsIndicator,
+}
+
+/// The F75's Caps Lock key lights up in its firmware effects. While Peripheral Studio streams live
+/// frames (Chroma Studio, Ambient Awareness) the keyboard shows only those frames, so the app draws
+/// the indicator itself: the Caps Lock key's own LED (slot from the official app's key map) shows
+/// `color` at `brightness` while Windows reports Caps Lock on. Firmware effects are left to the
+/// firmware. No extra command is sent: the indicator is part of the frames already streaming.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct CapsIndicator {
+    pub enabled: bool,
+    pub color: Rgb,
+    /// 0..1.
+    pub brightness: f32,
+}
+
+impl Default for CapsIndicator {
+    fn default() -> Self {
+        Self { enabled: true, color: Rgb::WHITE, brightness: 1.0 }
+    }
+}
+
+impl CapsIndicator {
+    /// The colour to draw, or `None` when nothing is drawn.
+    fn shown(&self, caps_on: bool) -> Option<Rgb> {
+        if !self.enabled || !caps_on {
+            return None;
+        }
+        let k = if self.brightness.is_finite() { self.brightness.clamp(0.05, 1.0) } else { 1.0 };
+        let s = |v: u8| (f32::from(v) * k).round() as u8;
+        Some(Rgb::new(s(self.color.r), s(self.color.g), s(self.color.b)))
+    }
+}
+
+/// Which colour stages the device gets (comparison in the calibration tools; never stored).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum CompareMode {
+    /// The effect's colours as rendered, without calibration or compensation.
+    Original,
+    /// Existing colour calibration only.
+    Calibrated,
+    /// Calibration and adaptive hardware compensation (the normal pipeline).
+    #[default]
+    Adaptive,
+}
+
+/// A test colour on some slots, on top of whatever the device shows (adaptive calibration wizard).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ZoneTest {
+    pub slots: Vec<u16>,
+    pub color: Rgb,
+}
+
+/// A colour before and after each stage, for the calibration tools.
+#[derive(Debug, Clone, Copy, Serialize)]
+pub struct Evaluated {
+    pub calibrated: Rgb,
+    pub compensated: Rgb,
 }
 
 /// Adapters that get lighting output and calibration.
@@ -173,6 +237,14 @@ enum Msg {
     /// The calibration wizard's working calibration, used instead of the stored one until
     /// cleared (`None`). Never stored.
     CalibrationPreview(Option<Calibration>),
+    /// The stored adaptive compensation changed (`None` = none applied).
+    Adaptive(Option<AdaptiveProfile>),
+    /// The adaptive wizard's working profile, used instead of the stored one until cleared.
+    AdaptivePreview(Option<AdaptiveProfile>),
+    /// Which colour stages the device gets.
+    Compare(CompareMode),
+    /// A test colour on some slots (`None` = back to the lighting).
+    ZoneTest(Option<ZoneTest>),
     /// A test pattern shown instead of the target, regardless of the power settings
     /// (calibration wizard). Streamed, so nothing is written to the keyboard's memory.
     Override(Option<Scene>),
@@ -208,6 +280,8 @@ pub struct Lighting {
     /// Calibration presets per device model (adapter id), loaded on first use. Calibrating one
     /// device never changes another.
     calibration: Mutex<HashMap<String, CalibrationState>>,
+    /// Adaptive hardware compensation per device model, loaded on first use.
+    adaptive: Mutex<HashMap<String, AdaptiveState>>,
     hub: Arc<CaptureHub>,
     /// Loudness of the computer's audio output for Audio Meter layers (runs only while one is shown).
     audio: Arc<ps_capture::audio::AudioMeter>,
@@ -238,6 +312,7 @@ impl Lighting {
             health: Mutex::new(HashMap::new()),
             backup_root: app_data().join("backups"),
             calibration: Mutex::new(HashMap::new()),
+            adaptive: Mutex::new(HashMap::new()),
             hub,
             audio: Arc::new(ps_capture::audio::AudioMeter::default()),
             epoch: Instant::now(),
@@ -290,6 +365,84 @@ impl Lighting {
 
     pub fn set_override(self: &Arc<Self>, device: &str, scene: Option<Scene>) -> Result<(), String> {
         self.session(device)?.send(Msg::Override(scene)).map_err(|e| e.to_string())
+    }
+
+    // ---- adaptive hardware compensation -----------------------------------------------------
+
+    pub fn adaptive_state(&self, adapter: &str) -> Result<AdaptiveState, String> {
+        if !LIGHTING_ADAPTERS.contains(&adapter) {
+            return Err("Adaptive calibration is not available for this device.".into());
+        }
+        let mut m = self.adaptive.lock().map_err(|_| "adaptive lock")?;
+        if !m.contains_key(adapter) {
+            let st = self.store.adaptive(adapter).map_err(|e| {
+                log::warn!("adaptive calibration for {adapter} could not be read: {e}");
+                "Your adaptive calibration file could not be read. It was left untouched; nothing is applied until it is fixed or replaced.".to_string()
+            })?;
+            m.insert(adapter.to_string(), st);
+        }
+        Ok(m[adapter].clone())
+    }
+
+    /// Stores the profiles and applies the active one to every connected device of the model.
+    pub fn save_adaptive(&self, adapter: &str, state: AdaptiveState) -> Result<AdaptiveState, String> {
+        if !LIGHTING_ADAPTERS.contains(&adapter) {
+            return Err("Adaptive calibration is not available for this device.".into());
+        }
+        let saved = self.store.save_adaptive(adapter, state).map_err(|e| e.to_string())?;
+        let applied = saved.applied();
+        if let Ok(mut c) = self.adaptive.lock() {
+            c.insert(adapter.to_string(), saved.clone());
+        }
+        if let Ok(s) = self.sessions.lock() {
+            for sess in s.values().filter(|x| x.adapter == adapter) {
+                let _ = sess.tx.send(Msg::Adaptive(applied.clone()));
+            }
+        }
+        Ok(saved)
+    }
+
+    fn applied_adaptive(&self, adapter: &str) -> Option<AdaptiveProfile> {
+        self.adaptive_state(adapter).ok().and_then(|s| s.applied())
+    }
+
+    pub fn preview_adaptive(self: &Arc<Self>, device: &str, profile: Option<AdaptiveProfile>) -> Result<(), String> {
+        self.session(device)?.send(Msg::AdaptivePreview(profile)).map_err(|e| e.to_string())
+    }
+
+    pub fn set_compare(self: &Arc<Self>, device: &str, mode: CompareMode) -> Result<(), String> {
+        self.session(device)?.send(Msg::Compare(mode)).map_err(|e| e.to_string())
+    }
+
+    pub fn zone_test(self: &Arc<Self>, device: &str, test: Option<ZoneTest>) -> Result<(), String> {
+        self.session(device)?.send(Msg::ZoneTest(test)).map_err(|e| e.to_string())
+    }
+
+    /// The last frame handed to the device's output (after every colour stage), if any.
+    pub fn last_sent(&self, device: &str) -> Option<Vec<Rgb>> {
+        self.sessions.lock().ok()?.get(device)?.out.latest()
+    }
+
+    /// What the stored calibration and the given adaptive profile do to some colours.
+    pub fn evaluate(&self, adapter: &str, profile: Option<AdaptiveProfile>, colors: &[Rgb]) -> Vec<Evaluated> {
+        let cal = self.applied_calibration(adapter).unwrap_or_default().compile();
+        let k = profile.map(|p| p.compile()).unwrap_or_default();
+        colors
+            .iter()
+            .map(|c| {
+                let calibrated = cal.apply_rgb(*c);
+                Evaluated { calibrated, compensated: k.apply_rgb(calibrated) }
+            })
+            .collect()
+    }
+
+    pub fn set_caps_indicator(&self, caps: CapsIndicator) -> Result<Settings, String> {
+        self.update_settings(|s| s.caps_indicator = caps)
+    }
+
+    /// The latest analysed frame of a layer's display (starts its sampler if needed).
+    pub fn screen_frame(&self, p: &AmbientParams) -> Option<Arc<ps_rgb::ScreenFrame>> {
+        self.hub.frame(p)
     }
 
     pub fn ambient_status(&self) -> Vec<crate::ambient::AmbientStatus> {
@@ -646,6 +799,14 @@ impl Lighting {
         let mut battery = BatteryWatch::default();
         let mut stored_cal: Corrector = self.applied_calibration(&adapter).unwrap_or_default().compile();
         let mut preview_cal: Option<Corrector> = None;
+        let mut stored_adapt: Compensator = self.applied_adaptive(&adapter).map(|p| p.compile()).unwrap_or_default();
+        let mut preview_adapt: Option<Compensator> = None;
+        let mut compare = CompareMode::default();
+        let mut zone_test: Option<ZoneTest> = None;
+        let identity = Corrector::default();
+        let no_adapt = Compensator::default();
+        // The F75's Caps Lock LED (from the key map), for the indicator over streamed lighting.
+        let caps_slot = if adapter == "aula-f75" { layout.keys.iter().find(|k| k.id == "CapsLock").and_then(|k| k.led) } else { None };
         let mut override_scene: Option<Scene> = None;
         let hub = self.hub.clone();
         let screens = move |p: &AmbientParams| hub.frame(p);
@@ -703,6 +864,22 @@ impl Lighting {
                         override_scene = sc;
                         dirty = true;
                     }
+                    Ok(Msg::Adaptive(p)) => {
+                        stored_adapt = p.map(|p| p.compile()).unwrap_or_default();
+                        dirty = true;
+                    }
+                    Ok(Msg::AdaptivePreview(p)) => {
+                        preview_adapt = p.map(|p| p.compile());
+                        dirty = true;
+                    }
+                    Ok(Msg::Compare(m)) => {
+                        compare = m;
+                        dirty = true;
+                    }
+                    Ok(Msg::ZoneTest(z)) => {
+                        zone_test = z;
+                        dirty = true;
+                    }
                     Ok(Msg::Recheck) => out.recheck.store(true, Ordering::Relaxed),
                     Ok(Msg::Stop) | Err(RecvTimeoutError::Disconnected) => {
                         out.stop.store(true, Ordering::Relaxed);
@@ -717,12 +894,22 @@ impl Lighting {
             // Lighting switched off by the profile or by the switch-off rules.
             let on_battery = battery.on_battery();
             let dark = !power.lights_on || idle.dark(&power.switch_off, on_battery);
-            let cal = preview_cal.as_ref().unwrap_or(&stored_cal);
-            // A wizard test pattern replaces the target and ignores the power settings.
-            let shown = match &override_scene {
-                Some(sc) => Some(Target::Scene { scene: sc.clone() }),
-                None => target.as_ref().map(|tg| effective(tg, dark)),
+            let cal = if compare == CompareMode::Original { &identity } else { preview_cal.as_ref().unwrap_or(&stored_cal) };
+            let adapt = if compare == CompareMode::Adaptive { preview_adapt.as_ref().unwrap_or(&stored_adapt) } else { &no_adapt };
+            // A wizard test pattern replaces the target and ignores the power settings. A zone
+            // test colour needs a streamed scene underneath (the device's own, or black).
+            let shown = match (&override_scene, &zone_test) {
+                (Some(sc), _) => Some(Target::Scene { scene: sc.clone() }),
+                (None, Some(_)) => Some(match target.as_ref() {
+                    Some(Target::Scene { scene }) => Target::Scene { scene: scene.clone() },
+                    _ => Target::Scene { scene: Scene::default() },
+                }),
+                (None, None) => target.as_ref().map(|tg| effective(tg, dark)),
             };
+            let caps = caps_slot.and_then(|slot| {
+                let c = self.settings.lock().ok()?.caps_indicator;
+                c.shown(crate::keyinput::caps_lock()).filter(|_| !dark && override_scene.is_none()).map(|c| (slot as usize, c))
+            });
             if dirty || dark != out.dark.load(Ordering::Relaxed) {
                 out.dark.store(dark, Ordering::Relaxed);
                 if let Some(sh) = &shown {
@@ -764,9 +951,26 @@ impl Lighting {
                     out.push(shown.clone());
                     target_frame = Some(shown);
                 } else {
-                    // The device gets the calibrated frame; the preview keeps the intended colours.
+                    let mut colors = colors;
+                    // Indicator and test colours are requested colours: they go through the same
+                    // stages as the effect and show in the preview as well.
+                    if let Some((slot, c)) = caps
+                        && let Some(px) = colors.get_mut(slot)
+                    {
+                        *px = c;
+                    }
+                    if let Some(zt) = &zone_test {
+                        for s in &zt.slots {
+                            if let Some(px) = colors.get_mut(*s as usize) {
+                                *px = zt.color;
+                            }
+                        }
+                    }
+                    // The device gets the calibrated and compensated frame; the preview keeps the
+                    // intended colours.
                     let mut device_frame = colors.clone();
                     cal.apply_frame(&mut device_frame);
+                    adapt.apply_frame(&mut device_frame);
                     out.push(device_frame);
                     target_frame = Some(colors);
                 }

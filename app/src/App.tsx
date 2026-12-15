@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
-import { hasBackend, listDevices, onDevices } from "./backend";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { appInfo, hasBackend, listDevices, onDevices } from "./backend";
+import { StartupScreen, useBoot, type BootTask } from "./components/Startup";
+import { api } from "./lighting/api";
 import { NavBar, Pills, TabStrip, tabKey, type Tab } from "./components/Chrome";
 import { DeskPage } from "./desk/DeskPage";
 import { LightingProvider } from "./lighting/state";
@@ -25,10 +27,27 @@ export default function App() {
     listDevices().then(setDevices).catch(() => setDevices([]));
   }, []);
 
+  // Start-up: the real first contacts with the core, reported as they happen.
+  const [attempt, setAttempt] = useState(0);
+  const bootTasks = useMemo<BootTask[]>(() => backend ? [
+    { id: "core", label: "Connecting to the Peripheral Studio core", run: async () => { const i = await appInfo(); return i ? `Version ${i.version}` : undefined; } },
+    { id: "devices", label: "Detecting connected devices", run: async () => {
+      const list = await listDevices();
+      setDevices(list);
+      return list.length ? `${list.length} supported device${list.length === 1 ? "" : "s"} found` : "No supported devices connected";
+    } },
+    { id: "settings", label: "Loading lighting settings and permissions", optional: true, run: async () => { await api.settings(); } },
+  ] : [], [backend]);
+  const boot = useBoot(bootTasks, attempt);
+  // The screen appears only if start-up is slow enough to notice; a fast start goes straight in.
+  const [slow, setSlow] = useState(false);
   useEffect(() => {
-    refresh();
-    return onDevices(setDevices);
-  }, [refresh]);
+    if (boot.done) return;
+    const id = window.setTimeout(() => setSlow(true), 250);
+    return () => window.clearTimeout(id);
+  }, [boot.done, attempt]);
+
+  useEffect(() => onDevices(setDevices), []);
 
   const same = (a: Location, b: Location) => tabKey(a.tab) === tabKey(b.tab) && a.sub === b.sub;
   const go = useCallback((next: Location) => {
@@ -92,11 +111,19 @@ export default function App() {
     body = <DevicePage device={activeDevice} page={loc.sub} onPage={(p) => go({ tab: loc.tab, sub: p })} />;
   }
 
+  const booting = backend && !boot.done;
+  if (booting) {
+    subnav = null;
+    body = slow || boot.failed ? <StartupScreen steps={boot.steps} failed={boot.failed} since={boot.since} onRetry={() => setAttempt((a) => a + 1)} /> : null;
+  }
+
   // Lighting state lives per device tab, above the sub navigation (profiles) and the page.
+  // Keyed by location: each page starts at its top and enters with a short transition.
+  const full = !booting && ((activeDevice?.layout && loc.sub === "studio") || (loc.tab.kind === "home" && loc.sub === "desk"));
   const main = (
     <>
       {subnav}
-      <main className={`content${(activeDevice?.layout && loc.sub === "studio") || (loc.tab.kind === "home" && loc.sub === "desk") ? " full" : ""}`}>{body}</main>
+      <main key={booting ? "boot" : `${tabKey(loc.tab)}/${loc.sub}`} className={`content page-enter${full ? " full" : ""}`}>{body}</main>
     </>
   );
 

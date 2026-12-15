@@ -6,6 +6,7 @@ import { emit } from "@tauri-apps/api/event";
 import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import type { DeviceInfo, KeyPos, Layout } from "../types";
 import asusLayout from "./asus-layout.json";
+import { layoutProbe } from "./layoutProbe";
 
 type Row = [string, string, number, number, number][];
 const ROWS: Row[] = [
@@ -92,8 +93,48 @@ export function installDemo() {
   const preview: Record<string, Any> = {};
   let paused = false;
   const calibration: Record<string, Any> = {};
-  let settings: Any = { hardware_output: { "aula-f75": true }, permitted: [], naga_side_plate: "twelve" };
+  let settings: Any = { hardware_output: { "aula-f75": true }, permitted: [], naga_side_plate: "twelve", caps_indicator: { enabled: true, color: "#ffffff", brightness: 1 } };
   let desks: Any[] = [];
+  // Adaptive calibration (a rough JavaScript stand-in for ps_rgb::adaptive, demo only).
+  const adaptive: Record<string, Any> = {};
+  const adaptPreview: Record<string, Any> = {};
+  const compareMode: Record<string, string> = {};
+  const zoneTest: Record<string, Any> = {};
+  const lastSent: Record<string, string[]> = {};
+  let caps = false;
+  const hsvOf = (c: string) => {
+    const [r, g, b] = hexv(c).map((v) => v / 255);
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    let h = 0;
+    if (d > 0) h = mx === r ? 60 * ((((g - b) / d) % 6 + 6) % 6) : mx === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
+    return [h, mx > 0 ? d / mx : 0, mx];
+  };
+  const limitOf = (prof: Any, h: number, s: number) => {
+    const pts = prof.points;
+    const neutral = pts.filter((p: Any) => p.saturation < 0.15);
+    const nl = neutral.length ? Math.min(...neutral.map((p: Any) => p.max)) : 1;
+    const ring = pts.filter((p: Any) => p.saturation >= 0.15).sort((a: Any, b: Any) => a.hue - b.hue);
+    if (!ring.length) return nl;
+    let lo = ring[ring.length - 1], hi = ring[0];
+    for (let i = 0; i < ring.length; i++) if (ring[i].hue <= h) { lo = ring[i]; hi = ring[(i + 1) % ring.length]; }
+    const span = ((hi.hue - lo.hue + 360) % 360) || 360;
+    const f = ((h - lo.hue + 360) % 360) / span;
+    const vivid = lo.max + (hi.max - lo.max) * f;
+    const t = Math.min(1, Math.max(0, (s - 0.15) / 0.55));
+    return nl + (vivid - nl) * t;
+  };
+  const compensate = (prof: Any | null, c: string) => {
+    if (!prof) return c;
+    const [h, s, v] = hsvOf(c);
+    const lim = limitOf(prof, h, s) * (1 - (prof.margin ?? 0));
+    const k = v > lim && v > 0 ? lim / v : 1;
+    return `#${hexv(c).map((n) => Math.round(n * k).toString(16).padStart(2, "0")).join("")}`;
+  };
+  const appliedAdaptive = (d: DeviceInfo) => {
+    if (adaptPreview[d.id]) return adaptPreview[d.id];
+    const st = adaptive[d.adapter ?? ""];
+    return st?.enabled ? st.profiles.find((p: Any) => p.id === st.active) ?? null : null;
+  };
   let t = 0;
   const powerDefault = { lights_on: true, switch_off: { display_off: false, idle: false, idle_minutes: 5, battery: false, battery_brightness: 50, battery_idle_minutes: 1 } };
   const profiles: Record<string, Any[]> = {
@@ -143,7 +184,17 @@ export function installDemo() {
       return out.map(() => `#${g}${g}${g}`);
     }
     if (d.adapter === "razer-naga-pro" && settings.naga_side_plate !== "twelve") out[2] = "#000000";
-    return out;
+    const ci = settings.caps_indicator;
+    if (caps && ci?.enabled && scene && d.adapter === "aula-f75") {
+      const k = d.layout!.keys.find((x) => x.id === "CapsLock");
+      if (k && k.led != null) out[k.led] = `#${hexv(ci.color).map((n) => Math.round(n * ci.brightness).toString(16).padStart(2, "0")).join("")}`;
+    }
+    const zt = zoneTest[d.id];
+    if (zt) for (const sl of zt.slots) out[sl] = zt.color;
+    const prof = compareMode[d.id] === "adaptive" || !compareMode[d.id] ? appliedAdaptive(d) : null;
+    const sent = out.map((c, i) => (prof?.zones.includes(i) ? compensate(prof, c) : c));
+    lastSent[d.id] = sent;
+    return sent;
   };
 
   setInterval(() => {
@@ -155,6 +206,10 @@ export function installDemo() {
       emit("rgb-frame", { device: d.id, colors: frame(d, pv ?? sceneOf(tg), pv ? null : native), approximate: !pv && !!native && native.mode === "effect" });
     }
   }, 100);
+
+  // Demo only: `demoCaps(true)` in the console simulates pressing Caps Lock.
+  (globalThis as Any).layoutProbe = layoutProbe;
+  (globalThis as Any).demoCaps = (on: boolean) => { caps = on; emit("caps-lock", on); };
 
   const status = (id: string) => ({ device: id, state: target[id]?.kind === "scene" ? "streaming" : "synced", message: target[id]?.kind === "scene" ? "Streaming live (demo)." : "Stored on the keyboard (demo).", backup: null });
 
@@ -227,6 +282,59 @@ export function installDemo() {
           const g = [w.red, w.green, w.blue].map((x: number) => x * w.intensity);
           return `#${hexv(c).map((v, i) => Math.round(Math.min(255, curve(v / 255) * 255 * g[i])).toString(16).padStart(2, "0")).join("")}`;
         });
+      }
+      case "adaptive_get": return adaptive[args.adapter] ?? { enabled: false, active: null, profiles: [] };
+      case "adaptive_save": adaptive[args.adapter] = args.state; return args.state;
+      case "adaptive_preview": adaptPreview[args.device] = args.profile; return null;
+      case "adaptive_evaluate": return args.colors.map((c: string) => ({ calibrated: c, compensated: compensate(args.profile, c) }));
+      case "lighting_compare": compareMode[args.device] = args.mode; return null;
+      case "lighting_zone_test": zoneTest[args.device] = args.test; return null;
+      case "lighting_sent": return lastSent[args.device] ?? null;
+      case "caps_lock_state": return caps;
+      case "caps_indicator_set": settings = { ...settings, caps_indicator: args.caps }; return settings;
+      // Screen mapping: the core's map_points in JavaScript, and a synthetic picture (sky, sun,
+      // field) instead of a screen capture.
+      case "ambient_mapping": {
+        const d = devices.find((x) => x.id === args.device);
+        const lay = d?.layout;
+        if (!lay) throw new Error("The device has no lighting layout.");
+        const p = args.params;
+        const key = p.display ?? "primary";
+        const m = { mode: "full", region: [0, 0, 1, 1], offset: [0, 0], scale: [1, 1], zoom: 1, flip_x: false, flip_y: false, lock_aspect: false, ...(p.mappings?.[key] ?? (p.mode === "region" ? { mode: "custom", region: p.region } : {})) };
+        if (m.lock_aspect) m.scale = [m.scale[0], m.scale[0]];
+        const W = Math.max(0.1, lay.width), H = Math.max(0.1, lay.height);
+        const board = W / H, screen = args.aspect;
+        let c: number[];
+        if (m.mode === "fit") c = board > screen ? [0.5, 0.5, board / screen, 1] : [0.5, 0.5, 1, screen / board];
+        else if (m.mode === "fill") c = board > screen ? [0.5, 0.5, 1, screen / board] : [0.5, 0.5, board / screen, 1];
+        else if (m.mode === "custom") { const r = m.region; c = [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2, r[2] - r[0], r[3] - r[1]]; }
+        else c = [0.5, 0.5, 1, 1];
+        const [cx, cy, w, h] = [c[0] + m.offset[0], c[1] + m.offset[1], (c[2] * m.scale[0]) / m.zoom, (c[3] * m.scale[1]) / m.zoom];
+        const clip = [Math.max(0, cx - w / 2), Math.max(0, cy - h / 2), Math.min(1, cx + w / 2), Math.min(1, cy + h / 2)];
+        return lay.keys.filter((k) => k.led != null).map((k) => {
+          let u = (k.x + k.w / 2) / W, v = (k.y + k.h / 2) / H;
+          if (m.flip_x) u = 1 - u;
+          if (m.flip_y) v = 1 - v;
+          const x = cx + (u - 0.5) * w, y = cy + (v - 0.5) * h;
+          const rx = Math.max(0.55 * (k.w / W) * Math.abs(w), 0.6 / 32), ry = Math.max(0.55 * (k.h / H) * Math.abs(h), 0.6 / 18);
+          const mapped = x >= -1 / 64 && x <= 1 + 1 / 64 && y >= -1 / 36 && y <= 1 + 1 / 36;
+          return { slot: k.led, x, y, rx, ry, mapped, clip };
+        });
+      }
+      case "ambient_snapshot": {
+        const cols = 32, rows = 18, cells: string[] = [];
+        const sun = 0.2 + 0.6 * ((t * 0.02) % 1);
+        for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+          const u = (x + 0.5) / cols, v = (y + 0.5) / rows;
+          let c: number[];
+          if (v > 0.68) c = [30 + 40 * u, 140 - 60 * v, 40];
+          else c = [40 + 120 * v, 90 + 120 * v, 230 - 60 * v];
+          const ds = Math.hypot((u - sun) * 1.8, v - 0.35);
+          if (ds < 0.14) c = [255, 220, 120];
+          if (u > 0.82 && v < 0.2) c = [255, 255, 255];
+          cells.push(`#${c.map((n) => Math.round(n).toString(16).padStart(2, "0")).join("")}`);
+        }
+        return { cols, rows, aspect: 2560 / 1600, content_rect: [0, 0, 1, 1], cells };
       }
       case "displays_list": return [
         { id: "\\\\.\\DISPLAY1", name: "Demo laptop panel", width: 2560, height: 1600, x: 0, y: 0, primary: true, hdr: false, sdr_white_nits: 80 },

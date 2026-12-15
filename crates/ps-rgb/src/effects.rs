@@ -269,6 +269,9 @@ pub struct LedPoint {
     pub y: f32,
     /// Aspect ratio of the board (width / height), for round shapes.
     pub aspect: f32,
+    /// Size of the key or zone, as fractions of the board (Ambient sampling areas).
+    pub w: f32,
+    pub h: f32,
 }
 
 /// A key press, in engine time (seconds).

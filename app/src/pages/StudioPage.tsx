@@ -4,6 +4,7 @@
 // on the keyboard at once; the profile saves itself.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Select } from "../components/Controls";
+import { Popover } from "../components/Popover";
 import {
   Brush, Bucket, ChevronDown, Cursor, Duplicate, EffectIcon, Eraser, Eye, EyeOff, Folder, FolderPlus, Grip, Hand, KeyboardIcon, Minus,
   More, Pause, Play, Plus, Redo, Reset, Target, Trash, Undo,
@@ -207,7 +208,7 @@ export function StudioPage() {
   const canvasMode = keyInput ? "press" : tool === "select" ? "select" : tool === "brush" || tool === "erase" ? "brush" : "none";
 
   return (
-    <div className="cs" onPointerDown={() => menu && setMenu(null)}>
+    <div className="cs">
       {/* ---------------- left: layers ---------------- */}
       <aside className="cs-left">
         <div className="cs-head">
@@ -321,7 +322,7 @@ export function StudioPage() {
               <span className="muted small">{effectLabel(layer.effect.type)}</span>
             </div>
             <div className="cs-scroll">
-              <EffectEditor layer={layer} mono={mono} onChange={(p, c) => patchLayer(layer.id, p, c)} brush={brush} onBrush={setBrush}
+              <EffectEditor layer={layer} mono={mono} devices={[L.device]} onChange={(p, c) => patchLayer(layer.id, p, c)} brush={brush} onBrush={setBrush}
                 keyHint={mono ? "Plays when you press any key on the laptop keyboard (or click it with Keyboard input on)." : mouse ? "Plays where you click a zone with Keyboard input on." : undefined} />
               <section className="cs-section">
                 <h4>Scene</h4>
@@ -459,7 +460,7 @@ function RowMenu({ menu, scene, effects: EFFECT_TYPES, onClose, onRename, onDupl
     <button className="menu-item" onClick={() => { run(); onClose(); }}>{label}{hint && <span className="menu-meta">{hint}</span>}</button>
   );
   return (
-    <div className="menu cs-menu" style={{ left: menu.x, top: menu.y }} onPointerDown={(e) => e.stopPropagation()}>
+    <Popover anchor={{ x: menu.x, y: menu.y }} onClose={onClose} className="menu cs-menu" role="menu" width={230}>
       {item("Rename", onRename, "Ctrl+E")}
       {menu.kind === "layer" ? (
         <>
@@ -485,6 +486,6 @@ function RowMenu({ menu, scene, effects: EFFECT_TYPES, onClose, onRename, onDupl
           {item("Delete group and its layers", onDelete)}
         </>
       )}
-    </div>
+    </Popover>
   );
 }

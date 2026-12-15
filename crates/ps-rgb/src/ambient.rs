@@ -30,6 +30,8 @@
 //!
 //! Nothing here touches the screen or any device; frames are plain numbers.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use crate::color::Color;
@@ -190,6 +192,147 @@ pub struct AmbientParams {
     pub rate: u32,
     /// Single-zone white devices only.
     pub mono: MonoParams,
+    /// Spatial screen mapping per display id (`primary` for the automatic choice).
+    pub mappings: BTreeMap<String, ScreenMapping>,
+}
+
+/// How a display is laid over a device for Spatial mapping.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum MapMode {
+    /// The whole display across the whole lighting area, stretched as needed (default).
+    #[default]
+    Full,
+    /// The whole display at its own proportions; keys outside it stay off.
+    Fit,
+    /// The lighting area filled at the display's proportions; the display's overhang is cropped.
+    Fill,
+    /// A chosen rectangle of the display.
+    Custom,
+}
+
+/// Which part of the display each key samples.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ScreenMapping {
+    pub mode: MapMode,
+    /// Custom mode: x0, y0, x1, y1 as fractions of the display.
+    pub region: [f32; 4],
+    /// Shift of the sampled area, as fractions of the display (-1..=1).
+    pub offset: [f32; 2],
+    /// Horizontal and vertical size of the sampled area relative to the mode's (0.2..=3).
+    pub scale: [f32; 2],
+    /// Magnification 1..=4: the sampled area shrinks around its centre.
+    pub zoom: f32,
+    pub flip_x: bool,
+    pub flip_y: bool,
+    /// Keep horizontal and vertical scale equal (the editor enforces it).
+    pub lock_aspect: bool,
+    /// Desk Chroma Studio: map the display across the whole desk instead of each device.
+    pub span_desk: bool,
+}
+
+impl Default for ScreenMapping {
+    fn default() -> Self {
+        Self {
+            mode: MapMode::Full,
+            region: [0.0, 0.0, 1.0, 1.0],
+            offset: [0.0, 0.0],
+            scale: [1.0, 1.0],
+            zoom: 1.0,
+            flip_x: false,
+            flip_y: false,
+            lock_aspect: false,
+            span_desk: false,
+        }
+    }
+}
+
+fn fin(v: f32, d: f32) -> f32 {
+    if v.is_finite() { v } else { d }
+}
+
+impl ScreenMapping {
+    pub fn sanitized(mut self) -> Self {
+        self.region = region(self.region);
+        self.offset = [fin(self.offset[0], 0.0).clamp(-1.0, 1.0), fin(self.offset[1], 0.0).clamp(-1.0, 1.0)];
+        self.scale = [fin(self.scale[0], 1.0).clamp(0.2, 3.0), fin(self.scale[1], 1.0).clamp(0.2, 3.0)];
+        if self.lock_aspect {
+            self.scale[1] = self.scale[0];
+        }
+        self.zoom = fin(self.zoom, 1.0).clamp(1.0, 4.0);
+        self
+    }
+
+    /// The display area the device's lighting area covers: centre x, centre y, width, height, as
+    /// fractions of the display (width or height above 1 = larger than the display). `screen`
+    /// and `board` are width / height of the display and of the device's lighting area.
+    pub fn source(&self, screen: f32, board: f32) -> [f32; 4] {
+        let m = self.sanitized();
+        let (screen, board) = (fin(screen, 16.0 / 9.0).max(0.05), fin(board, 1.0).max(0.05));
+        let (cx, cy, w, h) = match m.mode {
+            MapMode::Full => (0.5, 0.5, 1.0, 1.0),
+            // Board relatively wider than the display: the display fills the board's height
+            // and the board's sides look past the display's edges (keys there stay off).
+            MapMode::Fit if board > screen => (0.5, 0.5, board / screen, 1.0),
+            MapMode::Fit => (0.5, 0.5, 1.0, screen / board),
+            MapMode::Fill if board > screen => (0.5, 0.5, 1.0, screen / board),
+            MapMode::Fill => (0.5, 0.5, board / screen, 1.0),
+            MapMode::Custom => {
+                let r = m.region;
+                ((r[0] + r[2]) / 2.0, (r[1] + r[3]) / 2.0, r[2] - r[0], r[3] - r[1])
+            }
+        };
+        [cx + m.offset[0], cy + m.offset[1], w * m.scale[0] / m.zoom, h * m.scale[1] / m.zoom]
+    }
+}
+
+/// Where one LED samples the display: centre and Gaussian radius as fractions of the display.
+/// `mapped` is false for keys that fall outside the display (Preserve Aspect Ratio, offsets):
+/// those stay off.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+pub struct MappedPoint {
+    pub slot: u16,
+    pub x: f32,
+    pub y: f32,
+    pub rx: f32,
+    pub ry: f32,
+    pub mapped: bool,
+    /// The sampled part of the display (x0, y0, x1, y1): a key's sampling area never reaches
+    /// past it, so a custom region shows nothing from outside the region.
+    pub clip: [f32; 4],
+}
+
+/// Maps device points (0..1 across the lighting area, with key sizes) onto the display.
+pub fn map_points(points: &[LedPoint], m: &ScreenMapping, screen_aspect: f32) -> Vec<MappedPoint> {
+    let board = points.first().map(|p| p.aspect).unwrap_or(1.0);
+    let [cx, cy, w, h] = m.source(screen_aspect, board);
+    let (fx, fy) = (m.flip_x, m.flip_y);
+    // Half a grid cell of tolerance: keys at the very edge of the display still count.
+    let tol_x = 0.5 / GRID_W as f32;
+    let tol_y = 0.5 / GRID_H as f32;
+    let clip = [
+        (cx - w.abs() / 2.0).clamp(0.0, 1.0),
+        (cy - h.abs() / 2.0).clamp(0.0, 1.0),
+        (cx + w.abs() / 2.0).clamp(0.0, 1.0),
+        (cy + h.abs() / 2.0).clamp(0.0, 1.0),
+    ];
+    points
+        .iter()
+        .map(|p| {
+            let u = if fx { 1.0 - p.x } else { p.x };
+            let v = if fy { 1.0 - p.y } else { p.y };
+            let x = cx + (u - 0.5) * w;
+            let y = cy + (v - 0.5) * h;
+            // About half a key per standard deviation, so neighbouring keys overlap and blend.
+            let kw = if p.w > 0.0 { p.w } else { 1.0 / 16.0 };
+            let kh = if p.h > 0.0 { p.h } else { 1.0 / 6.0 };
+            let rx = (0.55 * kw * w.abs()).max(0.6 / GRID_W as f32);
+            let ry = (0.55 * kh * h.abs()).max(0.6 / GRID_H as f32);
+            let mapped = x >= -tol_x && x <= 1.0 + tol_x && y >= -tol_y && y <= 1.0 + tol_y;
+            MappedPoint { slot: p.slot, x, y, rx, ry, mapped, clip }
+        })
+        .collect()
 }
 
 impl Default for AmbientParams {
@@ -219,11 +362,27 @@ impl Default for AmbientParams {
             performance: Performance::Balanced,
             rate: 30,
             mono: MonoParams::default(),
+            mappings: BTreeMap::new(),
         }
     }
 }
 
 impl AmbientParams {
+    /// Key of the selected display in [`AmbientParams::mappings`].
+    pub fn display_key(&self) -> String {
+        self.display.clone().unwrap_or_else(|| "primary".into())
+    }
+
+    /// The screen mapping for the selected display. Layers saved before mappings existed keep
+    /// what they did: Custom screen region mode becomes a Custom mapping of that rectangle.
+    pub fn mapping(&self) -> ScreenMapping {
+        match self.mappings.get(&self.display_key()) {
+            Some(m) => m.sanitized(),
+            None if self.mode == SamplingMode::Region => ScreenMapping { mode: MapMode::Custom, region: region(self.region), ..ScreenMapping::default() },
+            None => ScreenMapping::default(),
+        }
+    }
+
     /// Screen samples per second this layer asks for.
     pub fn sample_rate(&self) -> u32 {
         match self.performance {
@@ -408,6 +567,8 @@ pub struct ScreenFrame {
     /// Mean luma of the content, 0..1.
     pub luma: f32,
     pub white: WhiteHist,
+    /// Width / height of the captured display (physical pixels, rotation applied).
+    pub aspect: f32,
 }
 
 /// A pixel this dark (every channel, gamma-encoded) can belong to a black bar.
@@ -529,7 +690,14 @@ impl ScreenFrame {
         let n = content.mean.len() as f32;
         let luma = content.mean.iter().map(|c| luma(*c)).sum::<f32>() / n;
         let content_rect = [rect[0] as f32 / w as f32, rect[1] as f32 / h as f32, rect[2] as f32 / w as f32, rect[3] as f32 / h as f32];
-        Self { seq, full, content, content_rect, luma, white: WhiteHist::analyze(w, h, px) }
+        Self { seq, full, content, content_rect, luma, white: WhiteHist::analyze(w, h, px), aspect: w.max(1) as f32 / h.max(1) as f32 }
+    }
+
+    /// Width / height of the content area (the display without black bars).
+    pub fn content_aspect(&self) -> f32 {
+        let r = self.content_rect;
+        let (w, h) = ((r[2] - r[0]).max(0.01), (r[3] - r[1]).max(0.01));
+        self.aspect * w / h
     }
 
     /// Largest per-channel difference of the cell means; used to skip unchanged frames.
@@ -568,30 +736,60 @@ fn smooth(a: f32, b: f32, x: f32) -> f32 {
 /// Gaussian zone weights of every LED over the grid cells, for one mapping rectangle.
 #[derive(Debug, Clone)]
 struct Zones {
-    key: [u32; 5],
+    key: u64,
     /// Per LED: (cell index, weight).
     cells: Vec<Vec<(u16, f32)>>,
 }
 
-fn zones(points: &[LedPoint], rect: [f32; 4]) -> Vec<Vec<(u16, f32)>> {
-    // About one key column / row per zone, overlapping so neighbours blend.
-    let (rx, ry) = ((rect[2] - rect[0]).max(0.01), (rect[3] - rect[1]).max(0.01));
-    let sx = (0.55 * GRID_W as f32 / 16.0 * rx).max(0.6);
-    let sy = (0.55 * GRID_H as f32 / 6.0 * ry).max(0.6);
+/// Cache key of the zone weights: mapping, display shape and the points.
+fn zones_key(m: &ScreenMapping, aspect: f32, points: &[LedPoint]) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    let mut eat = |v: u32| {
+        for b in v.to_le_bytes() {
+            h ^= u64::from(b);
+            h = h.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    };
+    let m = m.sanitized();
+    for v in [m.region[0], m.region[1], m.region[2], m.region[3], m.offset[0], m.offset[1], m.scale[0], m.scale[1], m.zoom, aspect] {
+        eat(v.to_bits());
+    }
+    eat(m.mode as u32 | (u32::from(m.flip_x) << 4) | (u32::from(m.flip_y) << 5));
+    eat(points.len() as u32);
+    for p in points.iter().take(4) {
+        eat(p.x.to_bits());
+        eat(p.y.to_bits());
+        eat(p.aspect.to_bits());
+    }
+    h
+}
+
+fn zones(points: &[MappedPoint]) -> Vec<Vec<(u16, f32)>> {
     points
         .iter()
         .map(|p| {
-            let cx = (rect[0] + p.x.clamp(0.0, 1.0) * rx) * GRID_W as f32 - 0.5;
-            let cy = (rect[1] + p.y.clamp(0.0, 1.0) * ry) * GRID_H as f32 - 0.5;
+            if !p.mapped {
+                // Outside the display: no cells, so the key stays off.
+                return Vec::new();
+            }
+            let sx = (p.rx * GRID_W as f32).max(0.6);
+            let sy = (p.ry * GRID_H as f32).max(0.6);
+            let cx = p.x.clamp(0.0, 1.0) * GRID_W as f32 - 0.5;
+            let cy = p.y.clamp(0.0, 1.0) * GRID_H as f32 - 0.5;
             let (x0, x1) = (((cx - 2.0 * sx).floor().max(0.0)) as usize, ((cx + 2.0 * sx).ceil().max(0.0) as usize).min(GRID_W - 1));
             let (y0, y1) = (((cy - 2.0 * sy).floor().max(0.0)) as usize, ((cy + 2.0 * sy).ceil().max(0.0) as usize).min(GRID_H - 1));
+            // Cells whose centre lies outside the sampled part of the display are left out.
+            let inside = |x: usize, y: usize| {
+                let (u, v) = ((x as f32 + 0.5) / GRID_W as f32, (y as f32 + 0.5) / GRID_H as f32);
+                u >= p.clip[0] - 1e-4 && u <= p.clip[2] + 1e-4 && v >= p.clip[1] - 1e-4 && v <= p.clip[3] + 1e-4
+            };
             let mut v = Vec::with_capacity((x1 - x0 + 1) * (y1 - y0 + 1));
             for y in y0..=y1 {
                 for x in x0..=x1 {
                     let dx = (x as f32 - cx) / sx;
                     let dy = (y as f32 - cy) / sy;
                     let w = (-0.5 * (dx * dx + dy * dy)).exp();
-                    if w > 0.01 {
+                    if w > 0.01 && inside(x, y) {
                         v.push(((y * GRID_W + x) as u16, w));
                     }
                 }
@@ -723,14 +921,18 @@ impl AmbientState {
 
     fn targets(&mut self, p: &AmbientParams, points: &[LedPoint], f: &ScreenFrame) -> Vec<Color> {
         let sens = p.sensitivity.clamp(0.0, 1.0);
-        let grid = if p.black_bars && p.mode != SamplingMode::Region { &f.content } else { &f.full };
+        let m = p.mapping();
+        let spatial = matches!(p.mode, SamplingMode::Spatial | SamplingMode::Region);
+        // A custom rectangle is in display coordinates, so it always uses the whole display.
+        let bars = p.black_bars && !(spatial && m.mode == MapMode::Custom);
+        let grid = if bars { &f.content } else { &f.full };
         let all = || (0..GRID_W * GRID_H).map(|i| (i, 1.0));
         let raw: Vec<Lab> = match p.mode {
             SamplingMode::Spatial | SamplingMode::Region => {
-                let rect = if p.mode == SamplingMode::Region { region(p.region) } else { [0.0, 0.0, 1.0, 1.0] };
-                let key = [rect[0].to_bits(), rect[1].to_bits(), rect[2].to_bits(), rect[3].to_bits(), points.len() as u32];
+                let aspect = if bars { f.content_aspect() } else { f.aspect };
+                let key = zones_key(&m, aspect, points);
                 if self.zones.as_ref().is_none_or(|z| z.key != key) {
-                    self.zones = Some(Zones { key, cells: zones(points, rect) });
+                    self.zones = Some(Zones { key, cells: zones(&map_points(points, &m, aspect)) });
                 }
                 let z = self.zones.as_ref().expect("zones");
                 z.cells.iter().map(|cells| zone_color(grid, cells.iter().map(|&(i, w)| (i as usize, w)), sens)).collect()
@@ -919,7 +1121,7 @@ mod tests {
 
     fn points() -> Vec<LedPoint> {
         // 16 × 6 board.
-        (0..6).flat_map(|y| (0..16).map(move |x| (x, y))).enumerate().map(|(i, (x, y))| LedPoint { slot: i as u16, x: (x as f32 + 0.5) / 16.0, y: (y as f32 + 0.5) / 6.0, aspect: 2.8 }).collect()
+        (0..6).flat_map(|y| (0..16).map(move |x| (x, y))).enumerate().map(|(i, (x, y))| LedPoint { slot: i as u16, x: (x as f32 + 0.5) / 16.0, y: (y as f32 + 0.5) / 6.0, aspect: 2.8, w: 1.0 / 16.0, h: 1.0 / 6.0 }).collect()
     }
 
     fn params(mode: SamplingMode) -> AmbientParams {
@@ -1282,5 +1484,98 @@ mod tests {
             v = st.render_mono(&p, None, 0.05 * i as f32 + 0.05).unwrap();
         }
         assert_eq!(v, 0.0);
+    }
+
+    // ---- screen mapping ----------------------------------------------------------------------
+
+    /// Left half red, right half blue; top half green-tinted in the bottom quarter for Fill.
+    fn halves() -> ScreenFrame {
+        ScreenFrame::analyze(128, 80, &img(128, 80, |x, _| if x < 64 { RED } else { BLUE }), 1).unwrap()
+    }
+
+    fn red_share(c: Color) -> f32 {
+        c.r / (c.r + c.b).max(1e-6)
+    }
+
+    #[test]
+    fn full_mapping_spans_the_whole_display_by_default() {
+        let f = halves();
+        let out = render(&params(SamplingMode::Spatial), &f);
+        // Leftmost and rightmost columns of the middle row.
+        assert!(red_share(out[2 * 16]) > 0.95, "left keys show the left of the display");
+        assert!(red_share(out[2 * 16 + 15]) < 0.05, "right keys show the right of the display");
+        assert_eq!(f.aspect, 1.6);
+    }
+
+    #[test]
+    fn flips_mirror_the_mapping() {
+        let f = halves();
+        let mut p = params(SamplingMode::Spatial);
+        p.mappings.insert("primary".into(), ScreenMapping { flip_x: true, ..Default::default() });
+        let out = render(&p, &f);
+        assert!(red_share(out[2 * 16]) < 0.05 && red_share(out[2 * 16 + 15]) > 0.95);
+    }
+
+    #[test]
+    fn preserve_aspect_ratio_leaves_keys_beyond_the_display_off() {
+        // 16:10 display on a 2.8:1 board: the display covers the middle 57 % of the width.
+        let f = ScreenFrame::analyze(128, 80, &img(128, 80, |_, _| WHITE), 1).unwrap();
+        let mut p = params(SamplingMode::Spatial);
+        p.mappings.insert("primary".into(), ScreenMapping { mode: MapMode::Fit, ..Default::default() });
+        let out = render(&p, &f);
+        assert_eq!(out[2 * 16], Color::BLACK, "outermost key is outside the display");
+        assert!(out[2 * 16 + 8].r > 0.5, "middle keys see the display");
+        let m = map_points(&points(), &p.mapping(), 1.6);
+        let unmapped = m.iter().filter(|x| !x.mapped).count();
+        assert!(unmapped > 0 && unmapped < m.len() / 2, "{unmapped} keys unused");
+    }
+
+    #[test]
+    fn fill_crops_the_display_instead() {
+        let m = ScreenMapping { mode: MapMode::Fill, ..Default::default() };
+        let [cx, cy, w, h] = m.source(1.6, 2.8);
+        assert_eq!((cx, cy, w), (0.5, 0.5, 1.0));
+        assert!((h - 1.6 / 2.8).abs() < 1e-6, "only the middle band of the display is used");
+        assert!(map_points(&points(), &m, 1.6).iter().all(|p| p.mapped));
+    }
+
+    #[test]
+    fn custom_region_offset_scale_and_zoom() {
+        let m = ScreenMapping { mode: MapMode::Custom, region: [0.0, 0.0, 0.5, 1.0], ..Default::default() };
+        let pts = map_points(&points(), &m, 1.6);
+        assert!(pts.iter().all(|p| p.x <= 0.5 + 1e-4), "only the left half is sampled");
+        let f = halves();
+        let mut p = params(SamplingMode::Spatial);
+        p.mappings.insert("primary".into(), m);
+        assert!(render(&p, &f).iter().take(96).all(|c| red_share(*c) > 0.9));
+        // Zoom 2 halves the sampled size around the centre; offset moves it.
+        let z = ScreenMapping { zoom: 2.0, offset: [0.1, 0.0], ..Default::default() }.source(1.6, 2.8);
+        assert!((z[0] - 0.6).abs() < 1e-6 && (z[2] - 0.5).abs() < 1e-6);
+        // Lock aspect forces equal scales; out-of-range values are clamped.
+        let s = ScreenMapping { scale: [2.0, 0.5], lock_aspect: true, zoom: 99.0, ..Default::default() }.sanitized();
+        assert_eq!((s.scale, s.zoom), ([2.0, 2.0], 4.0));
+    }
+
+    #[test]
+    fn old_region_layers_keep_their_rectangle() {
+        let p = AmbientParams { mode: SamplingMode::Region, region: [0.1, 0.2, 0.6, 0.9], ..Default::default() };
+        let m = p.mapping();
+        assert_eq!(m.mode, MapMode::Custom);
+        assert_eq!(m.region, [0.1, 0.2, 0.6, 0.9]);
+        // Mappings are kept per display.
+        let mut p = AmbientParams { display: Some("DISPLAY2".into()), ..Default::default() };
+        p.mappings.insert("primary".into(), ScreenMapping { flip_x: true, ..Default::default() });
+        assert!(!p.mapping().flip_x, "DISPLAY2 has its own (default) mapping");
+        p.mappings.insert("DISPLAY2".into(), ScreenMapping { flip_y: true, ..Default::default() });
+        assert!(p.mapping().flip_y);
+    }
+
+    #[test]
+    fn key_sizes_set_the_sampling_area() {
+        // A wide key (space bar) samples a wider area than a normal key.
+        let mut pts = points();
+        pts[0].w = 6.25 / 16.0;
+        let m = map_points(&pts, &ScreenMapping::default(), 1.6);
+        assert!(m[0].rx > 5.0 * m[1].rx);
     }
 }

@@ -1,6 +1,7 @@
 // Colour picker: saturation/value square, hue strip, hex and RGB inputs, preset swatches and a
 // custom palette of 10 colours kept on this computer.
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Popover, usePopover } from "./Popover";
 import { ChevronDown } from "./Icons";
 import type { Hex } from "../lighting/api";
 
@@ -201,26 +202,17 @@ export function ColorList({ colors, onChange, min = 1, max = 7, allowEmpty, empt
 
 /** Synapse's colour control: a swatch with a caret that opens the picker in a popover. */
 export function ColorDropdown({ value, onChange, disabled, label }: { value: Hex; onChange: (c: Hex) => void; disabled?: boolean; label?: string }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("pointerdown", close);
-    window.addEventListener("keydown", esc);
-    return () => { window.removeEventListener("pointerdown", close); window.removeEventListener("keydown", esc); };
-  }, [open]);
+  const pop = usePopover();
   return (
-    <div className="colordrop" ref={ref}>
-      <button className="colordrop-btn" disabled={disabled} onClick={() => setOpen(!open)} aria-label={label ?? "Colour"} aria-expanded={open}>
+    <div className="colordrop">
+      <button className="colordrop-btn" ref={pop.ref} disabled={disabled} onClick={() => pop.setOpen(!pop.open)} aria-label={label ?? "Colour"} aria-expanded={pop.open}>
         <span className="colordrop-swatch" style={{ background: disabled ? "#333" : value }} />
         <ChevronDown size={12} />
       </button>
-      {open && !disabled && (
-        <div className="colordrop-pop">
+      {pop.open && !disabled && (
+        <Popover anchor={pop.ref} onClose={pop.close} className="colordrop-pop" width={330} label={label ?? "Colour"}>
           <ColorPicker value={value} onChange={onChange} />
-        </div>
+        </Popover>
       )}
     </div>
   );

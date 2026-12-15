@@ -10,7 +10,7 @@ import type { DeviceInfo } from "../types";
 import {
   api, defaultScene, DEFAULT_COLORS, normScene, onFrame, onOutputStatus,
   type EffectInfo, type HardwareLighting, type Hex, type LightingModel, type LightingProfile, type OutputStatus, type Power, type Scene,
-  type Settings, type SidePlate, type Target,
+  type CapsIndicator, type Settings, type SidePlate, type Target,
 } from "./api";
 
 /** Mirror of aula_f75::protocol::EFFECTS, used until the backend answers (and in browser dev mode). */
@@ -66,6 +66,7 @@ export interface LightingState {
   settings: Settings | null;
   setPermission: (on: boolean) => Promise<void>;
   setSidePlate: (p: SidePlate) => Promise<void>;
+  setCapsIndicator: (c: CapsIndicator) => Promise<void>;
 
   hw: HardwareLighting;
   setHw: (h: HardwareLighting) => void;
@@ -396,6 +397,15 @@ export function LightingProvider({ device, children }: { device: DeviceInfo; chi
       setHwOut(!!s.hardware_output[adapter]);
     } catch (e) { fail(e); }
   }, [adapter, fail]);
+  // Shown at once; saved (one settings write) once the slider or picker settles.
+  const capsTimer = useRef<number | undefined>(undefined);
+  const setCapsIndicator = useCallback(async (c: CapsIndicator) => {
+    setSettings((s) => (s ? { ...s, caps_indicator: c } : s));
+    window.clearTimeout(capsTimer.current);
+    capsTimer.current = window.setTimeout(() => {
+      api.setCapsIndicator(c).then(setSettings).catch(fail);
+    }, 200);
+  }, [fail]);
   const setSidePlate = useCallback(async (p: SidePlate) => {
     try { setSettings(await api.setSidePlate(p)); } catch (e) { fail(e); }
   }, [fail]);
@@ -432,7 +442,7 @@ export function LightingProvider({ device, children }: { device: DeviceInfo; chi
   }, [backend, device.id, fail]);
 
   const value: LightingState = {
-    device, adapter, backend, effects, software, model, settings, setPermission, setSidePlate,
+    device, adapter, backend, effects, software, model, settings, setPermission, setSidePlate, setCapsIndicator,
     hw, setHw, scene, setScene, undo, redo, canUndo: ed.past.length > 0 || !!ed.base, canRedo: ed.future.length > 0,
     source, setSource, power, setPower,
     profiles, activeId, profileName: current?.name ?? "Default", pendingSave: edits !== savedEdits,
@@ -447,11 +457,15 @@ export function LightingProvider({ device, children }: { device: DeviceInfo; chi
  *  target (Chroma Studio while the profile uses a Quick Effect). */
 export function usePreviewFrames(deviceId: string, scene?: Scene | null) {
   const [frame, setFrame] = useState<{ colors: Hex[]; approximate: boolean } | null>(null);
+  const visible = useDocumentVisible();
   useEffect(() => onFrame(deviceId, (f) => setFrame({ colors: f.colors, approximate: f.approximate })), [deviceId]);
+  // Preview frames only while the window can be seen: hidden to the tray or minimised, the core
+  // stops sending them (the lighting itself keeps running at its own rate).
   useEffect(() => {
+    if (!visible) return;
     api.previewEnable(deviceId, true).catch(() => {});
     return () => { api.previewEnable(deviceId, false).catch(() => {}); };
-  }, [deviceId]);
+  }, [deviceId, visible]);
   const json = scene ? JSON.stringify(scene) : null;
   useEffect(() => {
     if (!hasBackend()) return;
@@ -460,4 +474,15 @@ export function usePreviewFrames(deviceId: string, scene?: Scene | null) {
   }, [deviceId, json]);
   useEffect(() => () => { if (hasBackend()) api.previewScene(deviceId, null).catch(() => {}); }, [deviceId]);
   return frame;
+}
+
+/** Whether the window is visible (not minimised or hidden to the tray). */
+export function useDocumentVisible() {
+  const [v, setV] = useState(() => typeof document === "undefined" || document.visibilityState !== "hidden");
+  useEffect(() => {
+    const on = () => setV(document.visibilityState !== "hidden");
+    document.addEventListener("visibilitychange", on);
+    return () => document.removeEventListener("visibilitychange", on);
+  }, []);
+  return v;
 }

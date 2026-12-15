@@ -145,6 +145,64 @@ export interface AmbientParams {
   rate: number;
   /** Single-zone white keyboards only. */
   mono: MonoParams;
+  /** Spatial screen mapping per display ("primary" or the display id). */
+  mappings?: Record<string, ScreenMapping>;
+}
+
+// ---- Spatial screen mapping (mirrors ps_rgb::ambient::ScreenMapping) ----
+export type MapMode = "full" | "fit" | "fill" | "custom";
+export interface ScreenMapping {
+  mode: MapMode;
+  /** Custom: x0, y0, x1, y1 as fractions of the display. */
+  region: [number, number, number, number];
+  /** Shift of the sampled area, fractions of the display (-1..1). */
+  offset: [number, number];
+  /** Horizontal and vertical size relative to the mode's (0.2..3). */
+  scale: [number, number];
+  /** 1..4 */
+  zoom: number;
+  flip_x: boolean;
+  flip_y: boolean;
+  lock_aspect: boolean;
+  /** Desk scenes: one display across the whole desk. */
+  span_desk: boolean;
+}
+export interface MappedPoint { slot: number; x: number; y: number; rx: number; ry: number; mapped: boolean; clip?: [number, number, number, number] }
+export interface ScreenSnapshot { cols: number; rows: number; aspect: number; content_rect: [number, number, number, number]; cells: Hex[] }
+
+export const defaultMapping = (): ScreenMapping => ({
+  mode: "full", region: [0, 0, 1, 1], offset: [0, 0], scale: [1, 1], zoom: 1, flip_x: false, flip_y: false, lock_aspect: false, span_desk: false,
+});
+export const displayKey = (p: AmbientParams) => p.display ?? "primary";
+const clampN = (v: number, lo: number, hi: number, d: number) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
+const regionOf = (r: number[]): [number, number, number, number] => {
+  const x0 = clampN(r[0], 0, 0.95, 0), y0 = clampN(r[1], 0, 0.95, 0);
+  return [x0, y0, clampN(r[2], x0 + 0.05, 1, 1), clampN(r[3], y0 + 0.05, 1, 1)];
+};
+export function sanitizeMapping(m: ScreenMapping): ScreenMapping {
+  const scale: [number, number] = [clampN(m.scale[0], 0.2, 3, 1), clampN(m.scale[1], 0.2, 3, 1)];
+  if (m.lock_aspect) scale[1] = scale[0];
+  return { ...m, region: regionOf(m.region), offset: [clampN(m.offset[0], -1, 1, 0), clampN(m.offset[1], -1, 1, 0)], scale, zoom: clampN(m.zoom, 1, 4, 1) };
+}
+/** The mapping in effect for the layer's display (as AmbientParams::mapping in the core). */
+export function mappingOf(p: AmbientParams): ScreenMapping {
+  const m = p.mappings?.[displayKey(p)];
+  if (m) return sanitizeMapping({ ...defaultMapping(), ...m });
+  if (p.mode === "region") return { ...defaultMapping(), mode: "custom", region: regionOf(p.region) };
+  return defaultMapping();
+}
+/** The display area the lighting area covers: [cx, cy, w, h] (as ScreenMapping::source). */
+export function mappingSource(m0: ScreenMapping, screen: number, board: number): [number, number, number, number] {
+  const m = sanitizeMapping(m0);
+  const sa = Math.max(0.05, Number.isFinite(screen) ? screen : 16 / 9), ba = Math.max(0.05, Number.isFinite(board) ? board : 1);
+  let c: [number, number, number, number];
+  switch (m.mode) {
+    case "fit": c = ba > sa ? [0.5, 0.5, ba / sa, 1] : [0.5, 0.5, 1, sa / ba]; break;
+    case "fill": c = ba > sa ? [0.5, 0.5, 1, sa / ba] : [0.5, 0.5, ba / sa, 1]; break;
+    case "custom": { const r = m.region; c = [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2, r[2] - r[0], r[3] - r[1]]; break; }
+    default: c = [0.5, 0.5, 1, 1];
+  }
+  return [c[0] + m.offset[0], c[1] + m.offset[1], (c[2] * m.scale[0]) / m.zoom, (c[3] * m.scale[1]) / m.zoom];
 }
 
 export type MonoMode = "white_area" | "luminance";
@@ -275,7 +333,12 @@ export interface Settings {
   hardware_output: Record<string, boolean>;
   permitted?: string[];
   naga_side_plate?: SidePlate;
+  caps_indicator?: CapsIndicator;
 }
+
+/** Software Caps Lock indicator on the F75's Caps Lock key, drawn while lighting is streamed. */
+export interface CapsIndicator { enabled: boolean; color: Hex; brightness: number }
+export const DEFAULT_CAPS: CapsIndicator = { enabled: true, color: "#ffffff", brightness: 1 };
 
 const NO_BACKEND = "The Peripheral Studio core is not running.";
 
@@ -293,6 +356,8 @@ export const api = {
   read: (device: string) => call<HardwareLighting>("lighting_read", { device }),
   /** The single entry point: the preview and (when sync is on) the keyboard follow `target`. */
   set: (device: string, target: Target, power: Power | null) => call<void>("lighting_set", { device, target, power }),
+  ambientMapping: (device: string, params: AmbientParams, aspect: number) => call<MappedPoint[]>("ambient_mapping", { device, params, aspect }),
+  ambientSnapshot: (params: AmbientParams) => call<ScreenSnapshot | null>("ambient_snapshot", { params }),
   previewEnable: (device: string, on: boolean) => (hasBackend() ? call<void>("preview_enable", { device, on }) : Promise.resolve()),
   previewScene: (device: string, scene: Scene | null) => call<void>("preview_scene", { device, scene }),
   pause: (device: string, paused: boolean) => call<void>("preview_pause", { device, paused }),
@@ -304,6 +369,8 @@ export const api = {
   setPermission: (adapter: string, on: boolean) => call<Settings>("hardware_permission_set", { adapter, on }),
   diagnostics: (device: string) => call<Diagnostics>("device_diagnostics", { device }),
   setSidePlate: (plate: SidePlate) => call<Settings>("naga_side_plate_set", { plate }),
+  setCapsIndicator: (caps: CapsIndicator) => call<Settings>("caps_indicator_set", { caps }),
+  capsLock: () => call<boolean>("caps_lock_state"),
   desks: () => call<Desk[]>("desk_list"),
   saveDesk: (desk: Desk) => call<Desk>("desk_save", { desk }),
   deleteDesk: (id: string) => call<void>("desk_delete", { id }),

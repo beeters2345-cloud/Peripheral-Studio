@@ -5,6 +5,7 @@ import App from "./App";
 import { ReferenceView } from "./lighting/ReferenceView";
 import "./styles/tokens.css";
 import "./styles/app.css";
+import "./styles/motion.css";
 
 // Desktop app, not a web page: no browser context menu outside text fields.
 window.addEventListener("contextmenu", (e) => {

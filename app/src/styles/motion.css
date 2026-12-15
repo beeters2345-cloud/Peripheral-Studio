@@ -1,0 +1,120 @@
+/* ===== Interface motion =====
+   Every animation here says something: a control was pressed, a panel opened from its anchor, a
+   page replaced another, a state changed. Only opacity and transform are animated (compositor
+   friendly: no layout, no blur, no animated shadows), nothing loops except progress indicators
+   while work is actually running, and input is never held back: transitions start from wherever
+   the previous one was, so rapid clicks reverse cleanly.
+
+   <html data-motion="full | reduced | off"> is set from Settings → General → Interface
+   animations; the default follows Windows' "Animation effects" (prefers-reduced-motion).
+   Reduced keeps fades but drops movement and scaling; Off removes all of it. The lighting
+   preview's frame rate is independent of all of this. */
+
+:root {
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-press: 90ms;
+  --dur-hover: 140ms;
+  --dur-pop: 160ms;
+  --dur-page: 200ms;
+  --dur-modal: 220ms;
+  --lift: 4px;          /* distance panels travel while appearing */
+  --press-scale: 0.96;
+}
+:root[data-motion="reduced"] {
+  --dur-press: 0ms;
+  --dur-pop: 120ms;
+  --dur-page: 140ms;
+  --dur-modal: 140ms;
+  --lift: 0px;
+  --press-scale: 1;
+}
+:root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after {
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+}
+
+/* ---- Controls: hover and press feedback ---- */
+.btn, .iconbtn, .pill, .apptab, .cs-tool, .cs-eye, .cs-more, .cs-addbtn, .segmented button, .pillswitch button,
+.menu-item, .dropdown, .colordrop-btn, .tile, .cs-row, .winctl button, .swatch, .calwiz-steps button, .fx-card, .desk-layer, .chip {
+  transition: background-color var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out),
+    border-color var(--dur-hover) var(--ease-out), box-shadow var(--dur-hover) var(--ease-out), transform var(--dur-press) var(--ease-out), opacity var(--dur-hover);
+}
+.btn:active:not(:disabled), .iconbtn:active:not(:disabled), .pill:active, .cs-tool:active:not(:disabled), .cs-addbtn:active,
+.segmented button:active, .pillswitch button:active, .colordrop-btn:active:not(:disabled), .swatch:active, .chip:active {
+  transform: scale(var(--press-scale));
+}
+.tile:active { transform: scale(0.99); }
+.select select { transition: border-color var(--dur-hover) var(--ease-out); }
+.select select:hover:not(:disabled), .select select:focus { border-color: var(--accent); outline: none; }
+input.text, .cp-hex, .cp-num input, .amb-num, .cs-name { transition: border-color var(--dur-hover) var(--ease-out), background-color var(--dur-hover); }
+
+/* Toggles slide with a slight overshoot-free ease. */
+.toggle-track { transition: background-color var(--dur-hover) var(--ease-out); }
+.toggle-thumb { transition: transform var(--dur-pop) var(--ease-out), background-color var(--dur-hover) var(--ease-out); }
+.toggle:active:not(.disabled) .toggle-thumb { transform: scale(0.9); }
+.toggle input:checked + .toggle-track .toggle-thumb { transition-duration: var(--dur-pop); }
+.toggle:active:not(.disabled) input:checked + .toggle-track .toggle-thumb { transform: translateX(18px) scale(0.9); }
+
+/* Checkboxes */
+.check-box { transition: background-color var(--dur-hover), border-color var(--dur-hover); }
+.check-box svg { animation: check-in var(--dur-pop) var(--ease-out); }
+@keyframes check-in { from { opacity: 0; transform: scale(0.6); } }
+
+/* Slider thumbs grow under the pointer, so the grab target is obvious. */
+input[type="range"]::-webkit-slider-thumb { transition: transform var(--dur-hover) var(--ease-out); }
+input[type="range"]:hover:not(:disabled)::-webkit-slider-thumb { transform: scale(1.15); }
+input[type="range"]:active:not(:disabled)::-webkit-slider-thumb { transform: scale(1.3); }
+.bslider-bubble { transition: transform var(--dur-hover) var(--ease-out); }
+
+/* Selection indicators: the accent edge slides in rather than snapping. */
+.cs-row, .calwiz-steps button { transition-property: background-color, color, border-color, box-shadow; }
+.section-head svg { transition: transform var(--dur-pop) var(--ease-out); }
+
+/* ---- Pop-ups: menus, colour pickers, dropdown panels ---- */
+.popover { animation: pop-in var(--dur-pop) var(--ease-out); transform-origin: top left; }
+.popover.above { animation-name: pop-in-up; transform-origin: bottom left; }
+@keyframes pop-in { from { opacity: 0; transform: translateY(calc(-1 * var(--lift))) scale(0.985); } }
+@keyframes pop-in-up { from { opacity: 0; transform: translateY(var(--lift)) scale(0.985); } }
+
+/* ---- Modals ---- */
+.modal-back { animation: fade-in var(--dur-modal) var(--ease-out); }
+.modal, .calwiz { animation: modal-in var(--dur-modal) var(--ease-out); }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes modal-in { from { opacity: 0; transform: translateY(calc(2 * var(--lift))) scale(0.98); } }
+
+/* ---- Pages and tabs ---- */
+.page-enter { animation: page-in var(--dur-page) var(--ease-out); }
+@keyframes page-in { from { opacity: 0; transform: translateY(var(--lift)); } }
+/* The full-bleed studio only fades: moving a whole panel layout reads as a jump. */
+.content.full.page-enter { animation-name: fade-in; }
+.wizard-stage { animation: page-in var(--dur-page) var(--ease-out); }
+
+/* ---- Tooltips: a short delay so moving across controls does not flash them ---- */
+.tooltip[data-tip]:hover::after, .slider[data-tip]:hover::after { animation: tip-in var(--dur-pop) var(--ease-out) 300ms both; }
+@keyframes tip-in { from { opacity: 0; } }
+
+/* ---- Feedback ---- */
+.statusline, .notice, .msgline { animation: fade-in var(--dur-pop) var(--ease-out); }
+.statusline { transition: border-color var(--dur-hover), color var(--dur-hover); }
+.toast { animation: toast-in var(--dur-modal) var(--ease-out); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(calc(2 * var(--lift))); } }
+
+/* ---- Progress: only while work runs ---- */
+.progress { position: relative; height: 2px; background: var(--line); overflow: hidden; border-radius: 1px; }
+.progress > span { position: absolute; inset: 0; background: var(--accent); transform-origin: left; transition: transform var(--dur-page) var(--ease-out); }
+.progress.indeterminate > span { right: auto; width: 30%; animation: indeterminate 1.2s var(--ease-in-out) infinite; }
+@keyframes indeterminate { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+:root[data-motion="reduced"] .progress.indeterminate > span { animation: pulse 1.6s ease-in-out infinite; width: 100%; }
+@keyframes pulse { 50% { opacity: 0.35; } }
+.spinner { width: 12px; height: 12px; border: 1.5px solid var(--line-strong); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+:root[data-motion="off"] .spinner { border-top-color: var(--line-strong); border-color: var(--accent); }
+
+/* ---- Device tiles and previews ---- */
+.tile .art { transition: transform var(--dur-page) var(--ease-out); }
+.tile:hover .art { transform: translateY(calc(-0.5 * var(--lift))); }
+.empty { animation: fade-in var(--dur-page) var(--ease-out); }

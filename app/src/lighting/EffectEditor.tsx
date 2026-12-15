@@ -5,6 +5,7 @@ import { ColorPicker, GradientEditor } from "../components/ColorPicker";
 import { BubbleSlider, PillSwitch, Select } from "../components/Controls";
 import type { AmbientParams, BlendMode, Direction, Effect, Hex, KeyframeParams, Layer, Rotation } from "./api";
 import { AmbientEditor } from "./AmbientEditor";
+import type { DeviceInfo } from "../types";
 import { KeyframeEditor } from "./KeyframeEditor";
 
 const DIRECTIONS: { id: Direction; label: string; title: string }[] = [
@@ -44,8 +45,12 @@ function Prop({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export function EffectEditor({ layer, onChange, brush, onBrush, mono = false, embedded = false, keyHint }: {
+export function EffectEditor({ layer, onChange, brush, onBrush, mono = false, embedded = false, keyHint, devices, desk }: {
   layer: Layer;
+  /** The devices the layer lights (Ambient Awareness screen mapping). */
+  devices?: DeviceInfo[];
+  /** A desk scene layer. */
+  desk?: boolean;
   /** Single-zone white keyboard: no colour controls; Ambient uses white-area detection. */
   mono?: boolean;
   /** On a Lighting page card: no Layer section. */
@@ -145,7 +150,7 @@ export function EffectEditor({ layer, onChange, brush, onBrush, mono = false, em
       {color && <PanelSection title="Color">{color}</PanelSection>}
       {props && <PanelSection title="Properties">{props}</PanelSection>}
       {effect.type === "ambient" && (
-        <AmbientEditor mono={mono} params={effect} onChange={(patch: Partial<AmbientParams>, commit = true) => onChange({ effect: { ...effect, ...patch } }, commit)} />
+        <AmbientEditor mono={mono} devices={devices} desk={desk} params={effect} onChange={(patch: Partial<AmbientParams>, commit = true) => onChange({ effect: { ...effect, ...patch } }, commit)} />
       )}
       {effect.type === "keyframes" && (
         <KeyframeEditor mono={mono} params={effect} onChange={(patch: Partial<KeyframeParams>, commit = true) => onChange({ effect: { ...effect, ...patch } }, commit)} />

@@ -7,6 +7,7 @@
 //! Firmware-rendered effects are previewed by the adapter, which builds a Scene that approximates
 //! them from these software effects.
 
+pub mod adaptive;
 pub mod ambient;
 pub mod calibration;
 pub mod colorproc;
@@ -19,6 +20,7 @@ use std::sync::Arc;
 use ps_core::{Layout, Rgb};
 use serde::{Deserialize, Serialize};
 
+pub use adaptive::{AdaptiveProfile, AdaptiveState, Compensator};
 pub use ambient::{AmbientParams, ScreenFrame};
 pub use calibration::{Calibration, Corrector};
 pub use color::Color;
@@ -123,7 +125,7 @@ impl Placement {
 
     /// Device-local normalised point → desk point.
     pub fn map(&self, p: &LedPoint) -> LedPoint {
-        LedPoint { slot: p.slot, x: self.x + p.x * self.w, y: self.y + p.y * self.h, aspect: self.aspect }
+        LedPoint { slot: p.slot, x: self.x + p.x * self.w, y: self.y + p.y * self.h, aspect: self.aspect, w: p.w * self.w, h: p.h * self.h }
     }
 }
 
@@ -157,6 +159,12 @@ impl Scene {
     }
 }
 
+/// The LEDs of a layout as normalised points: key centres and sizes as fractions of the board.
+pub fn led_points(layout: &Layout) -> Vec<LedPoint> {
+    let (w, h) = (layout.width.max(0.1), layout.height.max(0.1));
+    layout.leds().map(|(k, slot)| LedPoint { slot, x: (k.x + k.w / 2.0) / w, y: (k.y + k.h / 2.0) / h, aspect: w / h, w: k.w / w, h: k.h / h }).collect()
+}
+
 /// Renders scenes for one device layout.
 pub struct Engine {
     points: Vec<LedPoint>,
@@ -182,11 +190,7 @@ const HIT_MEMORY: f32 = 4.0;
 
 impl Engine {
     pub fn new(layout: &Layout) -> Self {
-        let (w, h) = (layout.width.max(0.1), layout.height.max(0.1));
-        let points: Vec<LedPoint> = layout
-            .leds()
-            .map(|(k, slot)| LedPoint { slot, x: (k.x + k.w / 2.0) / w, y: (k.y + k.h / 2.0) / h, aspect: w / h })
-            .collect();
+        let points = led_points(layout);
         Self { placed: points.clone(), points, placement: None, monochrome: false, slots: layout.led_slots as usize, hits: Vec::new(), ambient: HashMap::new(), renders: 0, audio: 0.0 }
     }
 
@@ -257,7 +261,10 @@ impl Engine {
                 amb[i] = if self.monochrome {
                     st.render_mono(p, frame.as_deref(), t).map(|v| vec![Color::new(v, v, v); self.placed.len()])
                 } else {
-                    st.render(p, &self.placed, frame.as_deref(), t).map(|c| c.to_vec())
+                    // Screen mapping is per device by default (the whole display across this
+                    // device); "span the desk" maps it across the desk canvas instead.
+                    let pts = if p.mapping().span_desk { &self.placed } else { &self.points };
+                    st.render(p, pts, frame.as_deref(), t).map(|c| c.to_vec())
                 };
             }
         }
@@ -302,6 +309,34 @@ impl Engine {
 mod tests {
     use super::*;
     use ps_core::KeyPos;
+
+    /// Regression: on the desk canvas a keyboard covering the left half of the desk showed only
+    /// the left half of the display. Screen mapping is per device unless the layer spans the desk.
+    #[test]
+    fn desk_placement_does_not_crop_the_ambient_display() {
+        use crate::ambient::{ScreenMapping, SamplingMode};
+        let l = layout();
+        let mut e = Engine::new(&l);
+        let px: Vec<Color> = (0..80).flat_map(|_| (0..128).map(|x| if x < 64 { Color::new(1.0, 0.0, 0.0) } else { Color::new(0.0, 0.0, 1.0) })).collect();
+        let frame = Arc::new(ScreenFrame::analyze(128, 80, &px, 1).unwrap());
+        let screens = move |_: &AmbientParams| Some(frame.clone());
+        let amb = AmbientParams { mode: SamplingMode::Spatial, saturation: 1.0, vibrance: 0.0, transition: 0.05, ..Default::default() };
+        let mut scene = Scene {
+            layers: vec![Layer { id: "a".into(), name: "A".into(), visible: true, opacity: 1.0, blend: BlendMode::Normal, effect: Effect::Ambient(amb.clone()), mask: None, group: None }],
+            brightness: 1.0,
+            groups: vec![],
+            placement: Some(Placement { x: 0.0, y: 0.0, w: 0.5, h: 1.0, aspect: 2.0 }),
+        };
+        let f = e.render_with(&scene, 0.0, &screens);
+        assert!(f[0].r > 200 && f[3].b > 200, "per-device mapping: {:?}", &f[..4]);
+        // Spanning the desk keeps the old behaviour: the left half of the desk sees red only.
+        let mut span = amb;
+        span.mappings.insert("primary".into(), ScreenMapping { span_desk: true, ..Default::default() });
+        scene.layers[0].effect = Effect::Ambient(span);
+        scene.layers[0].id = "b".into();
+        let f = e.render_with(&scene, 0.0, &screens);
+        assert!(f[3].r > 200 && f[3].b < 40, "desk span: {:?}", &f[..4]);
+    }
 
     fn layout() -> Layout {
         // 4 keys in a row, slots 0..3, plus an unlit knob; 6 slots in the table.
