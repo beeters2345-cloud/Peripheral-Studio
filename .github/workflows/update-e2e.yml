@@ -87,7 +87,7 @@ jobs:
           "DATA=$env:DATA" | Out-File -Append $env:GITHUB_ENV
           if (-not (Test-Path $exe)) { throw "0.0.1 was not installed" }
           New-Item -ItemType Directory -Force "$env:DATA\profiles\lighting\aula-f75" | Out-Null
-          Set-Content -Encoding utf8 "$env:DATA\settings.json" '{"permitted":["asus-tuf-a14"],"e2e_marker":"keep-me"}'
+          Set-Content -Encoding utf8 "$env:DATA\settings.json" '{"permitted":["e2e-keep-me"]}'
           Set-Content -Encoding utf8 "$env:DATA\profiles\lighting\aula-f75\e2e.json" '{"id":"e2e","name":"E2E profile"}'
           "EXE=$exe" | Out-File -Append $env:GITHUB_ENV
 
@@ -147,7 +147,7 @@ jobs:
           if (-not $relaunched) { throw "everything else passed, but the installer did not relaunch the app by itself on this runner" }
           if ($ver -notlike '0.0.2*') { throw "installed version is $ver" }
           $settings = Get-Content "$env:DATA\settings.json" -Raw
-          if ($settings -notmatch 'keep-me') { throw "settings were not preserved: $settings" }
+          if ($settings -notmatch 'e2e-keep-me') { throw "settings were not preserved: $settings" }
           if (-not (Test-Path "$env:DATA\profiles\lighting\aula-f75\e2e.json")) { throw "profile lost" }
           if (-not (Get-ChildItem "$env:DATA\backups" -Filter 'pre-update-0.0.1-*')) { throw "no pre-update backup" }
           if ($s.last_run_version -ne '0.0.2') { throw "0.0.2 did not record a completed start-up" }
