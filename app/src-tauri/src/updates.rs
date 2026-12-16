@@ -170,6 +170,8 @@ pub struct Stored {
     pub paused_version: Option<String>,
     /// "Later" was chosen for this version: no more pop-ups for it.
     pub dismissed: Option<String>,
+    /// The last check or download error, for diagnostics; cleared by a successful step.
+    pub last_error: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Default, PartialEq)]
@@ -570,11 +572,15 @@ impl Updates {
             Err(e) => {
                 let msg = friendly(&e);
                 log::warn!("update check failed: {e}");
+                self.edit(|s| s.last_error = Some(format!("check: {e}")));
                 self.set_status(|s| *s = Status { phase: Phase::Error, error: Some(msg), since: now_ms(), ..Default::default() });
                 return Err(true);
             }
         };
-        self.edit(|s| s.last_success = Some(now_s()));
+        self.edit(|s| {
+            s.last_success = Some(now_s());
+            s.last_error = None;
+        });
         let Some(update) = update else {
             self.edit(|s| {
                 s.latest = Some(VERSION.into());
@@ -637,6 +643,7 @@ impl Updates {
             Err(e) => {
                 let msg = friendly(&e);
                 log::warn!("update download failed: {e}");
+                self.edit(|s| s.last_error = Some(format!("download {version}: {e}")));
                 let retry = !matches!(e, tauri_plugin_updater::Error::Minisign(_) | tauri_plugin_updater::Error::SignedVersionMismatch { .. } | tauri_plugin_updater::Error::MissingSignedVersion);
                 self.set_status(|s| *s = Status { phase: Phase::Error, version: Some(version.clone()), error: Some(msg), since: now_ms(), ..Default::default() });
                 return Err(retry);
@@ -655,6 +662,7 @@ impl Updates {
             } else {
                 format!("Could not save the update: {e}")
             };
+            self.edit(|s| s.last_error = Some(msg.clone()));
             self.set_status(|s| *s = Status { phase: Phase::Error, version: Some(version.clone()), error: Some(msg), since: now_ms(), ..Default::default() });
             return Err(true);
         }

@@ -90,41 +90,56 @@ jobs:
 
       - name: Tampered update is refused
         shell: pwsh
+        env:
+          RUST_LOG: info
         run: |
           $server = Start-Process python -ArgumentList '-m','http.server','8765','--bind','127.0.0.1','--directory','feed-bad' -PassThru
-          $app = Start-Process $env:EXE -ArgumentList '--minimized' -PassThru
-          Start-Sleep 60
-          $state = Get-Content "$env:PERIPHERAL_STUDIO_DATA\updates.json" -Raw | ConvertFrom-Json
+          $app = Start-Process $env:EXE -ArgumentList '--minimized' -PassThru -RedirectStandardError e2e-tampered.log -RedirectStandardOutput e2e-tampered.out
+          $deadline = (Get-Date).AddMinutes(3); $s = $null
+          while ((Get-Date) -lt $deadline) {
+            Start-Sleep 5
+            $s = Get-Content "$env:PERIPHERAL_STUDIO_DATA\updates.json" -Raw -ErrorAction SilentlyContinue | ConvertFrom-Json
+            if ($s.last_error -or $s.staged) { break }
+          }
+          Start-Sleep 5
           $ver = (Get-Item $env:EXE).VersionInfo.ProductVersion
           Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
           Stop-Process -Id $server.Id -Force
-          "installed version: $ver; staged: $($state.staged); pending: $($state.pending)"
+          Get-Content e2e-tampered.log -Tail 30
+          "installed version: $ver; latest seen: $($s.latest); staged: $($s.staged); last error: $($s.last_error)"
+          if ($s.latest -ne '0.0.2') { throw "the app never saw the 0.0.2 update, so the test proves nothing" }
+          if ($s.staged) { throw "a tampered package was staged" }
+          if ($s.last_error -notlike 'download 0.0.2*') { throw "no download failure was recorded" }
           if ($ver -notlike '0.0.1*') { throw "a tampered package was installed" }
-          if ($state.staged) { throw "a tampered package was staged" }
+          "Tampered package downloaded, rejected, nothing staged or installed."
 
       - name: Signed update installs, restarts and keeps settings
         shell: pwsh
+        env:
+          RUST_LOG: info
         run: |
           $server = Start-Process python -ArgumentList '-m','http.server','8765','--bind','127.0.0.1','--directory','feed-good' -PassThru
-          Start-Process $env:EXE -ArgumentList '--minimized'
+          Start-Process $env:EXE -ArgumentList '--minimized' -RedirectStandardError e2e-update.log -RedirectStandardOutput e2e-update.out
           $deadline = (Get-Date).AddMinutes(6); $ok = $false
           while ((Get-Date) -lt $deadline) {
             Start-Sleep 10
             $s = Get-Content "$env:PERIPHERAL_STUDIO_DATA\updates.json" -Raw -ErrorAction SilentlyContinue | ConvertFrom-Json
             $ver = (Get-Item $env:EXE -ErrorAction SilentlyContinue).VersionInfo.ProductVersion
-            "version $ver; last run $($s.last_run_version); history $($s.history | ConvertTo-Json -Compress)"
+            "version $ver; last run $($s.last_run_version); staged $($s.staged.version); pending $($s.pending.to); error $($s.last_error); history $($s.history | ConvertTo-Json -Compress)"
             if ($s.history | Where-Object { $_.to -eq '0.0.2' -and $_.outcome -eq 'installed' }) { $ok = $true; break }
           }
           Get-Process peripheral-studio -ErrorAction SilentlyContinue | Stop-Process -Force
           Stop-Process -Id $server.Id -Force
+          Get-Content e2e-update.log -Tail 40 -ErrorAction SilentlyContinue
           if (-not $ok) { throw "0.0.2 did not confirm a successful update" }
           if ($ver -notlike '0.0.2*') { throw "installed version is $ver" }
           $settings = Get-Content "$env:PERIPHERAL_STUDIO_DATA\settings.json" -Raw
           if ($settings -notmatch 'keep-me') { throw "settings were not preserved: $settings" }
           if (-not (Test-Path "$env:PERIPHERAL_STUDIO_DATA\profiles\lighting\aula-f75\e2e.json")) { throw "profile lost" }
           if (-not (Get-ChildItem "$env:PERIPHERAL_STUDIO_DATA\backups" -Filter 'pre-update-0.0.1-*')) { throw "no pre-update backup" }
-          if (-not $s.just_updated -and -not ($s.history | Where-Object { $_.to -eq '0.0.2' })) { throw "no update record" }
-          "Update 0.0.1 -> 0.0.2 installed, confirmed, settings kept, backup made."
+          if ($s.last_run_version -ne '0.0.2') { throw "0.0.2 did not record a completed start-up" }
+          # The history entry and the one-time notice are written together by startup_ok after the UI finished starting.
+          "Update 0.0.1 -> 0.0.2 installed, confirmed after start-up, settings kept, backup made."
 
       - name: Uninstall
         if: always()
@@ -142,3 +157,4 @@ jobs:
           path: |
             e2e-data/updates.json
             e2e-data/settings.json
+            e2e-*.log
