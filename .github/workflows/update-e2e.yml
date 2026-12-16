@@ -28,7 +28,6 @@ jobs:
     timeout-minutes: 90
     env:
       TAURI_CLI: "@tauri-apps/cli@2.13.0"
-      PERIPHERAL_STUDIO_DATA: ${{ github.workspace }}\e2e-data
       PERIPHERAL_STUDIO_UPDATE_FEED: http://127.0.0.1:8765
       PERIPHERAL_STUDIO_FIRST_CHECK_SECS: "5"
       PERIPHERAL_STUDIO_E2E_AUTOINSTALL: "1"
@@ -82,10 +81,14 @@ jobs:
         run: |
           Start-Process e2e/setup-0.0.1.exe -ArgumentList '/S' -Wait
           $exe = "$env:LOCALAPPDATA\Peripheral Studio\peripheral-studio.exe"
+          # The runner is a fresh VM, so the app's normal data folder is used: the installer relaunches
+          # the app through the desktop shell, which does not pass on this job's environment variables.
+          $env:DATA = "$env:APPDATA\PeripheralStudio"
+          "DATA=$env:DATA" | Out-File -Append $env:GITHUB_ENV
           if (-not (Test-Path $exe)) { throw "0.0.1 was not installed" }
-          New-Item -ItemType Directory -Force "$env:PERIPHERAL_STUDIO_DATA\profiles\lighting\aula-f75" | Out-Null
-          Set-Content -Encoding utf8 "$env:PERIPHERAL_STUDIO_DATA\settings.json" '{"permitted":["asus-tuf-a14"],"e2e_marker":"keep-me"}'
-          Set-Content -Encoding utf8 "$env:PERIPHERAL_STUDIO_DATA\profiles\lighting\aula-f75\e2e.json" '{"id":"e2e","name":"E2E profile"}'
+          New-Item -ItemType Directory -Force "$env:DATA\profiles\lighting\aula-f75" | Out-Null
+          Set-Content -Encoding utf8 "$env:DATA\settings.json" '{"permitted":["asus-tuf-a14"],"e2e_marker":"keep-me"}'
+          Set-Content -Encoding utf8 "$env:DATA\profiles\lighting\aula-f75\e2e.json" '{"id":"e2e","name":"E2E profile"}'
           "EXE=$exe" | Out-File -Append $env:GITHUB_ENV
 
       - name: Tampered update is refused
@@ -98,7 +101,7 @@ jobs:
           $deadline = (Get-Date).AddMinutes(3); $s = $null
           while ((Get-Date) -lt $deadline) {
             Start-Sleep 5
-            $s = Get-Content "$env:PERIPHERAL_STUDIO_DATA\updates.json" -Raw -ErrorAction SilentlyContinue | ConvertFrom-Json
+            $s = Get-Content "$env:DATA\updates.json" -Raw -ErrorAction SilentlyContinue | ConvertFrom-Json
             if ($s.last_error -or $s.staged) { break }
           }
           Start-Sleep 5
@@ -119,24 +122,34 @@ jobs:
           RUST_LOG: info
         run: |
           $server = Start-Process python -ArgumentList '-m','http.server','8765','--bind','127.0.0.1','--directory','feed-good' -PassThru
-          Start-Process $env:EXE -ArgumentList '--minimized' -RedirectStandardError e2e-update.log -RedirectStandardOutput e2e-update.out
-          $deadline = (Get-Date).AddMinutes(6); $ok = $false
+          $old = Start-Process $env:EXE -ArgumentList '--minimized' -PassThru -RedirectStandardError e2e-update.log -RedirectStandardOutput e2e-update.out
+          $deadline = (Get-Date).AddMinutes(6); $ok = $false; $relaunched = $false; $installedAt = $null; $manual = $false
           while ((Get-Date) -lt $deadline) {
-            Start-Sleep 10
-            $s = Get-Content "$env:PERIPHERAL_STUDIO_DATA\updates.json" -Raw -ErrorAction SilentlyContinue | ConvertFrom-Json
+            Start-Sleep 5
+            $s = Get-Content "$env:DATA\updates.json" -Raw -ErrorAction SilentlyContinue | ConvertFrom-Json
             $ver = (Get-Item $env:EXE -ErrorAction SilentlyContinue).VersionInfo.ProductVersion
-            "version $ver; last run $($s.last_run_version); staged $($s.staged.version); pending $($s.pending.to); error $($s.last_error); history $($s.history | ConvertTo-Json -Compress)"
+            $procs = @(Get-Process peripheral-studio -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $old.Id })
+            if ($ver -like '0.0.2*' -and -not $installedAt) { $installedAt = Get-Date }
+            if ($installedAt -and $procs.Count -gt 0 -and -not $manual) { $relaunched = $true }
+            "version $ver; app processes $($procs.Count); relaunched $relaunched; old exited $($old.HasExited); last run $($s.last_run_version); pending $($s.pending.to)/$($s.pending.attempts); error $($s.last_error); history $($s.history | ConvertTo-Json -Compress)"
             if ($s.history | Where-Object { $_.to -eq '0.0.2' -and $_.outcome -eq 'installed' }) { $ok = $true; break }
+            if ($installedAt -and -not $relaunched -and -not $manual -and ((Get-Date) - $installedAt).TotalSeconds -gt 60) {
+              "The installer did not relaunch the app within 60 s; starting 0.0.2 by hand to test the rest of the chain."
+              $manual = $true
+              Start-Process $env:EXE -ArgumentList '--minimized'
+            }
           }
           Get-Process peripheral-studio -ErrorAction SilentlyContinue | Stop-Process -Force
           Stop-Process -Id $server.Id -Force
           Get-Content e2e-update.log -Tail 40 -ErrorAction SilentlyContinue
           if (-not $ok) { throw "0.0.2 did not confirm a successful update" }
+          if (-not $old.HasExited) { throw "0.0.1 did not exit for the update" }
+          if (-not $relaunched) { throw "everything else passed, but the installer did not relaunch the app by itself on this runner" }
           if ($ver -notlike '0.0.2*') { throw "installed version is $ver" }
-          $settings = Get-Content "$env:PERIPHERAL_STUDIO_DATA\settings.json" -Raw
+          $settings = Get-Content "$env:DATA\settings.json" -Raw
           if ($settings -notmatch 'keep-me') { throw "settings were not preserved: $settings" }
-          if (-not (Test-Path "$env:PERIPHERAL_STUDIO_DATA\profiles\lighting\aula-f75\e2e.json")) { throw "profile lost" }
-          if (-not (Get-ChildItem "$env:PERIPHERAL_STUDIO_DATA\backups" -Filter 'pre-update-0.0.1-*')) { throw "no pre-update backup" }
+          if (-not (Test-Path "$env:DATA\profiles\lighting\aula-f75\e2e.json")) { throw "profile lost" }
+          if (-not (Get-ChildItem "$env:DATA\backups" -Filter 'pre-update-0.0.1-*')) { throw "no pre-update backup" }
           if ($s.last_run_version -ne '0.0.2') { throw "0.0.2 did not record a completed start-up" }
           # The history entry and the one-time notice are written together by startup_ok after the UI finished starting.
           "Update 0.0.1 -> 0.0.2 installed, confirmed after start-up, settings kept, backup made."
@@ -148,13 +161,18 @@ jobs:
           $u = "$env:LOCALAPPDATA\Peripheral Studio\uninstall.exe"
           if (Test-Path $u) { Start-Process $u -ArgumentList '/S' -Wait }
           if (Test-Path "$env:LOCALAPPDATA\Peripheral Studio\peripheral-studio.exe") { throw "uninstall left the program behind" }
-          if (-not (Test-Path "$env:PERIPHERAL_STUDIO_DATA\settings.json")) { throw "uninstall without 'delete data' removed user data" }
+          if (-not (Test-Path "$env:DATA\settings.json")) { throw "uninstall without 'delete data' removed user data" }
 
+      - name: Collect state
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force e2e-state | Out-Null
+          Copy-Item "$env:DATA\updates.json","$env:DATA\settings.json" e2e-state -ErrorAction SilentlyContinue
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: e2e-state
           path: |
-            e2e-data/updates.json
-            e2e-data/settings.json
             e2e-*.log
+            e2e-state/*
