@@ -51,7 +51,7 @@ impl FeatureChannel {
     pub fn open(path: &str) -> Result<Self> {
         let api = api().lock().map_err(|_| Error::Hid("hidapi lock poisoned".into()))?;
         let cpath = std::ffi::CString::new(path).map_err(|e| Error::Hid(e.to_string()))?;
-        let dev = api.open_path(&cpath).map_err(|e| Error::Hid(e.to_string()))?;
+        let dev = api.open_path(&cpath).map_err(|e| Error::Hid(open_error(&e.to_string())))?;
         Ok(Self { dev })
     }
 
@@ -78,9 +78,43 @@ pub fn physical_id(path: &str) -> String {
     win::physical_id(path).unwrap_or_else(|| fallback_id(path))
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+pub fn physical_id(path: &str) -> String {
+    linux::physical_id(std::path::Path::new("/sys/class/hidraw"), path).unwrap_or_else(|| fallback_id(path))
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn physical_id(path: &str) -> String {
     fallback_id(path)
+}
+
+/// Explains a refused open where the cause is known.
+fn open_error(e: &str) -> String {
+    if cfg!(target_os = "linux") && (e.contains("Permission denied") || e.contains("EACCES")) {
+        format!("{e}. Linux needs Peripheral Studio's udev rules to give your user access to this device: the DEB and RPM packages install them; for the AppImage see docs/linux.md")
+    } else {
+        e.to_string()
+    }
+}
+
+/// Linux: hidapi paths are `/dev/hidrawN`. The physical device is the USB device that owns the
+/// HID interface: `/sys/class/hidraw/hidrawN/device` resolves to
+/// `…/usbB/B-P/B-P:C.I/0003:VVVV:PPPP.NNNN`, so the USB device is two levels up (`B-P`).
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+mod linux {
+    use std::path::Path;
+
+    pub fn physical_id(class: &Path, dev_path: &str) -> Option<String> {
+        let name = Path::new(dev_path).file_name()?.to_str()?;
+        if !name.starts_with("hidraw") {
+            return None;
+        }
+        let hid = std::fs::canonicalize(class.join(name).join("device")).ok()?;
+        let usb_device = hid.parent()?.parent()?;
+        // Not a USB device (e.g. I2C or Bluetooth): the HID node itself is the device.
+        let base = if usb_device.join("idVendor").exists() { usb_device } else { hid.as_path() };
+        Some(format!("LINUX:{}", base.to_string_lossy().to_ascii_uppercase()))
+    }
 }
 
 /// Without the device tree: strip collection/interface markers from the path.
@@ -151,5 +185,26 @@ mod tests {
     fn fallback_strips_interface_and_collection() {
         let p = r"\\?\HID#VID_258A&PID_010C&MI_01&Col06#8&2f7a&0&0005#{4d1e55b2-f16f-11cf-88cb-001111000030}";
         assert_eq!(fallback_id(p), "VID_258A&PID_010C");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn linux_interfaces_of_one_usb_device_share_an_id() {
+        let root = std::env::temp_dir().join(format!("ps-hidraw-{}", std::process::id()));
+        let usb = root.join("devices/usb1/1-2");
+        std::fs::create_dir_all(&usb).unwrap();
+        std::fs::write(usb.join("idVendor"), "1532").unwrap();
+        let class = root.join("class");
+        for (n, iface) in [("hidraw3", "1-2:1.0"), ("hidraw4", "1-2:1.1")] {
+            let hid = usb.join(iface).join(format!("0003:1532:008F.000{}", &n[6..]));
+            std::fs::create_dir_all(&hid).unwrap();
+            std::fs::create_dir_all(class.join(n)).unwrap();
+            std::os::unix::fs::symlink(&hid, class.join(n).join("device")).unwrap();
+        }
+        let a = super::linux::physical_id(&class, "/dev/hidraw3").unwrap();
+        let b = super::linux::physical_id(&class, "/dev/hidraw4").unwrap();
+        assert_eq!(a, b);
+        assert!(super::linux::physical_id(&class, "/dev/sda").is_none());
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

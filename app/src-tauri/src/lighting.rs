@@ -267,7 +267,7 @@ struct Session {
 /// An open device without firmware effects.
 enum Soft {
     Naga(razer_naga_pro::Naga<FeatureChannel>),
-    Asus(asus_tuf_a14::Backlight<asus_tuf_a14::acpi::AtkAcpi>),
+    Asus(asus_tuf_a14::Backlight<asus_tuf_a14::acpi::SystemAcpi>),
 }
 
 pub struct Lighting {
@@ -295,7 +295,7 @@ pub struct Lighting {
 }
 
 fn app_data() -> PathBuf {
-    ProfileStore::default_root().parent().map(|p| p.to_path_buf()).unwrap_or_else(|| PathBuf::from("."))
+    ps_profiles::paths::data_root()
 }
 
 impl Lighting {
@@ -1331,7 +1331,7 @@ impl Lighting {
                 Ok(Soft::Naga(n))
             }
             Some(a) if a == asus_tuf_a14::ADAPTER => {
-                let acpi = asus_tuf_a14::acpi::AtkAcpi::open().map_err(|e| e.to_string())?;
+                let acpi = asus_tuf_a14::acpi::SystemAcpi::open().map_err(|e| e.to_string())?;
                 let mut b = asus_tuf_a14::Backlight::new(acpi);
                 b.probe().map_err(|e| e.to_string())?;
                 Ok(Soft::Asus(b))

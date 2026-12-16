@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Peripheral Studio: third-party licences</title>
+<style>body{background:#000;color:#ddd;font:14px/1.5 system-ui,sans-serif;max-width:960px;margin:40px auto;padding:0 20px}h1,h2{color:#fff;text-transform:uppercase;letter-spacing:.06em;font-weight:600}h1{font-size:18px}h2{font-size:14px;margin-top:32px}pre{white-space:pre-wrap;background:#111;padding:14px;border-radius:4px;color:#bbb}ul{columns:2}a{color:#fff}</style></head>
+<body>
+<h1>Third-party licences</h1>
+<p>Peripheral Studio is licensed under the Apache License 2.0. It includes the following open-source Rust crates. The licences of the bundled JavaScript packages are in THIRD_PARTY_NOTICES.md.</p>
+<h2>Overview</h2>
+<ul>{{#each overview}}<li><a href="#{{id}}">{{name}}</a> ({{count}})</li>{{/each}}</ul>
+{{#each licenses}}
+<h2 id="{{id}}">{{name}}</h2>
+<p>Used by:</p>
+<ul>{{#each used_by}}<li>{{crate.name}} {{crate.version}}</li>{{/each}}</ul>
+<pre>{{text}}</pre>
+{{/each}}
+</body></html>

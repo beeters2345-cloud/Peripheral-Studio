@@ -7,6 +7,10 @@ license.workspace = true
 authors.workspace = true
 publish.workspace = true
 
+[features]
+# Test builds only: lets PERIPHERAL_STUDIO_UPDATE_FEED point the updater at a local feed.
+update-test = []
+
 [build-dependencies]
 tauri-build = { version = "2.8", features = [] }
 
@@ -26,7 +30,13 @@ ps-hid.workspace = true
 ps-rgb.workspace = true
 ps-profiles.workspace = true
 ps-capture.workspace = true
+ps-extensions.workspace = true
 tauri-plugin-dialog = "2.9"
+tauri-plugin-updater = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-opener = "2"
+semver = "1"
+tokio = { version = "1", features = ["time", "sync"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_UI_Input", "Win32_UI_WindowsAndMessaging", "Win32_System_LibraryLoader", "Win32_Graphics_Gdi", "Win32_System_Power", "Win32_System_SystemServices", "Win32_System_SystemInformation", "Win32_UI_Input_KeyboardAndMouse"] }

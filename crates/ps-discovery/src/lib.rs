@@ -14,6 +14,7 @@ use std::time::Duration;
 use ps_core::{Adapter, Collection, DeviceInfo, ProbeContext};
 
 /// Software that drives devices we support; its presence is reported and defers probes.
+#[cfg_attr(not(windows), allow(dead_code))]
 const WATCHED_PROCESSES: &[&str] = &["oemdrv.exe", "razerappengine.exe", "openrgb.exe", "signalrgb.exe", "armourycrate.exe", "ghelper.exe"];
 
 /// Adapters whose first hardware contact the owner has permitted (Settings → Hardware tests).
@@ -131,15 +132,9 @@ impl Discovery {
     }
 }
 
-#[cfg(windows)]
 fn probe_asus() -> ps_core::Result<u8> {
-    let acpi = asus_tuf_a14::acpi::AtkAcpi::open()?;
+    let acpi = asus_tuf_a14::acpi::SystemAcpi::open()?;
     asus_tuf_a14::Backlight::new(acpi).probe()
-}
-
-#[cfg(not(windows))]
-fn probe_asus() -> ps_core::Result<u8> {
-    Err(ps_core::Error::Hid("not supported on this platform".into()))
 }
 
 /// Runs discovery on a background thread and calls `on_change` with the full list whenever the

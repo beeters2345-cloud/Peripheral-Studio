@@ -23,7 +23,14 @@ pub fn read_model() -> SystemModel {
     }
 }
 
-#[cfg(not(windows))]
+/// Linux: the same SMBIOS strings from `/sys/class/dmi/id` (world-readable).
+#[cfg(target_os = "linux")]
+pub fn read_model() -> SystemModel {
+    let r = |n: &str| std::fs::read_to_string(format!("/sys/class/dmi/id/{n}")).map(|s| s.trim().to_string()).unwrap_or_default();
+    SystemModel { manufacturer: r("sys_vendor"), product: r("product_name"), family: r("product_family"), board: r("board_name"), bios: r("bios_version") }
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn read_model() -> SystemModel {
     SystemModel::default()
 }
@@ -60,7 +67,20 @@ pub fn on_battery() -> Option<bool> {
     }
 }
 
-#[cfg(not(windows))]
+/// Linux: a mains supply in `/sys/class/power_supply` that reports `online`.
+#[cfg(target_os = "linux")]
+pub fn on_battery() -> Option<bool> {
+    let rd = std::fs::read_dir("/sys/class/power_supply").ok()?;
+    for e in rd.flatten() {
+        let p = e.path();
+        if std::fs::read_to_string(p.join("type")).is_ok_and(|t| t.trim() == "Mains") {
+            return std::fs::read_to_string(p.join("online")).ok().map(|o| o.trim() == "0");
+        }
+    }
+    None
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn on_battery() -> Option<bool> {
     None
 }

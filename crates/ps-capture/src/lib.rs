@@ -148,7 +148,7 @@ mod other {
 
     impl Capture {
         pub fn open(_display: Option<&str>) -> Result<Self, CaptureError> {
-            Err(CaptureError::Unavailable("screen capture is only implemented on Windows".into()))
+            Err(CaptureError::Unavailable("Ambient Awareness is not available on Linux yet (Linux support is a beta). It needs screen capture through the desktop portal (Wayland) or X11, which is planned".into()))
         }
         pub fn info(&self) -> &DisplayInfo {
             unreachable!()
@@ -160,7 +160,7 @@ mod other {
             "none"
         }
         pub fn grab(&mut self, _timeout_ms: u32, _out: &mut Image) -> Result<Grab, CaptureError> {
-            Err(CaptureError::Unavailable("screen capture is only implemented on Windows".into()))
+            Err(CaptureError::Unavailable("Ambient Awareness is not available on Linux yet (Linux support is a beta). It needs screen capture through the desktop portal (Wayland) or X11, which is planned".into()))
         }
     }
 

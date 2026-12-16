@@ -1,0 +1,128 @@
+<div align="center">
+
+<img src="app/src-tauri/icons/128x128@2x.png" width="96" alt="Peripheral Studio logo">
+
+# Peripheral Studio
+
+**Open-source lighting and device control for gaming peripherals.**
+One monochrome, Synapse-style app for keyboards, mice and laptop backlights from different brands.
+
+[Download](https://github.com/beeters2345-cloud/Peripheral-Studio/releases/latest) ·
+[Changelog](CHANGELOG.md) ·
+[Supported devices](docs/hardware-compatibility.md) ·
+[Build from source](docs/building.md) ·
+[Contribute](CONTRIBUTING.md)
+
+![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-white?style=flat-square&labelColor=111)
+![Linux](https://img.shields.io/badge/Linux-beta-white?style=flat-square&labelColor=111)
+![License](https://img.shields.io/badge/license-Apache--2.0-white?style=flat-square&labelColor=111)
+
+</div>
+
+---
+
+<p align="center">
+  <img src="docs/images/dashboard.jpg" width="49%" alt="Dashboard with the connected devices">
+  <img src="docs/images/updates.jpg" width="49%" alt="Settings, Updates">
+</p>
+<p align="center"><sub>Screenshots from the app's built-in demo mode, which shows simulated devices.</sub></p>
+
+## What it does
+
+| | |
+|---|---|
+| **Lighting** | Hardware effects, per-key colours, brightness and speed. Live software effects such as static, breathing, spectrum, wave, reactive and more. |
+| **Chroma Studio** | Layered effects you can paint across devices, and desk scenes that span your whole setup. |
+| **Ambient Awareness** | Lighting that follows what is on your screen. On a single-colour backlight it follows how bright the screen is. *(Windows)* |
+| **Audio reactive** | Audio meter and visualiser effects driven by what your PC is playing. *(Windows)* |
+| **Calibration** | Colour calibration per device, and adaptive calibration per lighting zone for LEDs that misbehave at some colours. |
+| **Automatic updates** | Updates download in the background, are verified with a signature, and install when you choose Restart now. |
+
+Peripheral Studio has no account and stores everything on your computer. Its only internet access is the update check, which reads release information from GitHub.
+
+## Supported devices
+
+| Device | Status | Notes |
+|---|---|---|
+| AULA F75 (wired) | **Supported** | Hardware effects, per-key colours, live streaming. Verified on hardware. |
+| Razer Naga Pro (wired) | **Supported** | Live lighting for the logo, scroll wheel and side panel. Verified on hardware. Wireless use is not verified. |
+| ASUS TUF Gaming A14 keyboard (FA401W) | **Supported** | Single-zone white backlight with four levels. Verified on hardware. |
+
+All hardware verification so far was done on Windows on the maintainer's own devices. Linux device support has not been verified on hardware yet. Details, and what is not implemented, are in [docs/hardware-compatibility.md](docs/hardware-compatibility.md).
+
+## Supported systems
+
+| System | Status |
+|---|---|
+| Windows 11, Windows 10 (64-bit) | **Primary platform** |
+| Linux x86-64 (Linux Mint, Ubuntu, Debian, Fedora) | **Beta**: lighting control only. Ambient Awareness and audio effects are not available yet. See [docs/linux.md](docs/linux.md). |
+
+## Install
+
+Download from the [latest release](https://github.com/beeters2345-cloud/Peripheral-Studio/releases/latest):
+
+| File | For |
+|---|---|
+| `PeripheralStudio-Setup-x64.exe` | **Windows, recommended.** Installs for your user only, with no administrator rights. Updates itself automatically. |
+| `PeripheralStudio-Portable-x64.zip` | Windows, no installation. Keeps its settings in a `data` folder next to the program and never updates itself. |
+| `PeripheralStudio-Linux-Beta-x64.AppImage` | Linux, any distribution. Updates itself automatically. |
+| `PeripheralStudio-Linux-Beta-amd64.deb` | Linux Mint, Ubuntu, Debian |
+| `PeripheralStudio-Linux-Beta-x86_64.rpm` | Fedora |
+
+The Windows installer is not code-signed yet, so Windows SmartScreen may show "Windows protected your PC". Choose **More info**, then **Run anyway**. Each release lists SHA-256 checksums so you can confirm the download. Updates are always verified with the project's update signing key.
+
+**Linux:** the DEB and RPM packages install udev rules that give your user access to the supported devices. For the AppImage, see [docs/linux.md](docs/linux.md).
+
+## Updates
+
+Installed copies check GitHub Releases shortly after start-up and every six hours. A new version downloads in the background and is verified against the project's signing key. Then **Update ready** appears with **Restart Now**, **Later** and **View Changes**. After you choose Later, the update installs when you next quit from the tray. Your settings, profiles and calibrations are backed up before every update and are never reset.
+
+Settings › Updates shows the version, the channel (Stable or Beta), the update history, and a button to check now. More detail is in [docs/updates.md](docs/updates.md).
+
+## Build from source
+
+You need Rust (stable), Node.js 22 or newer and pnpm. Linux also needs the WebKitGTK development packages.
+
+```sh
+cd app
+pnpm install
+pnpm tauri dev          # run in development
+pnpm tauri build        # build installers into target/release/bundle
+```
+
+Full instructions, tests and the demo mode (`?demo`) are in [docs/building.md](docs/building.md).
+
+## Known limitations
+
+- Linux is a beta. Ambient Awareness, audio-reactive effects and reactive key effects are not available there yet.
+- Key remapping, macros, DPI and power settings are not implemented yet.
+- The Windows installer has no Authenticode signature yet (SmartScreen warning).
+- Restoring an earlier version is not automatic: reinstall it from the Releases page.
+
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| A device is not listed | Use a supported connection (wired for the Naga Pro). Close other lighting software such as Synapse, the AULA app, Armoury Crate or OpenRGB; Peripheral Studio tells you when it detects one. |
+| A device is listed but does not light up | Open **Settings › Hardware tests** and allow the device. Peripheral Studio sends nothing to a device until you allow it. |
+| Linux: "Permission denied" | Install the udev rules ([docs/linux.md](docs/linux.md)), then unplug the device and plug it back in. |
+| An update failed | Settings › Updates shows the reason and a **Retry** button. The current version keeps running unchanged. |
+
+## Roadmap
+
+- Linux: screen capture through the desktop portal (Wayland) and X11, PipeWire audio, and hardware verification.
+- Key remapping, macros, DPI and power settings for the supported devices.
+- A community extension registry: device definitions, layouts, effects and presets. The [manifest format](docs/extensions/README.md) is already defined.
+- Code-signed Windows installer.
+
+## Contributing
+
+Bug reports, device captures and pull requests are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) first. Hardware changes have strict rules, because a wrong command can affect a real device.
+
+Security problems: see [SECURITY.md](SECURITY.md).
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE), [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+AULA, Razer and ASUS are trademarks of their owners. Peripheral Studio is an independent project and is not affiliated with or endorsed by them.

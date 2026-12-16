@@ -1,0 +1,18 @@
+name: Device support request
+description: Ask for a new device
+labels: [device]
+body:
+  - type: input
+    id: model
+    attributes: { label: Device model }
+    validations: { required: true }
+  - type: input
+    id: ids
+    attributes: { label: USB VID:PID, description: "lsusb on Linux; Device Manager › Hardware Ids on Windows", placeholder: "1532:008F" }
+    validations: { required: true }
+  - type: textarea
+    id: features
+    attributes: { label: Features you need, description: Lighting zones, effects, DPI and so on }
+  - type: textarea
+    id: captures
+    attributes: { label: Captures, description: "USB captures of the vendor app changing settings help most. Remove serial numbers." }

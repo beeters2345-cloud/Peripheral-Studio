@@ -8,9 +8,11 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod ambient;
+mod changelog;
 mod keyinput;
 mod lighting;
 mod reference;
+mod updates;
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -23,6 +25,8 @@ use ps_profiles::LightingProfile;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WindowEvent};
+use tauri_plugin_autostart::ManagerExt as _;
+use updates::Updates;
 
 #[derive(Default)]
 struct Devices(Arc<Mutex<Vec<DeviceInfo>>>);
@@ -34,12 +38,74 @@ fn list_devices(state: State<'_, Devices>) -> Vec<DeviceInfo> {
     state.0.lock().map(|d| d.clone()).unwrap_or_default()
 }
 
+/// Set when the data folder could not be migrated at start-up (shown in Settings).
+static MIGRATION_ERROR: Mutex<Option<String>> = Mutex::new(None);
+
 #[tauri::command]
 fn app_info() -> serde_json::Value {
     serde_json::json!({
         "version": env!("CARGO_PKG_VERSION"),
         "license": env!("CARGO_PKG_LICENSE"),
+        "platform": std::env::consts::OS,
+        "arch": std::env::consts::ARCH,
+        "kind": updates::InstallKind::detect(),
+        // Linux builds are a beta until promoted on purpose.
+        "beta_platform": cfg!(target_os = "linux"),
+        "data_dir": ps_profiles::paths::data_root(),
+        "extensions_dir": ps_profiles::paths::extensions_root(),
+        "extension_api": ps_extensions::API_VERSION,
+        "migration_error": MIGRATION_ERROR.lock().ok().and_then(|e| e.clone()),
     })
+}
+
+/// Opens a page of this project on GitHub in the default browser. Nothing else may be opened.
+#[tauri::command]
+fn open_project_page(app: AppHandle, url: String) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    let base = format!("https://github.com/{}", updates::REPO);
+    if url != base && !url.starts_with(&format!("{base}/")) {
+        return Err("Only Peripheral Studio's own GitHub pages can be opened.".into());
+    }
+    app.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())
+}
+
+/// Installed extensions (declarative content only; nothing is executed), with any problem found.
+#[tauri::command]
+fn extensions_list() -> Vec<ps_extensions::Installed> {
+    ps_extensions::installed(&ps_profiles::paths::extensions_root(), env!("CARGO_PKG_VERSION"), std::env::consts::OS)
+}
+
+/// Launch at login (Windows registry Run key / XDG autostart entry), started hidden in the tray.
+#[tauri::command]
+fn autostart_get(app: AppHandle) -> Result<bool, String> {
+    app.autolaunch().is_enabled().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn autostart_set(app: AppHandle, on: bool) -> Result<bool, String> {
+    let a = app.autolaunch();
+    if on { a.enable() } else { a.disable() }.map_err(|e| e.to_string())?;
+    a.is_enabled().map_err(|e| e.to_string())
+}
+
+/// Brings the data folder to the current layout before anything reads it.
+fn migrate_data() {
+    let root = ps_profiles::paths::data_root();
+    match ps_profiles::schema::prepare(&root, env!("CARGO_PKG_VERSION"), |i, n, label| {
+        if n > 0 && label != "done" {
+            log::info!("migrating settings: step {} of {n}: {label}", i + 1);
+        }
+    }) {
+        Ok(r) if r.newer_data => log::warn!("settings were written by a newer Peripheral Studio (layout {}); left unchanged", r.from),
+        Ok(r) if !r.steps.is_empty() => log::info!("settings migrated from layout {} to {} (backup in {:?})", r.from, r.to, r.backup),
+        Ok(_) => {}
+        Err(e) => {
+            log::error!("settings migration failed: {e}");
+            if let Ok(mut m) = MIGRATION_ERROR.lock() {
+                *m = Some(e);
+            }
+        }
+    }
 }
 
 /// Runs blocking device work off the UI thread.
@@ -333,9 +399,15 @@ fn show_main(app: &AppHandle) {
 fn main() {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
 
+    migrate_data();
+    let started_hidden = std::env::args().any(|a| a == "--minimized");
+
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_autostart::Builder::new().args(["--minimized"]).app_name("Peripheral Studio").build())
         .manage(Devices::default())
         .invoke_handler(tauri::generate_handler![
             list_devices,
@@ -387,9 +459,30 @@ fn main() {
             reference::reference_show,
             reference::reference_hide,
             reference::reference_pattern,
+            autostart_get,
+            extensions_list,
+            open_project_page,
+            autostart_set,
+            updates::update_state,
+            updates::update_check,
+            updates::update_set_prefs,
+            updates::update_restart,
+            updates::update_later,
+            updates::update_startup_ok,
+            updates::update_ack,
+            updates::changelog_text,
         ])
-        .setup(|app| {
+        .setup(move |app| {
             let handle = app.handle().clone();
+            let up = Updates::new(handle.clone());
+            up.on_start();
+            app.manage(up.clone());
+            up.start();
+            if !started_hidden {
+                if let Some(w) = app.get_webview_window("main") {
+                    let _ = w.show();
+                }
+            }
             let store = app.state::<Devices>().0.clone();
             let svc = Lighting::new(handle.clone(), store.clone(), ambient::CaptureHub::new());
             app.manage(svc.clone());
@@ -420,7 +513,12 @@ fn main() {
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, e| match e.id.as_ref() {
                     "show" => show_main(app),
-                    "quit" => app.exit(0),
+                    "quit" => {
+                        if let Some(u) = app.try_state::<Arc<Updates>>() {
+                            u.quitting();
+                        }
+                        app.exit(0)
+                    }
                     _ => {}
                 })
                 .on_tray_icon_event(|tray, e| {
@@ -449,6 +547,10 @@ fn main() {
             // Stop live output so the keyboard returns to its own stored effect.
             if let Some(svc) = app.try_state::<Arc<Lighting>>() {
                 svc.stop_all();
+            }
+            // After "Later": finish the staged update now that the user quit from the tray.
+            if let Some(u) = app.try_state::<Arc<Updates>>() {
+                u.on_exit();
             }
         }
     });

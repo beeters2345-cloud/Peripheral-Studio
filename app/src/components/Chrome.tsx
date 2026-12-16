@@ -12,11 +12,12 @@ export function deviceTabLabel(d: DeviceInfo) {
   return d.name.replace(/^(Razer|AULA)\s+/i, "");
 }
 
-export function TabStrip({ tabs, active, devices, onSelect }: {
+export function TabStrip({ tabs, active, devices, onSelect, beta }: {
   tabs: Tab[];
   active: Tab;
   devices: DeviceInfo[];
   onSelect: (t: Tab) => void;
+  beta?: boolean;
 }) {
   return (
     <div className="tabstrip" data-tauri-drag-region>
@@ -44,6 +45,7 @@ export function TabStrip({ tabs, active, devices, onSelect }: {
           </button>
         );
       })}
+      {beta && <span className="beta-badge" title="Linux support is a beta: some features are unavailable and device support is not yet verified on hardware">Beta</span>}
       <div className="drag" data-tauri-drag-region />
       <div className="winctl">
         <button aria-label="Minimize" onClick={() => win.minimize()}><Minimize /></button>
@@ -54,7 +56,7 @@ export function TabStrip({ tabs, active, devices, onSelect }: {
   );
 }
 
-export function NavBar({ title, canBack, canForward, onBack, onForward, onRefresh, onSettings }: {
+export function NavBar({ title, canBack, canForward, onBack, onForward, onRefresh, onSettings, indicator }: {
   title: string;
   canBack: boolean;
   canForward: boolean;
@@ -62,6 +64,7 @@ export function NavBar({ title, canBack, canForward, onBack, onForward, onRefres
   onForward: () => void;
   onRefresh: () => void;
   onSettings: () => void;
+  indicator?: ReactNode;
 }) {
   return (
     <div className="navbar" data-tauri-drag-region>
@@ -72,6 +75,7 @@ export function NavBar({ title, canBack, canForward, onBack, onForward, onRefres
       </div>
       <div className="title" data-tauri-drag-region>{title}</div>
       <div className="right">
+        {indicator}
         <button className="iconbtn" aria-label="Settings" title="Settings" onClick={onSettings}><Gear /></button>
       </div>
     </div>

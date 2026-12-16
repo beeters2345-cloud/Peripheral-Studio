@@ -217,10 +217,54 @@ export function installDemo() {
 
   const status = (id: string) => ({ device: id, state: target[id]?.kind === "scene" ? "streaming" : "synced", message: target[id]?.kind === "scene" ? "Streaming live (demo)." : "Stored on the keyboard (demo).", backup: null });
 
+  // Demo only (development `?demo` build, never shipped): a simulated update so the update UI can
+  // be reviewed without a release. `demoUpdate()` in the console runs check → download → ready.
+  const now = () => Date.now();
+  const upd: Any = {
+    current: "0.1.0", platform: "windows", arch: "x86_64", kind: "installer", portable: false,
+    release_page: "https://github.com/beeters2345-cloud/Peripheral-Studio/releases",
+    status: { phase: "up_to_date", version: null, notes: null, received: 0, total: null, since: now(), error: null, retry_at: null, message: null },
+    stored: { prefs: { channel: "stable", auto_check: true, auto_download: true, install_on_quit: true }, last_check: Math.floor(now() / 1000) - 600, last_success: Math.floor(now() / 1000) - 600, latest: "0.1.0", latest_notes: null, staged: null, paused_version: null, dismissed: null,
+      history: [{ from: "0.0.9", to: "0.1.0", at: Math.floor(now() / 1000) - 86400, outcome: "installed", detail: "" }] },
+  };
+  const demoNotes = "### Added\n- Demo release notes for the simulated update.\n\n### Fixed\n- Nothing real: this is the `?demo` build.";
+  const setUpd = (st: Any) => { upd.status = { ...upd.status, ...st }; emit("update-status", upd.status); };
+  (globalThis as Any).demoUpdate = (fail = false) => {
+    setUpd({ phase: "checking", version: null, since: now(), received: 0, total: null, error: null });
+    setTimeout(() => {
+      const total = 9_400_000; let got = 0;
+      setUpd({ phase: "downloading", version: "0.2.0", notes: demoNotes, since: now(), received: 0, total });
+      const id = setInterval(() => {
+        got = Math.min(total, got + 310_000);
+        setUpd({ received: got });
+        if (got >= total) {
+          clearInterval(id);
+          setUpd({ phase: "verifying", since: now() });
+          setTimeout(() => {
+            if (fail) { setUpd({ phase: "error", error: "The download's signature is not valid. It was discarded and nothing was installed.", since: now() }); return; }
+            upd.stored.latest = "0.2.0"; upd.stored.latest_notes = demoNotes; upd.stored.staged = { version: "0.2.0", notes: demoNotes, size: total };
+            setUpd({ phase: "ready", since: now() });
+          }, 900);
+        }
+      }, 250);
+    }, 1200);
+  };
+
   mockIPC((cmd, args: Any) => {
     switch (cmd) {
+      case "update_state": return upd;
+      case "update_check": (globalThis as Any).demoUpdate(); return upd;
+      case "update_set_prefs": upd.stored.prefs = args.prefs; return upd;
+      case "update_later": upd.stored.dismissed = upd.status.version; return null;
+      case "update_restart": setUpd({ phase: "installing", since: now() }); return null;
+      case "update_startup_ok": return new URLSearchParams(location.search).has("updated") ? { from: "0.0.9", to: "0.1.0", notes: demoNotes } : null;
+      case "update_ack": return null;
+      case "changelog_text": return "# Changelog\n\n## [0.1.0] - demo\n\n### Added\n- Demo changelog entry.";
+      case "autostart_get": return false;
+      case "autostart_set": return args.on;
+      case "open_project_page": return null;
       case "list_devices": return devices;
-      case "app_info": return { version: "demo", license: "Apache-2.0" };
+      case "app_info": return { version: "demo", license: "Apache-2.0", platform: "windows", arch: "x86_64", kind: "installer", beta_platform: new URLSearchParams(location.search).has("linux") };
       case "f75_effects": throw new Error("demo: use the built-in effect list");
       case "settings_get": return settings;
       case "hardware_output_set": {

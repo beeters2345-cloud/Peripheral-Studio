@@ -1,0 +1,19 @@
+{
+  "apiVersion": 1,
+  "id": "io.github.example.naga-pro-presets",
+  "name": "Naga Pro lighting presets",
+  "version": "1.0.0",
+  "author": { "name": "Example Author", "url": "https://github.com/example" },
+  "description": "Example extension: two lighting scenes and a calibration starting point for the Razer Naga Pro.",
+  "license": "MIT",
+  "minAppVersion": "0.1.0",
+  "platforms": ["windows", "linux"],
+  "devices": [{ "vid": "1532", "pid": "008f", "name": "Razer Naga Pro (wired)" }],
+  "permissions": [],
+  "dependencies": {},
+  "contents": [
+    { "kind": "lighting-effect", "path": "effects/ocean.json" },
+    { "kind": "calibration-profile", "path": "calibration/side-panel.json" }
+  ],
+  "repository": "example/naga-pro-presets"
+}

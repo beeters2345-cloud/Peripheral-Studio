@@ -1,0 +1,57 @@
+# Runs when a maintainer publishes a release. Verifies every package signature against the public
+# key in the tagged source, then updates the static update feed (stable.json or beta.json on the
+# `update-feed` release) that installed copies read. Drafts and failed builds never get here.
+name: Publish update feed
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-feed
+  cancel-in-progress: false
+
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Download and verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          mkdir dist
+          gh release download "$TAG" --dir dist --pattern 'latest.json' --pattern 'PeripheralStudio-Setup-x64.exe' --pattern 'PeripheralStudio-Linux-Beta-*'
+          node tools/release/release.mjs verify dist/latest.json dist
+          v=$(node -p "require('./dist/latest.json').version")
+          [ "v$v" = "$TAG" ] || { echo "::error::feed version $v does not match tag $TAG"; exit 1; }
+      - name: Update the feed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          if ! gh release view update-feed >/dev/null 2>&1; then
+            gh release create update-feed --prerelease --title "Update feed (used by the app, do not delete)" \
+              --notes "Static update metadata read by installed copies of Peripheral Studio. Written by the publish-feed workflow."
+          fi
+          mkdir -p cur
+          gh release download update-feed --dir cur --pattern '*.json' || true
+          newer() { node -e 'const [a,b]=process.argv.slice(1);const p=v=>{const [m,pre]=v.split("-");return [...m.split(".").map(Number),pre?0:1,pre||""]};const x=p(a),y=p(b);for(let i=0;i<5;i++){if(x[i]>y[i])process.exit(0);if(x[i]<y[i])process.exit(1)}process.exit(1)' "$1" "$2"; }
+          v=$(node -p "require('./dist/latest.json').version")
+          upload=()
+          if [ "$PRERELEASE" != "true" ]; then
+            cp dist/latest.json stable.json; upload+=(stable.json)
+          fi
+          beta_cur=$(node -p "try{require('./cur/beta.json').version}catch{'0.0.0'}")
+          if newer "$v" "$beta_cur"; then cp dist/latest.json beta.json; upload+=(beta.json); fi
+          if [ ${#upload[@]} -gt 0 ]; then gh release upload update-feed "${upload[@]}" --clobber; fi
+          echo "published ${upload[*]} for $v"

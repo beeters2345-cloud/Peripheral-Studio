@@ -9,6 +9,7 @@ import { DevicePage, DeviceSubnav } from "./pages/Device";
 import { Dashboard, DeviceList, GlobalShortcuts, HOME_TABS, type HomeTab } from "./pages/Home";
 import { Settings, SETTINGS_TABS, type SettingsTab } from "./pages/Settings";
 import type { DeviceInfo } from "./types";
+import { UpdateIndicator, UpdatesProvider } from "./updates/UpdateUI";
 
 interface Location {
   tab: Tab;
@@ -29,8 +30,9 @@ export default function App() {
 
   // Start-up: the real first contacts with the core, reported as they happen.
   const [attempt, setAttempt] = useState(0);
+  const [beta, setBeta] = useState(false);
   const bootTasks = useMemo<BootTask[]>(() => backend ? [
-    { id: "core", label: "Connecting to the Peripheral Studio core", run: async () => { const i = await appInfo(); return i ? `Version ${i.version}` : undefined; } },
+    { id: "core", label: "Connecting to the Peripheral Studio core", run: async () => { const i = await appInfo(); setBeta(!!i?.beta_platform); return i ? `Version ${i.version}${i.beta_platform ? " (Linux beta)" : ""}` : undefined; } },
     { id: "devices", label: "Detecting connected devices", run: async () => {
       const list = await listDevices();
       setDevices(list);
@@ -128,8 +130,9 @@ export default function App() {
   );
 
   return (
+    <UpdatesProvider ready={backend && boot.done && !boot.failed}>
     <div className="app">
-      <TabStrip tabs={tabs} active={loc.tab} devices={devices} onSelect={openTab} />
+      <TabStrip tabs={tabs} active={loc.tab} devices={devices} onSelect={openTab} beta={beta} />
       <NavBar
         title={title}
         canBack={nav.pos > 0}
@@ -138,8 +141,10 @@ export default function App() {
         onForward={() => setNav((n) => ({ ...n, pos: Math.min(n.history.length - 1, n.pos + 1) }))}
         onRefresh={refresh}
         onSettings={() => openTab({ kind: "settings" })}
+        indicator={<UpdateIndicator onOpen={() => go({ tab: { kind: "settings" }, sub: "updates" })} />}
       />
       {activeDevice?.layout ? <LightingProvider key={activeDevice.id} device={activeDevice}>{main}</LightingProvider> : main}
     </div>
+    </UpdatesProvider>
   );
 }

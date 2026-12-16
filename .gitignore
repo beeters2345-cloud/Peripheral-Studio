@@ -36,3 +36,33 @@ Thumbs.db
 /research/re/
 backups/
 /build/
+
+# Release and local build outputs
+/build/
+/dist-release/
+/release/
+*.AppImage
+*.deb
+*.rpm
+*-setup.exe
+*.msi
+
+# Secrets: never commit signing keys, certificates or environment files
+*.key
+*.key.pub.local
+*.pem
+*.pfx
+*.p12
+*.snk
+.env
+.env.*
+!.env.example
+
+# Local tooling state
+.claude/settings.local.json
+.vscode/
+*.log
+/app/node_modules/
+
+# Generated during release builds
+/app/src-tauri/licenses/

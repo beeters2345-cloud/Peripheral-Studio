@@ -12,6 +12,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+#[cfg_attr(not(windows), allow(dead_code))]
 const LINGER: Duration = Duration::from_secs(2);
 /// Envelope: fast rise, slower fall (seconds), so beats read as pulses.
 const ATTACK: f32 = 0.025;
@@ -86,6 +87,7 @@ impl AudioMeter {
     }
 }
 
+#[cfg_attr(not(windows), allow(dead_code))]
 fn wanted(sh: &Shared) -> bool {
     sh.wanted.lock().map(|w| w.elapsed() < LINGER).unwrap_or(false)
 }
@@ -159,7 +161,7 @@ fn run(sh: &Shared) -> Result<(), String> {
 
 #[cfg(not(windows))]
 fn run(_: &Shared) -> Result<(), String> {
-    Err("audio capture is only available on Windows".into())
+    Err("audio-reactive effects are not available on Linux yet (Linux support is a beta); they need PipeWire or PulseAudio capture, which is planned".into())
 }
 
 #[cfg(test)]

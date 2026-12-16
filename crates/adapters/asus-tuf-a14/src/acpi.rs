@@ -102,6 +102,123 @@ pub fn device_get(acpi: &mut dyn Acpi, device: u32) -> Result<u32> {
     acpi.call(METHOD_DSTS, &pair(device, 0))
 }
 
+/// The platform's keyboard backlight interface: the ATK driver on Windows, the kernel's
+/// `asus-wmi` LED class device on Linux.
+#[cfg(windows)]
+pub type SystemAcpi = AtkAcpi;
+#[cfg(target_os = "linux")]
+pub type SystemAcpi = LinuxBacklight;
+#[cfg(not(any(windows, target_os = "linux")))]
+pub type SystemAcpi = Unsupported;
+
+/// Linux: the same two calls, answered from `/sys/class/leds/asus::kbd_backlight`, which the
+/// kernel's `asus-wmi` driver creates on these laptops (its four levels are the same 0..=3).
+///
+/// * Level reads come from `brightness` (world-readable).
+/// * Level writes go through systemd-logind's `Session.SetBrightness("leds", …)`, which the user of
+///   the active local session may call without root; a direct sysfs write is tried only if
+///   logind is unavailable (it needs write permission, normally root).
+/// * Lighting mode writes go to `kbd_rgb_mode` (root-only by default). Static mode is the
+///   driver's default after boot, so when that file is not writable Static is accepted as is
+///   and Breathe is reported as unavailable instead of being faked.
+#[cfg(target_os = "linux")]
+pub struct LinuxBacklight {
+    dir: std::path::PathBuf,
+}
+
+#[cfg(target_os = "linux")]
+pub const LINUX_LED: &str = "asus::kbd_backlight";
+
+#[cfg(target_os = "linux")]
+impl LinuxBacklight {
+    pub fn open() -> Result<Self> {
+        Self::open_at(std::path::Path::new("/sys/class/leds").join(LINUX_LED))
+    }
+
+    /// Opens the LED folder `dir` (tests point this at a fake sysfs tree).
+    pub fn open_at(dir: std::path::PathBuf) -> Result<Self> {
+        let max = std::fs::read_to_string(dir.join("max_brightness"))
+            .map_err(|_| Error::Hid("the asus-wmi keyboard backlight (/sys/class/leds/asus::kbd_backlight) is not present. Is the asus-wmi kernel module loaded?".into()))?;
+        if max.trim() != "3" {
+            return Err(Error::Hid(format!("unexpected keyboard backlight range 0..{} (expected 0..3)", max.trim())));
+        }
+        Ok(Self { dir })
+    }
+
+    fn level(&self) -> Result<u32> {
+        let v = std::fs::read_to_string(self.dir.join("brightness")).map_err(|e| Error::Hid(format!("could not read the backlight level: {e}")))?;
+        v.trim().parse::<u32>().map_err(|_| Error::Reply(format!("unreadable backlight level {v:?}")))
+    }
+
+    fn set(&self, level: u32) -> Result<()> {
+        let name = self.dir.file_name().and_then(|n| n.to_str()).unwrap_or(LINUX_LED);
+        let logind = std::process::Command::new("busctl")
+            .args(["call", "--system", "--quiet", "org.freedesktop.login1", "/org/freedesktop/login1/session/auto", "org.freedesktop.login1.Session", "SetBrightness", "ssu", "leds", name, &level.to_string()])
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::piped())
+            .output();
+        match logind {
+            Ok(o) if o.status.success() => Ok(()),
+            other => {
+                let why = match other {
+                    Ok(o) => String::from_utf8_lossy(&o.stderr).trim().to_string(),
+                    Err(e) => e.to_string(),
+                };
+                std::fs::write(self.dir.join("brightness"), level.to_string())
+                    .map_err(|e| Error::Hid(format!("could not set the backlight level (logind: {why}; sysfs: {e})")))
+            }
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+impl Acpi for LinuxBacklight {
+    fn call(&mut self, method: u32, args: &[u8]) -> Result<u32> {
+        let word = |i: usize| args.get(i..i + 4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]));
+        let device = word(0).ok_or_else(|| Error::Reply("short ACPI request".into()))?;
+        match (method, device) {
+            (METHOD_DSTS, TUF_KB_BRIGHTNESS) => Ok(PRESENCE | self.level()?),
+            (METHOD_DSTS, TUF_KB_MODE2) => Ok(if self.dir.join("kbd_rgb_mode").exists() { PRESENCE } else { 0 }),
+            (METHOD_DEVS, TUF_KB_BRIGHTNESS) => {
+                let v = word(4).ok_or_else(|| Error::Reply("short ACPI request".into()))?;
+                self.set(v & 0x7F)?;
+                Ok(1)
+            }
+            (METHOD_DEVS, TUF_KB_MODE2) => {
+                // [cmd, mode, r, g, b, speed] after the device id, as `kbd_rgb_mode` takes them.
+                let b = args.get(4..10).ok_or_else(|| Error::Reply("short mode request".into()))?;
+                let text = b.iter().map(|x| x.to_string()).collect::<Vec<_>>().join(" ");
+                match std::fs::write(self.dir.join("kbd_rgb_mode"), &text) {
+                    Ok(()) => Ok(1),
+                    // Not writable for this user: the driver's default (static) is what we need.
+                    Err(_) if b[1] == Mode::Static as u8 => Ok(1),
+                    Err(_) => Err(Error::Hid("the keyboard's own breathing needs write access to kbd_rgb_mode on Linux (root only by default); use a software effect instead".into())),
+                }
+            }
+            _ => Err(Error::NotAllowed((device & 0xFF) as u8)),
+        }
+    }
+}
+
+/// Other systems: no keyboard backlight interface.
+#[cfg(not(any(windows, target_os = "linux")))]
+pub struct Unsupported;
+
+#[cfg(not(any(windows, target_os = "linux")))]
+impl Unsupported {
+    pub fn open() -> Result<Self> {
+        Err(Error::Hid("the ASUS keyboard backlight is not supported on this system".into()))
+    }
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
+impl Acpi for Unsupported {
+    fn call(&mut self, _: u32, _: &[u8]) -> Result<u32> {
+        Err(Error::Hid("not supported".into()))
+    }
+}
+
 /// The real driver (Windows). Opened only after the owner permits hardware access.
 #[cfg(windows)]
 pub struct AtkAcpi {
@@ -180,5 +297,20 @@ mod tests {
             assert!(device_set(&mut Never, dev, 1).is_err());
             assert!(device_get(&mut Never, dev).is_err());
         }
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn linux_backend_reads_levels_and_refuses_other_devices() {
+        let d = std::env::temp_dir().join(format!("ps-asus-led-{}", std::process::id())).join(LINUX_LED);
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join("max_brightness"), "3\n").unwrap();
+        std::fs::write(d.join("brightness"), "2\n").unwrap();
+        let mut b = LinuxBacklight::open_at(d.clone()).unwrap();
+        assert_eq!(device_get(&mut b, TUF_KB_BRIGHTNESS).unwrap(), PRESENCE | 2);
+        assert!(device_get(&mut b, 0x0012_0075).is_err(), "fans and other devices stay off-limits");
+        std::fs::write(d.join("max_brightness"), "255\n").unwrap();
+        assert!(LinuxBacklight::open_at(d.clone()).is_err(), "an unexpected range is refused");
+        let _ = std::fs::remove_dir_all(d.parent().unwrap());
     }
 }

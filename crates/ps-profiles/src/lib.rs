@@ -4,6 +4,9 @@
 //! A profile holds the adapter's own hardware settings (opaque JSON the adapter validates, e.g.
 //! `aula_f75::lighting::HardwareLighting`), a device-independent Studio scene, and which is in use.
 
+pub mod paths;
+pub mod schema;
+
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -141,13 +144,9 @@ impl ProfileStore {
         Self { root: root.into() }
     }
 
-    /// The default location: `%APPDATA%\PeripheralStudio\profiles` (or `$HOME/.config/...`).
+    /// The default location: `profiles` under [`paths::data_root`].
     pub fn default_root() -> PathBuf {
-        let base = std::env::var_os("APPDATA")
-            .map(PathBuf::from)
-            .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
-            .unwrap_or_else(|| PathBuf::from("."));
-        base.join("PeripheralStudio").join("profiles")
+        paths::data_root().join("profiles")
     }
 
     fn dir(&self, adapter: &str) -> Result<PathBuf> {

@@ -4,10 +4,14 @@ import { Card, FeatureRow } from "../components/Blocks";
 import { Segmented, Toggle } from "../components/Controls";
 import { motionMode, setMotion, useMotionSetting, type MotionSetting } from "../motion";
 import { api, type Settings as AppSettings } from "../lighting/api";
+import { invoke } from "@tauri-apps/api/core";
+import { hasBackend, type AppInfo } from "../backend";
+import { UpdatesSettings } from "../updates/UpdateUI";
 
-export type SettingsTab = "general" | "hardware" | "about";
+export type SettingsTab = "general" | "updates" | "hardware" | "about";
 export const SETTINGS_TABS: { id: SettingsTab; label: string }[] = [
   { id: "general", label: "General" },
+  { id: "updates", label: "Updates" },
   { id: "hardware", label: "Hardware tests" },
   { id: "about", label: "About" },
 ];
@@ -67,6 +71,25 @@ const MOTION: { id: MotionSetting; label: string; title: string }[] = [
   { id: "off", label: "Off", title: "No interface animation" },
 ];
 
+function StartupRow() {
+  const [on, setOn] = useState<boolean | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    if (!hasBackend()) return;
+    invoke<boolean>("autostart_get").then(setOn).catch((e) => setErr(String(e?.message ?? e)));
+  }, []);
+  const set = (v: boolean) => invoke<boolean>("autostart_set", { on: v }).then(setOn).catch((e) => setErr(String(e?.message ?? e)));
+  return (
+    <div className="setting-row">
+      <div className="setting-text">
+        <span className="flabel">Launch at startup</span>
+        <span className="fnote">{err ?? "Starts hidden in the tray when you sign in, so your lighting is restored without opening a window."}</span>
+      </div>
+      <Toggle checked={!!on} disabled={on === null} onChange={set} />
+    </div>
+  );
+}
+
 function InterfaceCard() {
   const setting = useMotionSetting();
   const mode = motionMode(setting);
@@ -87,25 +110,26 @@ function InterfaceCard() {
 }
 
 export function Settings({ tab }: { tab: SettingsTab }) {
-  const [info, setInfo] = useState<{ version: string; license: string } | null>(null);
+  const [info, setInfo] = useState<AppInfo | null>(null);
   useEffect(() => {
     appInfo().then(setInfo).catch(() => setInfo(null));
   }, []);
 
   if (tab === "hardware") return <HardwareTests />;
+  if (tab === "updates") return <UpdatesSettings />;
 
   if (tab === "general") {
     return (
       <div className="stack">
         <Card title="Application">
           <FeatureRow f={{ id: "app.tray", page: "general", label: "Keep running in the tray when the window is closed", support: "software", note: "Always on: closing the window hides it. Use Quit in the tray menu to exit." }} />
-          <FeatureRow f={{ id: "app.startup", page: "general", label: "Launch at Windows startup", support: "not_implemented", note: "Arrives with the installer in Stage 7." }} />
+          <StartupRow />
           <FeatureRow f={{ id: "app.language", page: "general", label: "Language", support: "not_implemented", note: "English only for now." }} />
         </Card>
         <InterfaceCard />
         <Card title="Privacy">
           <p style={{ color: "var(--text-2)", lineHeight: 1.5, margin: 0 }}>
-            Peripheral Studio works offline. It has no account, sends nothing over the internet and stores profiles on this computer only. Ambient Awareness samples the screen in memory, only while an ambient effect is running, and never saves or transmits it.
+            Peripheral Studio has no account and stores profiles on this computer only. Its only internet access is the update check: it downloads release information and updates from GitHub, and sends nothing about you or your devices (Settings › Updates can turn automatic checks off). Ambient Awareness samples the screen in memory, only while an ambient effect is running, and never saves or transmits it.
           </p>
         </Card>
       </div>
@@ -115,7 +139,10 @@ export function Settings({ tab }: { tab: SettingsTab }) {
     <div className="stack">
       <Card title="Peripheral Studio">
         <dl className="kv">
-          <dt>Version</dt><dd>{info?.version ?? "Unknown (no backend)"}</dd>
+          <dt>Version</dt><dd>{info?.version ?? "Unknown (no backend)"}{info?.beta_platform ? " (Linux beta)" : ""}</dd>
+          {info?.data_dir && <><dt>Settings folder</dt><dd>{info.data_dir}</dd></>}
+          {info?.extension_api != null && <><dt>Extensions</dt><dd>Extension API {info.extension_api}. Community extensions are planned; installed ones are kept in {info.extensions_dir} across updates. Extensions never run code in this version.</dd></>}
+          {info?.migration_error && <><dt>Settings upgrade</dt><dd className="upd-err">{info.migration_error}</dd></>}
           <dt>Licence</dt><dd>Apache License 2.0</dd>
           <dt>Third-party software</dt><dd>Listed in THIRD_PARTY_NOTICES.md, shipped with the app.</dd>
         </dl>

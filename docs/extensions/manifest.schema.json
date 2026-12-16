@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/beeters2345-cloud/Peripheral-Studio/docs/extensions/manifest.schema.json",
+  "title": "Peripheral Studio extension manifest (extension.json), API version 1",
+  "type": "object",
+  "required": ["apiVersion", "id", "name", "version", "author", "description", "license", "minAppVersion", "contents"],
+  "additionalProperties": false,
+  "properties": {
+    "apiVersion": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+){2,}$", "maxLength": 100 },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "version": { "type": "string", "description": "Semantic version" },
+    "author": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" }, "url": { "type": "string", "format": "uri" } }, "additionalProperties": false },
+    "description": { "type": "string" },
+    "license": { "type": "string", "description": "SPDX licence expression" },
+    "minAppVersion": { "type": "string" },
+    "platforms": { "type": "array", "items": { "enum": ["windows", "linux"] } },
+    "devices": { "type": "array", "items": { "type": "object", "required": ["vid", "pid"], "properties": { "vid": { "type": "string", "pattern": "^[0-9a-fA-F]{4}$" }, "pid": { "type": "string", "pattern": "^[0-9a-fA-F]{4}$" }, "name": { "type": "string" } }, "additionalProperties": false } },
+    "permissions": { "type": "array", "items": { "enum": ["hid-devices", "screen-capture", "audio-capture", "network"] } },
+    "dependencies": { "type": "object", "additionalProperties": { "type": "string", "description": "Semver requirement" } },
+    "contents": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["kind", "path"], "properties": {
+      "kind": { "enum": ["device-definition", "device-layout", "lighting-effect", "ambient-preset", "audio-preset", "calibration-profile", "theme", "preset"], "description": "device-driver and integration are reserved and refused in API 1" },
+      "path": { "type": "string" } }, "additionalProperties": false } },
+    "repository": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" }
+  }
+}

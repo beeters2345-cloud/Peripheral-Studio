@@ -1,0 +1,15 @@
+# Peripheral Studio: access to the supported devices' HID interfaces for the user at the seat.
+# `uaccess` grants the logged-in local user access to these devices only (no root, no other
+# USB devices). Installed by the DEB/RPM packages; AppImage users copy it by hand:
+#   sudo cp 70-peripheral-studio.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger
+#
+# The ASUS TUF A14 keyboard backlight needs no rule: it is set through systemd-logind's
+# SetBrightness, which the active session user may already use.
+
+# AULA F75: wired (Sinowealth 258a:010c) and its 2.4 GHz receiver (3554:fa09)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="258a", ATTRS{idProduct}=="010c", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3554", ATTRS{idProduct}=="fa09", TAG+="uaccess"
+
+# Razer Naga Pro: wired (1532:008f) and HyperSpeed receiver (1532:0090)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="008f", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0090", TAG+="uaccess"

@@ -1,7 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Peripheral Studio",
-  "version": "0.1.0",
   "identifier": "org.peripheralstudio.app",
   "build": {
     "beforeDevCommand": "pnpm dev",
@@ -21,7 +20,8 @@
         "minHeight": 360,
         "decorations": false,
         "backgroundColor": "#000000",
-        "center": true
+        "center": true,
+        "visible": false
       }
     ],
     "security": {
@@ -30,7 +30,74 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"]
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "publisher": "Peripheral Studio contributors",
+    "copyright": "Copyright 2026 Mustafa Munawar. Licensed under Apache-2.0.",
+    "category": "Utility",
+    "shortDescription": "Open-source lighting and device control for gaming peripherals",
+    "longDescription": "Peripheral Studio controls the lighting of supported gaming peripherals (AULA F75, Razer Naga Pro, ASUS TUF Gaming A14 keyboard) with a Synapse-style interface, Ambient Awareness and audio-reactive effects.",
+    "homepage": "https://github.com/beeters2345-cloud/Peripheral-Studio",
+    "license": "Apache-2.0",
+    "licenseFile": "../../LICENSE",
+    "resources": {
+      "../../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md",
+      "../../NOTICE": "NOTICE",
+      "../../packaging/linux/70-peripheral-studio.rules": "udev/70-peripheral-studio.rules"
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "embedBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico",
+        "headerImage": "installer/header.bmp",
+        "sidebarImage": "installer/sidebar.bmp",
+        "installerHooks": "installer/hooks.nsh",
+        "startMenuFolder": "Peripheral Studio"
+      }
+    },
+    "linux": {
+      "deb": {
+        "depends": [
+          "libayatana-appindicator3-1"
+        ],
+        "files": {
+          "/usr/lib/udev/rules.d/70-peripheral-studio.rules": "../../packaging/linux/70-peripheral-studio.rules"
+        }
+      },
+      "rpm": {
+        "depends": [
+          "libayatana-appindicator-gtk3"
+        ],
+        "files": {
+          "/usr/lib/udev/rules.d/70-peripheral-studio.rules": "../../packaging/linux/70-peripheral-studio.rules"
+        }
+      },
+      "appimage": {
+        "bundleMediaFramework": false
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEUxNDcxMzREOTlFQTkwNEEKUldSS2tPcVpUUk5INFNZYmNNeHd2RlpkVm1Dc2IzNGg0cDVtanBBOUJlRFVxRnQxbWsyMDNncmwK",
+      "endpoints": [
+        "https://github.com/beeters2345-cloud/Peripheral-Studio/releases/download/update-feed/stable.json"
+      ],
+      "requireSignedVersion": true,
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

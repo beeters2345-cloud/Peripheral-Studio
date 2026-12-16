@@ -12,7 +12,9 @@ export async function listDevices(): Promise<DeviceInfo[]> {
   return invoke<DeviceInfo[]>("list_devices");
 }
 
-export async function appInfo(): Promise<{ version: string; license: string } | null> {
+export interface AppInfo { version: string; license: string; platform?: string; arch?: string; kind?: string; beta_platform?: boolean; data_dir?: string; extensions_dir?: string; extension_api?: number; migration_error?: string | null }
+
+export async function appInfo(): Promise<AppInfo | null> {
   if (!hasBackend()) return null;
   return invoke("app_info");
 }

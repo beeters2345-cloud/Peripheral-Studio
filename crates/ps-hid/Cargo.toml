@@ -12,4 +12,9 @@ ps-core.workspace = true
 hidapi.workspace = true
 
 [target.'cfg(windows)'.dependencies]
+hidapi = { workspace = true, features = ["windows-native"] }
 windows-sys = { version = "0.101", features = ["Win32_Devices_DeviceAndDriverInstallation", "Win32_Foundation"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# hidraw through the kernel, with a pure-Rust udev lookup: no libudev or libusb build dependency.
+hidapi = { workspace = true, features = ["linux-native-basic-udev"] }
