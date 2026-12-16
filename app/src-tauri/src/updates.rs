@@ -299,6 +299,27 @@ fn auto_install_for_test() -> bool {
     cfg!(feature = "update-test") && std::env::var_os("PERIPHERAL_STUDIO_E2E_AUTOINSTALL").is_some()
 }
 
+/// Deletes everything in the update cache except `keep` (the staged package) and the folders
+/// that contain it. Pure file-system logic, for tests.
+fn prune_cache(cache: &Path, keep: Option<&Path>) {
+    let Ok(rd) = std::fs::read_dir(cache) else { return };
+    for e in rd.flatten() {
+        let p = e.path();
+        if keep.is_some_and(|k| k == p) {
+            continue;
+        }
+        if p.is_dir() {
+            if keep.is_some_and(|k| k.starts_with(&p)) {
+                prune_cache(&p, keep);
+            } else {
+                let _ = std::fs::remove_dir_all(&p);
+            }
+        } else {
+            let _ = std::fs::remove_file(&p);
+        }
+    }
+}
+
 fn retry_delay(failures: u32) -> Duration {
     let d = RETRY_MIN.saturating_mul(1u32 << failures.min(10));
     d.min(RETRY_MAX)
@@ -440,15 +461,8 @@ impl Updates {
 
     /// Deletes cached packages that are installed already or no longer staged.
     fn cleanup(&self) {
-        let keep = self.stored.lock().ok().and_then(|s| s.staged.clone()).filter(|st| newer(&st.version, VERSION)).map(|st| st.file);
-        let Ok(rd) = std::fs::read_dir(&self.cache) else { return };
-        for e in rd.flatten() {
-            let p = e.path();
-            if keep.as_deref().is_some_and(|k| Path::new(k) == p) {
-                continue;
-            }
-            let _ = if p.is_dir() { std::fs::remove_dir_all(&p) } else { std::fs::remove_file(&p) };
-        }
+        let keep = self.stored.lock().ok().and_then(|s| s.staged.clone()).filter(|st| newer(&st.version, VERSION)).map(|st| PathBuf::from(st.file));
+        prune_cache(&self.cache, keep.as_deref());
     }
 
     /// Restores a verified staged package after a restart, or discards a corrupt one.
@@ -897,5 +911,30 @@ mod tests {
         assert!(InstallKind::Deb.self_installs() && !InstallKind::Deb.silent_install(), "deb asks the system for permission");
         assert!(!InstallKind::Portable.self_installs(), "portable copies are never modified");
         assert!(!InstallKind::Development.self_installs());
+    }
+
+    #[test]
+    fn cache_cleanup_keeps_the_staged_package() {
+        // Regression: the staged package lives in <cache>/<version>/, and cleanup used to delete
+        // that whole folder right after staging, so every update failed at install time.
+        let cache = std::env::temp_dir().join(format!("ps-upd-cache-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&cache);
+        let staged = cache.join("0.0.2").join("PeripheralStudio-Setup-x64.exe");
+        std::fs::create_dir_all(staged.parent().unwrap()).unwrap();
+        std::fs::write(&staged, b"pkg").unwrap();
+        std::fs::write(cache.join("0.0.2").join("old.part"), b"x").unwrap();
+        std::fs::create_dir_all(cache.join("0.0.1")).unwrap();
+        std::fs::write(cache.join("0.0.1").join("pkg.exe"), b"x").unwrap();
+        std::fs::write(cache.join("stray.tmp"), b"x").unwrap();
+
+        prune_cache(&cache, Some(&staged));
+        assert!(staged.exists(), "staged package must survive");
+        assert!(!cache.join("0.0.2").join("old.part").exists());
+        assert!(!cache.join("0.0.1").exists());
+        assert!(!cache.join("stray.tmp").exists());
+
+        prune_cache(&cache, None);
+        assert!(std::fs::read_dir(&cache).unwrap().next().is_none(), "nothing staged: cache emptied");
+        let _ = std::fs::remove_dir_all(&cache);
     }
 }
