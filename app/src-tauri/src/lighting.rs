@@ -30,7 +30,7 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -41,7 +41,7 @@ use aula_f75::F75;
 use ps_core::{DeviceInfo, Identity, LightingModel, Rgb};
 use ps_hid::FeatureChannel;
 use ps_profiles::{CalibrationState, LightingProfile, LightingSource, ProfileStore, SwitchOff};
-use ps_rgb::adaptive::{AdaptiveProfile, AdaptiveState, Compensator};
+use ps_rgb::adaptive::{AdaptiveProfile, AdaptiveState, Compensator, SidePanelProfile};
 use ps_rgb::{AmbientParams, Calibration, Corrector, Engine, Scene};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter};
@@ -203,11 +203,16 @@ pub enum CompareMode {
     Adaptive,
 }
 
-/// A test colour on some slots, on top of whatever the device shows (adaptive calibration wizard).
+/// A test colour on some slots, on top of whatever the device shows (adaptive calibration wizard
+/// and zone identification). Streamed only; nothing is stored in the device.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ZoneTest {
     pub slots: Vec<u16>,
     pub color: Rgb,
+    /// Colour for every other slot (zone identification turns them off); `None` = the other
+    /// zones keep their lighting.
+    #[serde(default)]
+    pub others: Option<Rgb>,
 }
 
 /// A colour before and after each stage, for the calibration tools.
@@ -238,9 +243,9 @@ enum Msg {
     /// cleared (`None`). Never stored.
     CalibrationPreview(Option<Calibration>),
     /// The stored adaptive compensation changed (`None` = none applied).
-    Adaptive(Option<AdaptiveProfile>),
+    Adaptive(Option<SidePanelProfile>),
     /// The adaptive wizard's working profile, used instead of the stored one until cleared.
-    AdaptivePreview(Option<AdaptiveProfile>),
+    AdaptivePreview(Option<SidePanelProfile>),
     /// Which colour stages the device gets.
     Compare(CompareMode),
     /// A test colour on some slots (`None` = back to the lighting).
@@ -402,11 +407,11 @@ impl Lighting {
         Ok(saved)
     }
 
-    fn applied_adaptive(&self, adapter: &str) -> Option<AdaptiveProfile> {
+    fn applied_adaptive(&self, adapter: &str) -> Option<SidePanelProfile> {
         self.adaptive_state(adapter).ok().and_then(|s| s.applied())
     }
 
-    pub fn preview_adaptive(self: &Arc<Self>, device: &str, profile: Option<AdaptiveProfile>) -> Result<(), String> {
+    pub fn preview_adaptive(self: &Arc<Self>, device: &str, profile: Option<SidePanelProfile>) -> Result<(), String> {
         self.session(device)?.send(Msg::AdaptivePreview(profile)).map_err(|e| e.to_string())
     }
 
@@ -416,6 +421,11 @@ impl Lighting {
 
     pub fn zone_test(self: &Arc<Self>, device: &str, test: Option<ZoneTest>) -> Result<(), String> {
         self.session(device)?.send(Msg::ZoneTest(test)).map_err(|e| e.to_string())
+    }
+
+    /// Live numbers of screen-controlled brightness on a single-zone white keyboard.
+    pub fn mono_status(&self, device: &str) -> Option<MonoStatus> {
+        self.sessions.lock().ok()?.get(device)?.out.mono.lock().ok()?.as_ref().copied()
     }
 
     /// The last frame handed to the device's output (after every colour stage), if any.
@@ -804,7 +814,6 @@ impl Lighting {
         let mut compare = CompareMode::default();
         let mut zone_test: Option<ZoneTest> = None;
         let identity = Corrector::default();
-        let no_adapt = Compensator::default();
         // The F75's Caps Lock LED (from the key map), for the indicator over streamed lighting.
         let caps_slot = if adapter == "aula-f75" { layout.keys.iter().find(|k| k.id == "CapsLock").and_then(|k| k.led) } else { None };
         let mut override_scene: Option<Scene> = None;
@@ -894,8 +903,11 @@ impl Lighting {
             // Lighting switched off by the profile or by the switch-off rules.
             let on_battery = battery.on_battery();
             let dark = !power.lights_on || idle.dark(&power.switch_off, on_battery);
-            let cal = if compare == CompareMode::Original { &identity } else { preview_cal.as_ref().unwrap_or(&stored_cal) };
-            let adapt = if compare == CompareMode::Adaptive { preview_adapt.as_ref().unwrap_or(&stored_adapt) } else { &no_adapt };
+            let cal_full = preview_cal.as_ref().unwrap_or(&stored_cal);
+            // Native (firmware) targets and the white keyboard have no adaptive zones: there the
+            // comparison is device wide, as before.
+            let cal = if compare == CompareMode::Original { &identity } else { cal_full };
+            let adapt = preview_adapt.as_ref().unwrap_or(&stored_adapt);
             // A wizard test pattern replaces the target and ignores the power settings. A zone
             // test colour needs a streamed scene underneath (the device's own, or black).
             let shown = match (&override_scene, &zone_test) {
@@ -940,7 +952,27 @@ impl Lighting {
                     // the preview shows exactly that level.
                     let v = colors.first().map(|c| c.r.max(c.g).max(c.b)).unwrap_or(0);
                     let v = cal.apply_rgb(Rgb::new(v, v, v));
-                    let level = quantizer.level(f32::from(v.r.max(v.g).max(v.b)) / 255.0).min(levels - 1);
+                    let x = f32::from(v.r.max(v.g).max(v.b)) / 255.0;
+                    // Screen-driven brightness gets the layer's dead band and a minimum time per
+                    // level (no oscillation); other effects keep the plain quantizer.
+                    match scene.ambient_layers().next() {
+                        Some(p) => quantizer.configure(p.mono.hysteresis, p.mono.dwell()),
+                        None => quantizer.configure(asus_tuf_a14::Quantizer::HYSTERESIS, 0.0),
+                    }
+                    let level = quantizer.level_at(x, self.epoch.elapsed().as_secs_f32()).min(levels - 1);
+                    let status = engine.mono_reading().map(|r| MonoStatus {
+                        coverage: r.coverage,
+                        luminance: r.luminance,
+                        target: r.target,
+                        logical: r.requested,
+                        requested: x,
+                        level,
+                        levels,
+                        hardware: Some(out.hw_level.load(Ordering::Relaxed)).filter(|l| *l != u8::MAX),
+                    });
+                    if let Ok(mut m) = out.mono.lock() {
+                        *m = status;
+                    }
                     // The keyboard's own breathing fades smoothly, so the preview does too.
                     let g = if adapter == asus_tuf_a14::ADAPTER && asus_breathe(&scene).is_some() {
                         v.r.max(v.g).max(v.b)
@@ -951,26 +983,7 @@ impl Lighting {
                     out.push(shown.clone());
                     target_frame = Some(shown);
                 } else {
-                    let mut colors = colors;
-                    // Indicator and test colours are requested colours: they go through the same
-                    // stages as the effect and show in the preview as well.
-                    if let Some((slot, c)) = caps
-                        && let Some(px) = colors.get_mut(slot)
-                    {
-                        *px = c;
-                    }
-                    if let Some(zt) = &zone_test {
-                        for s in &zt.slots {
-                            if let Some(px) = colors.get_mut(*s as usize) {
-                                *px = zt.color;
-                            }
-                        }
-                    }
-                    // The device gets the calibrated and compensated frame; the preview keeps the
-                    // intended colours.
-                    let mut device_frame = colors.clone();
-                    cal.apply_frame(&mut device_frame);
-                    adapt.apply_frame(&mut device_frame);
+                    let (device_frame, colors) = finish_frame(colors, caps, zone_test.as_ref(), cal_full, adapt, compare);
                     out.push(device_frame);
                     target_frame = Some(colors);
                 }
@@ -1256,6 +1269,9 @@ impl Lighting {
                         if read.is_ok() {
                             self.confirm(&device);
                         }
+                        if let Ok(now) = read {
+                            out.hw_level.store(now, Ordering::Relaxed);
+                        }
                         if let Ok(now) = read
                             && b.written().is_some_and(|w| w != now)
                         {
@@ -1276,6 +1292,10 @@ impl Lighting {
                             Ok(r @ (asus_tuf_a14::SetResult::Written | asus_tuf_a14::SetResult::Unchanged)) => {
                                 if r == asus_tuf_a14::SetResult::Written {
                                     self.confirm(&device);
+                                }
+                                // Written levels are read back by `set_level` before it reports success.
+                                if let Some(w) = b.written() {
+                                    out.hw_level.store(w, Ordering::Relaxed);
                                 }
                                 let name = asus_tuf_a14::LEVEL_NAMES[level as usize];
                                 let msg = match breathe {
@@ -1554,6 +1574,31 @@ struct Output {
     frame: Mutex<Option<Vec<Rgb>>>,
     /// Counts pushed frames, so a streaming device sends each rendered frame exactly once.
     frame_seq: AtomicU64,
+    /// Single-zone white keyboard: the level the keyboard last confirmed (read back after a
+    /// write, or seen after an Fn-key change); 255 = not known yet.
+    hw_level: AtomicU8,
+    /// Single-zone white keyboard with an Ambient layer: the last measurement (live view).
+    mono: Mutex<Option<MonoStatus>>,
+}
+
+/// Live numbers of screen-controlled brightness on a single-zone white keyboard.
+#[derive(Debug, Clone, Copy, Serialize)]
+pub struct MonoStatus {
+    /// Share of white or near-white content on the selected display, 0..1.
+    pub coverage: f32,
+    /// Perceived brightness of the display, 0..1.
+    pub luminance: f32,
+    /// Logical brightness the current frame asks for (before smoothing), 0..1.
+    pub target: f32,
+    /// Logical brightness after smoothing, 0..1.
+    pub logical: f32,
+    /// What is handed to the level stage (after the brightness response curve), 0..1.
+    pub requested: f32,
+    /// Hardware level chosen for it (0..levels-1).
+    pub level: u8,
+    pub levels: u8,
+    /// Level the keyboard last confirmed, if known.
+    pub hardware: Option<u8>,
 }
 
 impl Output {
@@ -1567,6 +1612,8 @@ impl Output {
             state: Mutex::new((Instant::now(), None)),
             frame: Mutex::new(None),
             frame_seq: AtomicU64::new(0),
+            hw_level: AtomicU8::new(u8::MAX),
+            mono: Mutex::new(None),
         })
     }
 
@@ -1600,6 +1647,49 @@ impl Output {
     fn latest(&self) -> Option<Vec<Rgb>> {
         self.frame.lock().ok().and_then(|f| f.clone())
     }
+}
+
+/// The colour stages after rendering, for devices with RGB zones. Returns the frame for the
+/// device and the frame for the preview (the intended colours).
+///
+/// Per slot:
+/// 1. the rendered effect (already at the user's brightness, applied by the engine);
+/// 2. test colours and the Caps Lock indicator replace it (they are requested colours);
+/// 3. standard colour calibration;
+/// 4. adaptive hardware compensation, **only** on the slots the compensator covers (the zones
+///    the owner selected). Every other slot skips this stage entirely.
+///
+/// The comparison modes of the calibration tools act only on the compensated slots, so the other
+/// zones keep their normal output while the owner compares.
+pub(crate) fn finish_frame(
+    mut colors: Vec<Rgb>,
+    caps: Option<(usize, Rgb)>,
+    zone_test: Option<&ZoneTest>,
+    cal: &Corrector,
+    adapt: &Compensator,
+    compare: CompareMode,
+) -> (Vec<Rgb>, Vec<Rgb>) {
+    if let Some((slot, c)) = caps
+        && let Some(px) = colors.get_mut(slot)
+    {
+        *px = c;
+    }
+    if let Some(zt) = zone_test {
+        for (i, px) in colors.iter_mut().enumerate() {
+            if zt.slots.iter().any(|s| *s as usize == i) {
+                *px = zt.color;
+            } else if let Some(o) = zt.others {
+                *px = o;
+            }
+        }
+    }
+    let mut device = colors.clone();
+    for (i, px) in device.iter_mut().enumerate() {
+        let covered = adapt.covers(i);
+        let c = if covered && compare == CompareMode::Original { *px } else { cal.apply_rgb(*px) };
+        *px = if covered && compare == CompareMode::Adaptive { adapt.apply_slot(i, c) } else { c };
+    }
+    (device, colors)
 }
 
 /// The ASUS keyboard breathes smoothly in firmware (G-Helper's and Armoury Crate's Breathe mode),
@@ -1707,6 +1797,113 @@ mod tests {
         let mut c = Calibration::default();
         c.white.blue = 0.5;
         c.compile()
+    }
+
+    /// Every effect type, rendered on the Naga Pro's three zones over a few seconds.
+    fn naga_frames() -> Vec<Vec<Rgb>> {
+        use ps_rgb::effects::{AudioParams, Direction, Keyframes, Rotation};
+        use ps_rgb::{BlendMode, Effect, Layer};
+        let c = vec![Rgb::new(255, 40, 0), Rgb::new(0, 255, 200), Rgb::WHITE];
+        let effects = vec![
+            Effect::Static { color: Rgb::new(255, 0, 255) },
+            Effect::Breathing { colors: c.clone(), speed: 0.8 },
+            Effect::Spectrum { speed: 0.8 },
+            Effect::Wave { colors: c.clone(), speed: 0.8, direction: Direction::Right, width: 0.5 },
+            Effect::Gradient { colors: c.clone(), direction: Direction::Right },
+            Effect::Reactive { color: Rgb::new(255, 255, 0), duration: 2.0 },
+            Effect::Ripple { color: Rgb::new(0, 255, 0), speed: 0.8, width: 0.4 },
+            Effect::Starlight { colors: c.clone(), density: 0.8, speed: 0.8 },
+            Effect::Fire { speed: 0.8, intensity: 1.0 },
+            Effect::Wheel { colors: c.clone(), speed: 0.8, rotation: Rotation::default() },
+            Effect::Rain { colors: c.clone(), speed: 0.8, density: 0.8 },
+            Effect::Snake { colors: c.clone(), speed: 0.8, length: 0.5 },
+            Effect::Paint { colors: [(0u16, Rgb::WHITE), (1, Rgb::new(255, 0, 0)), (2, Rgb::new(0, 0, 255))].into_iter().collect() },
+            Effect::Keyframes(Keyframes::default()),
+            Effect::Audio(AudioParams::default()),
+        ];
+        let layout = razer_naga_pro::layout();
+        let mut out = Vec::new();
+        for e in effects {
+            let mut engine = Engine::new(&layout);
+            engine.set_audio(0.7);
+            for slot in 0..3 {
+                engine.hit(slot, 0.0);
+            }
+            let scene = Scene {
+                layers: vec![Layer { id: "x".into(), name: "x".into(), visible: true, opacity: 1.0, blend: BlendMode::Normal, effect: e, mask: None, group: None }],
+                brightness: 0.9,
+                ..Scene::default()
+            };
+            for i in 0..12 {
+                out.push(engine.render(&scene, i as f32 * 0.35));
+            }
+        }
+        // Ambient Awareness and Chroma Studio output arrive as the same rendered frames; a few
+        // screen-like colours stand in for them.
+        out.push(vec![Rgb::new(250, 250, 250), Rgb::new(30, 90, 200), Rgb::new(255, 128, 0)]);
+        out
+    }
+
+    fn side_panel(limit: f32) -> Compensator {
+        let mut z = ps_rgb::ZoneCalibration::new(razer_naga_pro::protocol::LED_SIDE as u16);
+        for p in &mut z.points {
+            p.max = limit;
+        }
+        SidePanelProfile { zones: vec![z], ..SidePanelProfile::default() }.compile()
+    }
+
+    #[test]
+    fn adaptive_compensation_reaches_only_the_selected_zone_in_every_effect() {
+        let cal = warm();
+        let adapt = side_panel(0.3);
+        let side = razer_naga_pro::protocol::LED_SIDE;
+        let mut limited = 0;
+        for frame in naga_frames() {
+            let (dev, preview) = finish_frame(frame.clone(), None, None, &cal, &adapt, CompareMode::Adaptive);
+            assert_eq!(preview, frame, "the preview keeps the intended colours");
+            for (i, (d, f)) in dev.iter().zip(&frame).enumerate() {
+                let normal = cal.apply_rgb(*f);
+                if i == side {
+                    assert!(d.r <= normal.r && d.g <= normal.g && d.b <= normal.b, "never brighter: {f:?} → {d:?}");
+                    assert!(d.r.max(d.g).max(d.b) <= 77, "limited to 30 %: {d:?}");
+                    limited += usize::from(*d != normal);
+                } else {
+                    assert_eq!(*d, normal, "zone {i} unaffected: calibration only");
+                }
+            }
+        }
+        assert!(limited > 10, "the side panel was actually limited");
+    }
+
+    #[test]
+    fn no_zone_selected_means_calibration_only_everywhere() {
+        let cal = warm();
+        let none = SidePanelProfile::default().compile();
+        for frame in naga_frames() {
+            let (dev, _) = finish_frame(frame.clone(), None, None, &cal, &none, CompareMode::Adaptive);
+            assert_eq!(dev, frame.iter().map(|c| cal.apply_rgb(*c)).collect::<Vec<_>>());
+        }
+    }
+
+    #[test]
+    fn compare_modes_and_tests_affect_only_the_compensated_zone() {
+        let cal = warm();
+        let adapt = side_panel(0.3);
+        let frame = vec![Rgb::WHITE; 3];
+        let (orig, _) = finish_frame(frame.clone(), None, None, &cal, &adapt, CompareMode::Original);
+        assert_eq!(orig[2], Rgb::WHITE, "side panel: no correction at all");
+        assert_eq!((orig[0], orig[1]), (cal.apply_rgb(Rgb::WHITE), cal.apply_rgb(Rgb::WHITE)), "wheel and logo keep their calibration");
+        let (calibrated, _) = finish_frame(frame.clone(), None, None, &cal, &adapt, CompareMode::Calibrated);
+        assert_eq!(calibrated, vec![cal.apply_rgb(Rgb::WHITE); 3]);
+        // A spectrum-test colour on the side panel: the other zones keep their lighting.
+        let zt = ZoneTest { slots: vec![2], color: Rgb::new(0, 255, 0), others: None };
+        let (dev, prev) = finish_frame(vec![Rgb::new(10, 20, 30); 3], None, Some(&zt), &cal, &adapt, CompareMode::Adaptive);
+        assert_eq!((prev[0], prev[1], prev[2]), (Rgb::new(10, 20, 30), Rgb::new(10, 20, 30), Rgb::new(0, 255, 0)));
+        assert_eq!(dev[0], cal.apply_rgb(Rgb::new(10, 20, 30)));
+        // Zone identification: only the zone being identified is lit.
+        let id = ZoneTest { slots: vec![1], color: Rgb::new(64, 64, 64), others: Some(Rgb::BLACK) };
+        let (dev, _) = finish_frame(vec![Rgb::WHITE; 3], None, Some(&id), &Corrector::default(), &Compensator::default(), CompareMode::Adaptive);
+        assert_eq!(dev, vec![Rgb::BLACK, Rgb::new(64, 64, 64), Rgb::BLACK]);
     }
 
     #[test]

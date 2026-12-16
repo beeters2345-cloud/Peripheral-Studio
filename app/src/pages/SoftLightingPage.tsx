@@ -150,7 +150,7 @@ export function SoftLightingPage({ onOpenStudio }: { onOpenStudio: () => void })
                 </div>
                 {mono && monoSupport(fx.type).ok && monoSupport(fx.type).note && <p className="muted small">{monoSupport(fx.type).note}</p>}
                 <div className="cs-panel embedded">
-                  <EffectEditor mono={mono} embedded keyHint={keyHint}
+                  <EffectEditor mono={mono} embedded keyHint={keyHint} devices={[L.device]}
                     layer={{ id: "quick", name: effectLabel(fx.type), visible: true, opacity: 1, blend: "normal", effect: fx, mask: null, group: null }}
                     onChange={(patch) => patch.effect && L.setHw({ ...hw, effect: patch.effect })}
                     brush="#ffffff" onBrush={() => {}} />

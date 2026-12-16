@@ -103,6 +103,22 @@ async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> 
   }
 }
 
+/** Mirrors lighting::MonoStatus. */
+export interface MonoStatus {
+  coverage: number;
+  luminance: number;
+  /** Logical brightness of the current frame, before smoothing. */
+  target: number;
+  /** Logical brightness after smoothing. */
+  logical: number;
+  /** Handed to the level stage, after the brightness response curve. */
+  requested: number;
+  level: number;
+  levels: number;
+  /** Level the keyboard confirmed (read back), if known. */
+  hardware: number | null;
+}
+
 export const calApi = {
   get: (adapter: string) => call<CalibrationState>("calibration_get", { adapter }),
   save: (adapter: string, state: CalibrationState) => call<CalibrationState>("calibration_save", { adapter, state }),
@@ -113,6 +129,8 @@ export const calApi = {
   override: (device: string, scene: Scene | null) => call<void>("lighting_override", { device, scene }),
   displays: () => call<DisplayInfo[]>("displays_list"),
   ambientStatus: () => call<AmbientStatus[]>("ambient_status"),
+  /** Live screen-brightness numbers of a white single-zone keyboard (null when not running). */
+  monoStatus: (device: string) => call<MonoStatus | null>("ambient_mono_status", { device }),
   referenceShow: (display: string, pattern: ReferencePattern) => call<void>("reference_show", { display, pattern }),
   referenceHide: () => call<void>("reference_hide"),
   referencePattern: () => call<ReferencePattern | null>("reference_pattern"),

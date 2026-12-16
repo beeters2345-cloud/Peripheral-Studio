@@ -22,6 +22,8 @@ export interface AdaptivePoint {
   builtin: boolean;
 }
 
+/** One calibration (points and margin) on some LED slots: the unit the core compiles, and what
+ *  the wizard and the curve work on for the zone being calibrated. */
 export interface AdaptiveProfile {
   id: string;
   name: string;
@@ -32,10 +34,37 @@ export interface AdaptiveProfile {
   points: AdaptivePoint[];
 }
 
+/** The adaptive calibration of one explicitly selected LED slot (mirrors ps_rgb ZoneCalibration). */
+export interface ZoneCalibration {
+  slot: number;
+  enabled: boolean;
+  margin: number;
+  points: AdaptivePoint[];
+}
+
+/** Calibration kept from a version that did not ask for a zone; applies nowhere until assigned. */
+export interface PendingCalibration {
+  margin: number;
+  points: AdaptivePoint[];
+  former_zones: number[];
+}
+
+/** Calibrations for one physical side panel, independent per zone. */
+export interface SidePanelProfile {
+  id: string;
+  name: string;
+  modified: number;
+  zones: ZoneCalibration[];
+  pending: PendingCalibration | null;
+}
+
 export interface AdaptiveState {
+  version: number;
   enabled: boolean;
   active: string | null;
-  profiles: AdaptiveProfile[];
+  profiles: SidePanelProfile[];
+  /** Names the owner gave LED slots after identifying them (slot → name). */
+  zone_names: Record<string, string>;
 }
 
 export type CompareMode = "original" | "calibrated" | "adaptive";
@@ -57,6 +86,17 @@ export const defaultPoints = (): AdaptivePoint[] => [
 
 export const newAdaptiveProfile = (name: string, zones: number[]): AdaptiveProfile =>
   ({ id: "", name, modified: 0, zones, margin: 0, points: defaultPoints() });
+
+export const newPanel = (id: string, name: string): SidePanelProfile => ({ id, name, modified: 0, zones: [], pending: null });
+export const newZone = (slot: number): ZoneCalibration => ({ slot, enabled: true, margin: 0, points: defaultPoints() });
+/** A zone's calibration as a compile unit (for the curve, the wizard and evaluation). */
+export const zoneUnit = (z: ZoneCalibration): AdaptiveProfile => ({ id: "", name: "", modified: 0, zones: [z.slot], margin: z.margin, points: z.points });
+/** Whether a zone's calibration limits anything at all. */
+export const zoneLimits = (z: { margin: number; points: AdaptivePoint[] }) =>
+  z.margin > 0 || z.points.some((p) => p.max < 0.999 || p.channels.some((c) => c < 0.999));
+/** Replaces (or adds) one zone's calibration in a panel. */
+export const withZone = (p: SidePanelProfile, z: ZoneCalibration): SidePanelProfile =>
+  ({ ...p, zones: [...p.zones.filter((x) => x.slot !== z.slot), z].sort((a, b) => a.slot - b.slot) });
 
 export const resetPoint = (pt: AdaptivePoint): AdaptivePoint => ({ ...pt, max: 1, channels: [1, 1, 1], status: "untested" });
 
@@ -113,10 +153,11 @@ async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> 
 export const adaptiveApi = {
   get: (adapter: string) => call<AdaptiveState>("adaptive_get", { adapter }),
   save: (adapter: string, state: AdaptiveState) => call<AdaptiveState>("adaptive_save", { adapter, state }),
-  /** The wizard's working profile on one device (`null` = back to the stored one). */
-  preview: (device: string, profile: AdaptiveProfile | null) => call<void>("adaptive_preview", { device, profile }),
+  /** The wizard's working side panel profile on one device (`null` = back to the stored one). */
+  preview: (device: string, profile: SidePanelProfile | null) => call<void>("adaptive_preview", { device, profile }),
   evaluate: (adapter: string, profile: AdaptiveProfile | null, colors: Hex[]) => call<Evaluated[]>("adaptive_evaluate", { adapter, profile, colors }),
   compare: (device: string, mode: CompareMode) => call<void>("lighting_compare", { device, mode }),
-  zoneTest: (device: string, test: { slots: number[]; color: Hex } | null) => call<void>("lighting_zone_test", { device, test }),
+  /** A test colour on some slots; `others` sets every other slot (zone identification). */
+  zoneTest: (device: string, test: { slots: number[]; color: Hex; others?: Hex | null } | null) => call<void>("lighting_zone_test", { device, test }),
   sent: (device: string) => call<Hex[] | null>("lighting_sent", { device }),
 };

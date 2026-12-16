@@ -141,28 +141,77 @@ impl<A: Acpi> Backlight<A> {
 
 /// Maps a requested brightness (0..=1) to a level with hysteresis, so values near a step boundary
 /// (screen-driven effects) do not toggle between two levels.
-#[derive(Debug, Clone, Default)]
+///
+/// * Exactly 0 is Off; anything above 0 is at least Low (only a black screen switches it off).
+/// * Otherwise the nearest of Low, Medium, High (boundaries at 50 % and 83 %).
+/// * Hysteresis: a level changes only once the value is clearly past the boundary.
+/// * Dwell: a step to a neighbouring level waits until the current one has been shown for the
+///   dwell time, so a value wandering around a boundary cannot make the backlight oscillate.
+///   Jumps of two or more levels and switching off are followed at once.
+#[derive(Debug, Clone)]
 pub struct Quantizer {
     current: Option<u8>,
+    hysteresis: f32,
+    dwell: f32,
+    since: f32,
+}
+
+impl Default for Quantizer {
+    fn default() -> Self {
+        Self { current: None, hysteresis: Self::HYSTERESIS, dwell: 0.0, since: 0.0 }
+    }
 }
 
 impl Quantizer {
-    /// Half-width of the dead band around each boundary, in brightness units.
+    /// Default half-width of the dead band around each boundary, in brightness units.
     pub const HYSTERESIS: f32 = 0.06;
 
+    /// Dead band (0..=0.15) and dwell time in seconds (0..=2).
+    pub fn configure(&mut self, hysteresis: f32, dwell: f32) {
+        self.hysteresis = if hysteresis.is_finite() { hysteresis.clamp(0.0, 0.15) } else { Self::HYSTERESIS };
+        self.dwell = if dwell.is_finite() { dwell.clamp(0.0, 2.0) } else { 0.0 };
+    }
+
+    /// The level shown last (`None` before the first value).
+    pub fn current(&self) -> Option<u8> {
+        self.current
+    }
+
+    /// Level for `v` without a dwell time.
     pub fn level(&mut self, v: f32) -> u8 {
+        let dwell = std::mem::replace(&mut self.dwell, 0.0);
+        let l = self.level_at(v, 0.0);
+        self.dwell = dwell;
+        l
+    }
+
+    /// Level for `v` at time `t` (seconds, monotonic).
+    pub fn level_at(&mut self, v: f32, t: f32) -> u8 {
         let v = if v.is_finite() { v.clamp(0.0, 1.0) } else { 0.0 };
         let max = f32::from(LEVELS - 1);
         // Exactly 0 is off; anything visible is at least Low.
         let raw = if v <= 0.0 { 0 } else { ((v * max).round() as u8).clamp(1, LEVELS - 1) };
-        let next = match self.current {
+        let mut next = match self.current {
             Some(c) if c != raw && raw != 0 && c != 0 => {
                 // Move only once the value is clearly past the boundary between the two levels.
                 let boundary = (f32::from(c.min(raw)) + 0.5) / max;
-                if (v - boundary).abs() > Self::HYSTERESIS { raw } else { c }
+                if (v - boundary).abs() > self.hysteresis { raw } else { c }
             }
             _ => raw,
         };
+        if let Some(c) = self.current
+            && next != c
+            && next != 0
+            && c != 0
+            && next.abs_diff(c) == 1
+            && self.dwell > 0.0
+            && t - self.since < self.dwell
+        {
+            next = c;
+        }
+        if self.current != Some(next) {
+            self.since = t;
+        }
         self.current = Some(next);
         next
     }
@@ -242,5 +291,30 @@ mod tests {
         assert_eq!((q.level(0.25), q.level(0.5).max(1), q.level(1.0)), (1, 1, 3));
         assert_eq!(Quantizer::default().level(0.5), 2);
         assert_eq!(Quantizer::default().level(f32::NAN), 0);
+    }
+
+    #[test]
+    fn logical_brightness_maps_to_the_nearest_real_level() {
+        // Black → Off; any lit amount → at least Low; then the nearest of the four levels.
+        for (v, want) in [(0.0, 0), (0.1, 1), (0.25, 1), (0.5, 2), (0.75, 2), (0.9, 3), (1.0, 3)] {
+            assert_eq!(Quantizer::default().level(v), want, "{v}");
+        }
+    }
+
+    #[test]
+    fn quantizer_dwell_prevents_oscillation() {
+        let mut q = Quantizer::default();
+        q.configure(0.02, 0.4);
+        assert_eq!(q.level_at(0.30, 0.0), 1);
+        // Wandering just across the Low/Medium boundary: held until the dwell time has passed.
+        assert_eq!(q.level_at(0.56, 0.1), 1);
+        assert_eq!(q.level_at(0.44, 0.2), 1);
+        assert_eq!(q.level_at(0.56, 0.45), 2, "dwell over");
+        assert_eq!(q.level_at(0.44, 0.5), 2, "held again after the change");
+        // Big jumps and black are followed at once.
+        assert_eq!(q.level_at(0.30, 0.6), 2, "one level down still waits");
+        assert_eq!(q.level_at(0.0, 0.61), 0, "black: off at once");
+        assert_eq!(q.level_at(1.0, 0.62), 3, "off to High at once");
+        assert_eq!(q.level_at(0.2, 0.63), 1, "two levels down at once");
     }
 }

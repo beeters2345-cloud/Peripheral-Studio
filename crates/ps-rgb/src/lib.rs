@@ -20,8 +20,8 @@ use std::sync::Arc;
 use ps_core::{Layout, Rgb};
 use serde::{Deserialize, Serialize};
 
-pub use adaptive::{AdaptiveProfile, AdaptiveState, Compensator};
-pub use ambient::{AmbientParams, ScreenFrame};
+pub use adaptive::{AdaptiveProfile, AdaptiveState, Compensator, LegacyAdaptiveState, SidePanelProfile, ZoneCalibration};
+pub use ambient::{AmbientParams, MonoReading, ScreenFrame};
 pub use calibration::{Calibration, Corrector};
 pub use color::Color;
 pub use effects::{AudioParams, Direction, Effect, Hit, Interp, Keyframe, Keyframes, LedPoint, Repeat, Rotation, Trigger};
@@ -240,6 +240,15 @@ impl Engine {
     /// Ambient layers stay transparent (no screen frames).
     pub fn render(&mut self, scene: &Scene, t: f32) -> Vec<Rgb> {
         self.render_with(scene, t, &|_| None)
+    }
+
+    /// What the Ambient layer of a single-zone white device measured in the last render (for the
+    /// live view); `None` without a shown Ambient layer or before its first frame.
+    pub fn mono_reading(&self) -> Option<ambient::MonoReading> {
+        if !self.monochrome {
+            return None;
+        }
+        self.ambient.values().filter(|(_, used)| *used == self.renders).find_map(|(st, _)| st.mono_reading())
     }
 
     /// Same as [`Engine::render`], with screen frames for Ambient Awareness layers.

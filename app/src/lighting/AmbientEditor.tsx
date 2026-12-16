@@ -1,10 +1,11 @@
 // Chroma Studio properties for an Ambient Awareness layer: DISPLAY, SAMPLING, APPEARANCE,
 // MOTION, PERFORMANCE. Screen capture and analysis run in the Peripheral Studio core; this panel
 // only shows a few numbers about it (no screen image reaches the interface).
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BubbleSlider, Check, PillSwitch, Select } from "../components/Controls";
 import { defaultMono, defaultTone, withAmbientDefaults, type AmbientParams, type DarkScene, type MonoMode, type MonoParams, type Performance, type ResponseCurve, type SamplingMode } from "./api";
-import { calApi, type AmbientStatus, type DisplayInfo } from "./calibration";
+import { calApi, type AmbientStatus, type DisplayInfo, type MonoStatus } from "./calibration";
+import { LEVEL_NAMES } from "./api";
 import { PanelSection } from "./EffectEditor";
 import { MappingSummary, ScreenMappingEditor } from "./ScreenMappingEditor";
 import { displayKey, sanitizeMapping, type ScreenMapping } from "./api";
@@ -76,6 +77,9 @@ export function AmbientEditor({ params: raw, onChange, mono = false, devices = [
 }) {
   // Layers saved before the tone controls existed lack those fields.
   const params = withAmbientDefaults(raw);
+  // A white single-zone keyboard among the devices this layer lights (desk scenes): its
+  // screen-brightness settings live in the same layer.
+  const monoDev = devices.find((d) => d.lighting?.kind === "monochrome");
   const tone = defaultTone();
   const [advanced, setAdvanced] = useState(false);
   const [mapping, setMapping] = useState(false);
@@ -130,7 +134,7 @@ export function AmbientEditor({ params: raw, onChange, mono = false, devices = [
         <p className="muted small">The screen is analysed on this computer at low resolution. Nothing is recorded, stored or sent anywhere.</p>
       </PanelSection>
 
-      {mono && <MonoSection params={params} onChange={onChange} />}
+      {(mono || monoDev) && <MonoSection params={params} onChange={onChange} device={monoDev?.id ?? null} shared={!mono} />}
 
       {!mono && <PanelSection title="Sampling">
         <Prop label="Mode">
@@ -187,14 +191,14 @@ export function AmbientEditor({ params: raw, onChange, mono = false, devices = [
         )}
       </PanelSection>}
 
-      <PanelSection title="Motion">
+      {!mono && <PanelSection title="Motion">
         <Prop label="Smoothing"><BubbleSlider value={Math.round(params.smoothing * 100)} min={0} max={100} onChange={(v) => onChange({ smoothing: v / 100 }, false)} format={pct} /></Prop>
         <Prop label="Response speed"><BubbleSlider value={Math.round(params.response * 100)} min={0} max={100} onChange={(v) => onChange({ response: v / 100 }, false)} format={pct} /></Prop>
         <Prop label="Transition duration">
           <BubbleSlider value={Math.round(params.transition * 100)} min={5} max={200} onChange={(v) => onChange({ transition: v / 100 }, false)} format={(v) => `${(v / 100).toFixed(2)}s`} />
         </Prop>
-        <p className="muted small">Smoothing calms small flickers; response speed decides how fast scene changes are followed.</p>
-      </PanelSection>
+        <p className="muted small">Smoothing calms small flickers; response speed decides how fast scene changes are followed.{monoDev ? " The white keyboard uses its own transition settings above." : ""}</p>
+      </PanelSection>}
 
       <PanelSection title="Performance">
         <PillSwitch<Performance> items={PERF} value={params.performance} onChange={(v) => onChange({ performance: v })} />
@@ -204,7 +208,7 @@ export function AmbientEditor({ params: raw, onChange, mono = false, devices = [
         <p className="muted small">
           {PERF.find((p) => p.id === params.performance)?.title}.{" "}
           {mono
-            ? "The backlight changes level at most four times a second and only when the level changes; faster sampling only shortens the delay."
+            ? "The backlight level is written only when it changes (at most ten times a second, each read back from the keyboard); faster sampling only shortens the delay."
             : "The keyboard itself receives at most about 21 updates per second over the cable, its verified limit; faster sampling only shortens the delay."}{" "}
           Sampling slows down by itself when the computer is busy.
         </p>
@@ -214,46 +218,142 @@ export function AmbientEditor({ params: raw, onChange, mono = false, devices = [
 }
 
 const MONO_MODES: { id: MonoMode; label: string; title: string }[] = [
-  { id: "white_area", label: "White areas", title: "Brightness follows how much of the screen is white (documents, web pages, light themes)" },
-  { id: "luminance", label: "Screen brightness", title: "Brightness follows the average lightness of the whole screen" },
+  { id: "white_area", label: "White coverage", title: "Brightness follows how much of the screen is white or near white, weighted by how bright it is (documents, web pages, light themes)" },
+  { id: "luminance", label: "Perceived brightness", title: "Brightness follows the perceived lightness of the whole screen, grey and coloured content included" },
 ];
 const CURVES: { value: ResponseCurve; label: string }[] = [
-  { value: "linear", label: "Linear" },
+  { value: "linear", label: "Linear (25% white → 25%)" },
   { value: "ease_in", label: "Slow start (needs more white)" },
   { value: "ease_out", label: "Fast start (a little white lights it)" },
   { value: "smooth", label: "Smooth (slow at both ends)" },
 ];
 
-/** Monochrome Ambient: how screen content becomes one of the keyboard's brightness levels. */
-function MonoSection({ params, onChange }: { params: AmbientParams; onChange: (p: Partial<AmbientParams>, commit?: boolean) => void }) {
+/**
+ * Screen-controlled brightness for a white single-zone keyboard (ASUS TUF A14): the whole
+ * selected display is measured, the result is a logical brightness, and the keyboard shows the
+ * nearest of its real levels. `shared`: the layer also lights colour devices (desk scene).
+ */
+function MonoSection({ params, onChange, device, shared }: {
+  params: AmbientParams;
+  onChange: (p: Partial<AmbientParams>, commit?: boolean) => void;
+  device: string | null;
+  shared: boolean;
+}) {
   const m = params.mono;
   const d = defaultMono();
   const set = (patch: Partial<MonoParams>, commit = true) => onChange({ mono: { ...m, ...patch } }, commit);
+  const isDefault = (Object.keys(d) as (keyof MonoParams)[]).every((k) => m[k] === d[k]);
   return (
-    <PanelSection title="Brightness from screen">
-      <Prop label="Detection" tip="White areas: the keyboard lights up while white or near-white content fills the screen. Screen brightness: it follows the whole screen's lightness.">
-        <PillSwitch<MonoMode> items={MONO_MODES} value={m.mode} onChange={(v) => set({ mode: v })} />
-      </Prop>
-      {m.mode === "white_area" && (
-        <>
-          <Tune label="White level" tip="How light a neutral pixel must be to count as white."
-            value={m.white_level} min={50} max={98} scale={100} reset={d.white_level} onChange={(v, c) => set({ white_level: v }, c)} />
-          <Tune label="Tint tolerance" tip="How tinted a light pixel may be and still count as white. Raise it for warm or cool display modes."
-            value={m.tolerance} min={2} max={40} scale={100} reset={d.tolerance} onChange={(v, c) => set({ tolerance: v }, c)} />
-        </>
-      )}
-      <Tune label="Sensitivity" tip="Multiplies the detected amount: above 100% a smaller white area is enough for full brightness." unit="x"
-        value={m.sensitivity} min={25} max={400} scale={100} reset={d.sensitivity} onChange={(v, c) => set({ sensitivity: v }, c)} />
-      <Prop label="Response" tip="How the detected amount maps to brightness.">
-        <Select value={m.curve} width={250} options={CURVES} onChange={(v) => set({ curve: v })} />
-      </Prop>
-      <Tune label="Gamma" tip="Above 1.00 needs more white before the keyboard brightens; below 1.00 brightens sooner." unit="x"
-        value={m.gamma} min={40} max={250} scale={100} reset={d.gamma} onChange={(v, c) => set({ gamma: v }, c)} />
-      <Tune label="Minimum" tip="Brightness when anything is detected."
-        value={m.min} min={0} max={100} scale={100} reset={d.min} onChange={(v, c) => set({ min: v }, c)} />
-      <Tune label="Maximum" tip="Brightness for a fully white screen."
-        value={m.max} min={0} max={100} scale={100} reset={d.max} onChange={(v, c) => set({ max: v }, c)} />
-      <p className="muted small">The keyboard has four levels (Off, Low, Medium, High). Brightness is rounded to the nearest level with a small dead band, so it does not flicker between two levels.</p>
-    </PanelSection>
+    <>
+      <PanelSection title={shared ? "White backlight keyboard" : "Brightness from screen"}>
+        {shared && <p className="muted small">These settings apply to the ASUS keyboard's white backlight; the colour devices use the settings below.</p>}
+        {device && <MonoLive device={device} />}
+        <Prop label="Detection mode" tip="White coverage: how much of the screen is white or near white, weighted by brightness. Perceived brightness: the overall lightness of the screen, grey and coloured content included.">
+          <PillSwitch<MonoMode> items={MONO_MODES} value={m.mode} onChange={(v) => set({ mode: v })} />
+        </Prop>
+        <p className="muted small">The entire selected display is measured, at any resolution or Windows scaling. Letterbox detection and screen mapping do not crop it.</p>
+        {m.mode === "white_area" && (
+          <>
+            <Tune label="White detection threshold" tip="How light a neutral pixel must be to count as white. Pixels between this and pure white count partly."
+              value={m.white_level} min={50} max={98} scale={100} reset={d.white_level} onChange={(v, c) => set({ white_level: v }, c)} />
+            <Tune label="Tint tolerance" tip="How tinted a light pixel may be and still count as white. Raise it for warm or cool display modes (Night light)."
+              value={m.tolerance} min={2} max={40} scale={100} reset={d.tolerance} onChange={(v, c) => set({ tolerance: v }, c)} />
+          </>
+        )}
+        <Tune label="Black screen threshold" tip="A detected amount below this counts as a black screen and switches the backlight off."
+          value={m.black_threshold} min={0} max={20} scale={100} reset={d.black_threshold} onChange={(v, c) => set({ black_threshold: v }, c)} />
+        <Tune label="Brightness sensitivity" tip="Multiplies the detected amount: above 1.00 a smaller white area is enough for full brightness." unit="x"
+          value={m.sensitivity} min={25} max={400} scale={100} reset={d.sensitivity} onChange={(v, c) => set({ sensitivity: v }, c)} />
+        <Prop label="Brightness response curve" tip="How the detected amount maps to brightness. Linear: 10% white asks for 10%, 50% for 50%.">
+          <Select value={m.curve} width={250} options={CURVES} onChange={(v) => set({ curve: v })} />
+        </Prop>
+        <Tune label="Curve gamma" tip="Above 1.00 needs more white before the keyboard brightens; below 1.00 brightens sooner." unit="x"
+          value={m.gamma} min={40} max={250} scale={100} reset={d.gamma} onChange={(v, c) => set({ gamma: v }, c)} />
+        <Tune label="Minimum brightness" tip="Requested brightness as soon as anything above the black screen threshold is detected."
+          value={m.min} min={0} max={100} scale={100} reset={d.min} onChange={(v, c) => set({ min: v }, c)} />
+        <Tune label="Maximum brightness" tip="Requested brightness for a fully white screen."
+          value={m.max} min={0} max={100} scale={100} reset={d.max} onChange={(v, c) => set({ max: v }, c)} />
+      </PanelSection>
+      <PanelSection title="Brightness transitions">
+        <Tune label="Response speed" tip="Overall speed of brightness changes."
+          value={m.response} min={0} max={100} scale={100} reset={d.response} onChange={(v, c) => set({ response: v }, c)} />
+        <Tune label="Brightening speed" tip="How quickly the backlight follows when the screen gets whiter, relative to the response speed."
+          value={m.rise} min={0} max={100} scale={100} reset={d.rise} onChange={(v, c) => set({ rise: v }, c)} />
+        <Tune label="Dimming speed" tip="How quickly it follows when the screen gets darker. A black screen is always followed promptly."
+          value={m.fall} min={0} max={100} scale={100} reset={d.fall} onChange={(v, c) => set({ fall: v }, c)} />
+        <Tune label="Transition smoothness" tip="Calms small fluctuations (scrolling text, a blinking cursor) and sets how long a level is kept before stepping to a neighbouring one. Large changes are always followed at once."
+          value={m.smoothness} min={0} max={100} scale={100} reset={d.smoothness} onChange={(v, c) => set({ smoothness: v }, c)} />
+        <Tune label="Level hysteresis" tip="Dead band around each step between hardware levels, so a value near a step does not switch back and forth."
+          value={m.hysteresis} min={0} max={15} scale={100} reset={d.hysteresis} onChange={(v, c) => set({ hysteresis: v }, c)} />
+        <p className="muted small">This keyboard has four hardware levels (Off, Low, Medium, High) and no steps in between, so transitions are smoothed in the requested brightness and the backlight steps to the nearest level. Only a black screen switches it off; anything lit is at least Low. Nothing faster is simulated by switching levels quickly.</p>
+        <div className="row wrap">
+          <button type="button" className="btn" disabled={isDefault} onClick={() => onChange({ mono: defaultMono() })}>Reset to defaults</button>
+        </div>
+      </PanelSection>
+    </>
+  );
+}
+
+const HISTORY = 90; // samples at about 6 a second: 15 s
+const pct0 = (v: number) => `${Math.round(v * 100)}%`;
+
+/** Live numbers and a small response graph, polled only while visible. */
+function MonoLive({ device }: { device: string }) {
+  const [s, setS] = useState<MonoStatus | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const hist = useRef<MonoStatus[]>([]);
+  useEffect(() => {
+    let live = true;
+    hist.current = [];
+    const poll = () => {
+      if (document.visibilityState === "hidden") return;
+      calApi.monoStatus(device).then((v) => {
+        if (!live) return;
+        setErr(null);
+        if (v) hist.current = [...hist.current.slice(-(HISTORY - 1)), v];
+        setS(v);
+      }).catch((e) => live && setErr(String(e?.message ?? e)));
+    };
+    poll();
+    const t = window.setInterval(poll, 160);
+    return () => { live = false; window.clearInterval(t); };
+  }, [device]);
+
+  if (err) return <p className="muted small">Live view: {err}</p>;
+  if (!s) return <p className="muted small" role="status">Live view: waiting for the first screen measurement (the layer must be shown on the keyboard).</p>;
+  const top = Math.max(1, s.levels - 1);
+  const W = 300, H = 64;
+  const x = (i: number) => (i / (HISTORY - 1)) * W;
+  const y = (v: number) => H - 2 - v * (H - 4);
+  const h = hist.current;
+  const line = (f: (v: MonoStatus) => number) => h.map((v, i) => `${x(i + HISTORY - h.length).toFixed(1)},${y(f(v)).toFixed(1)}`).join(" ");
+  const steps = h.map((v, i) => {
+    const px = x(i + HISTORY - h.length), py = y(v.level / top);
+    return `${i ? "L" : "M"}${px.toFixed(1)},${py.toFixed(1)} H${(px + W / (HISTORY - 1)).toFixed(1)}`;
+  }).join(" ");
+  const hw = s.hardware;
+  return (
+    <div className="mono-live" aria-label="Live screen brightness">
+      <dl className="mono-nums">
+        <div><dt>White coverage</dt><dd>{pct0(s.coverage)}</dd></div>
+        <div><dt>Perceived brightness</dt><dd>{pct0(s.luminance)}</dd></div>
+        <div><dt>Requested (logical)</dt><dd>{pct0(s.requested)}</dd></div>
+        <div><dt>Hardware level</dt><dd>{LEVEL_NAMES[s.level] ?? s.level} · {pct0(s.level / top)}</dd></div>
+      </dl>
+      <svg className="mono-graph" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label="Requested brightness and hardware level over the last 15 seconds">
+        {[1, 2].map((k) => <line key={k} x1={0} x2={W} y1={y(k / top)} y2={y(k / top)} className="mono-grid" />)}
+        <polyline points={line((v) => v.coverage)} className="mono-cov" />
+        <path d={steps} className="mono-level" />
+        <polyline points={line((v) => v.requested)} className="mono-req" />
+      </svg>
+      <div className="mono-legend muted small">
+        <span><i className="k-req" />Requested (smooth, any value)</span>
+        <span><i className="k-level" />Physical level (Off, Low, Medium, High)</span>
+        <span><i className="k-cov" />Measured</span>
+      </div>
+      <p className="muted small">{hw == null
+        ? "The keyboard has not confirmed a level yet (output off or waiting for permission)."
+        : hw === s.level ? `The keyboard reports ${LEVEL_NAMES[hw]}, read back after the last write.` : `The keyboard reports ${LEVEL_NAMES[hw]}; ${LEVEL_NAMES[s.level]} is being applied (or the Fn keys changed it).`}</p>
+    </div>
   );
 }

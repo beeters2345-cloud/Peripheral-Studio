@@ -28,8 +28,20 @@
 //!
 //! Peripheral Studio cannot see the LED, so a point is only "working" or "faulty" when the owner
 //! says so ([`PointStatus`]).
+//!
+//! **Zones.** A [`SidePanelProfile`] belongs to one physical side panel and holds an independent
+//! [`ZoneCalibration`] for every LED slot the owner explicitly selected. Nothing is compensated
+//! by default: a slot without an enabled zone calibration passes through unchanged, and so does
+//! every slot of a profile that has none. Slots are the protocol's LED indices (the Naga Pro's
+//! custom frame has three); the owner names them after identifying them physically.
+//!
+//! **Migration.** State files written before zones were chosen explicitly (no `version`) are
+//! read with [`LegacyAdaptiveState`] and converted by [`LegacyAdaptiveState::migrate`]: every
+//! calibration is kept as [`PendingCalibration`] and applies to no zone until the owner assigns it.
 
 use ps_core::Rgb;
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 /// Saturation below which a point describes a neutral colour (white or grey).
@@ -97,7 +109,9 @@ pub fn default_points() -> Vec<AdaptivePoint> {
     ]
 }
 
-/// A calibration for one physical part (a side plate), applied to some LED slots of a device.
+/// One calibration (points and margin) applied to some LED slots. This is the unit the lookup
+/// table is compiled from; the wizard and the curve work on it for the zone being calibrated.
+/// (Before zones were explicit, it was also the stored profile format: see [`LegacyAdaptiveState`].)
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct AdaptiveProfile {
@@ -151,25 +165,169 @@ impl AdaptiveProfile {
     }
 }
 
-/// A device model's adaptive profiles and which one is applied.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-pub struct AdaptiveState {
-    #[serde(default)]
+/// Current [`AdaptiveState`] file version.
+pub const STATE_VERSION: u32 = 2;
+
+/// The adaptive calibration of one LED slot within a side panel profile.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ZoneCalibration {
+    /// LED slot in the device's frame (hardware index).
+    pub slot: u16,
+    /// Compensation on for this zone.
     pub enabled: bool,
-    #[serde(default)]
+    /// Fraction 0..[`MAX_MARGIN`] taken off every limit.
+    pub margin: f32,
+    pub points: Vec<AdaptivePoint>,
+}
+
+impl Default for ZoneCalibration {
+    fn default() -> Self {
+        Self { slot: 0, enabled: true, margin: 0.0, points: default_points() }
+    }
+}
+
+impl ZoneCalibration {
+    pub fn new(slot: u16) -> Self {
+        Self { slot, ..Self::default() }
+    }
+
+    /// The calibration as a compile unit for this slot.
+    pub fn as_profile(&self) -> AdaptiveProfile {
+        AdaptiveProfile { id: String::new(), name: String::new(), modified: 0, zones: vec![self.slot], margin: self.margin, points: self.points.clone() }
+    }
+
+    pub fn sanitized(self) -> Self {
+        let p = self.as_profile().sanitized();
+        Self { slot: self.slot, enabled: self.enabled, margin: p.margin, points: p.points }
+    }
+
+    /// Whether any colour of this zone is limited at all.
+    pub fn limits_anything(&self) -> bool {
+        self.margin > 0.0 || self.points.iter().any(|p| p.max < 1.0 || p.channels.iter().any(|c| *c < 1.0))
+    }
+}
+
+/// Calibration data kept from an earlier version that did not ask which zone it is for. It is
+/// never applied until the owner assigns it to a zone.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct PendingCalibration {
+    pub margin: f32,
+    pub points: Vec<AdaptivePoint>,
+    /// Slots the old version applied it to (shown to the owner, not used).
+    pub former_zones: Vec<u16>,
+}
+
+/// Calibrations for one physical side panel: an independent calibration per selected zone.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SidePanelProfile {
+    /// Empty when the UI creates a profile; the store assigns one.
+    pub id: String,
+    pub name: String,
+    pub modified: u64,
+    /// Explicitly selected zones, one calibration each (no slot twice).
+    pub zones: Vec<ZoneCalibration>,
+    pub pending: Option<PendingCalibration>,
+}
+
+impl Default for SidePanelProfile {
+    fn default() -> Self {
+        Self { id: String::new(), name: "Side panel".into(), modified: 0, zones: Vec::new(), pending: None }
+    }
+}
+
+impl SidePanelProfile {
+    /// Values clamped, missing default points restored, a slot listed twice kept once (first).
+    pub fn sanitized(mut self) -> Self {
+        let mut seen = std::collections::HashSet::new();
+        self.zones.retain(|z| seen.insert(z.slot));
+        self.zones = self.zones.into_iter().map(ZoneCalibration::sanitized).collect();
+        self.zones.sort_by_key(|z| z.slot);
+        if let Some(p) = self.pending.take() {
+            let c = AdaptiveProfile { margin: p.margin, points: p.points, ..AdaptiveProfile::default() }.sanitized();
+            self.pending = Some(PendingCalibration { margin: c.margin, points: c.points, former_zones: p.former_zones });
+        }
+        self
+    }
+
+    pub fn zone(&self, slot: u16) -> Option<&ZoneCalibration> {
+        self.zones.iter().find(|z| z.slot == slot)
+    }
+
+    /// Precomputes one lookup table per enabled zone.
+    pub fn compile(&self) -> Compensator {
+        Compensator::for_panel(self)
+    }
+}
+
+/// A device model's side panel profiles, which one is applied, and the owner's zone names.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AdaptiveState {
+    pub version: u32,
+    pub enabled: bool,
     pub active: Option<String>,
-    #[serde(default)]
-    pub profiles: Vec<AdaptiveProfile>,
+    pub profiles: Vec<SidePanelProfile>,
+    /// Names the owner gave LED slots after identifying them (slot → name).
+    pub zone_names: BTreeMap<u16, String>,
+}
+
+impl Default for AdaptiveState {
+    fn default() -> Self {
+        Self { version: STATE_VERSION, enabled: false, active: None, profiles: Vec::new(), zone_names: BTreeMap::new() }
+    }
 }
 
 impl AdaptiveState {
-    /// The profile to apply, if compensation is on and a profile is chosen.
-    pub fn applied(&self) -> Option<AdaptiveProfile> {
+    /// The profile to apply, if compensation is on and a profile is chosen. Only its enabled
+    /// zones are compensated.
+    pub fn applied(&self) -> Option<SidePanelProfile> {
         if !self.enabled {
             return None;
         }
         let id = self.active.as_deref()?;
         self.profiles.iter().find(|p| p.id == id).map(|p| p.clone().sanitized())
+    }
+
+    /// Clamps names (40 characters, no control characters, empty names dropped).
+    pub fn sanitized(mut self) -> Self {
+        self.version = STATE_VERSION;
+        self.profiles = self.profiles.into_iter().map(SidePanelProfile::sanitized).collect();
+        self.zone_names = std::mem::take(&mut self.zone_names)
+            .into_iter()
+            .map(|(k, v)| (k, v.trim().chars().filter(|c| !c.is_control()).take(40).collect::<String>()))
+            .filter(|(_, v)| !v.is_empty())
+            .collect();
+        self
+    }
+}
+
+/// The state file before zones were chosen explicitly (no `version` field): one calibration per
+/// profile with a list of slots.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct LegacyAdaptiveState {
+    pub enabled: bool,
+    pub active: Option<String>,
+    pub profiles: Vec<AdaptiveProfile>,
+}
+
+impl LegacyAdaptiveState {
+    /// Keeps every profile, name and calibration value, but assigns none of them to a zone:
+    /// each calibration becomes [`PendingCalibration`] (with the slots it used to cover, for the
+    /// owner's reference) and stays inactive until the owner assigns it explicitly.
+    pub fn migrate(self) -> AdaptiveState {
+        let profiles = self
+            .profiles
+            .into_iter()
+            .map(|p| {
+                let p = p.sanitized();
+                SidePanelProfile { id: p.id, name: p.name, modified: p.modified, zones: Vec::new(), pending: Some(PendingCalibration { margin: p.margin, points: p.points, former_zones: p.zones }) }
+            })
+            .collect();
+        AdaptiveState { version: STATE_VERSION, enabled: self.enabled, active: self.active, profiles, zone_names: BTreeMap::new() }
     }
 }
 
@@ -230,25 +388,16 @@ impl Ring {
     }
 }
 
-/// The compiled lookup table for one profile.
-#[derive(Debug, Clone)]
-pub struct Compensator {
-    /// `zone[slot]`: whether the slot is limited.
-    zone: Vec<bool>,
+/// The precomputed table of one calibration.
+#[derive(Debug)]
+struct ZoneLut {
     lut: Vec<Entry>,
     margin: f32,
-    identity: bool,
 }
 
-impl Default for Compensator {
-    fn default() -> Self {
-        Self { zone: Vec::new(), lut: Vec::new(), margin: 0.0, identity: true }
-    }
-}
-
-impl Compensator {
-    fn new(profile: &AdaptiveProfile) -> Self {
-        let p = profile.clone().sanitized();
+impl ZoneLut {
+    fn new(p: &AdaptiveProfile) -> Self {
+        let p = p.clone().sanitized();
         let neutral: Vec<&AdaptivePoint> = p.points.iter().filter(|x| x.saturation < NEUTRAL_SAT).collect();
         let pastel: Vec<&AdaptivePoint> = p.points.iter().filter(|x| x.saturation >= NEUTRAL_SAT && x.saturation < VIVID_SAT).collect();
         let vivid: Vec<&AdaptivePoint> = p.points.iter().filter(|x| x.saturation >= VIVID_SAT).collect();
@@ -278,31 +427,14 @@ impl Compensator {
                 lut[s * HUE_BINS + h] = e;
             }
         }
-        let max_slot = p.zones.iter().copied().max().map(|m| m as usize + 1).unwrap_or(0);
-        let mut zone = vec![false; max_slot];
-        for z in &p.zones {
-            zone[*z as usize] = true;
-        }
-        let identity = p.zones.is_empty() || (p.margin == 0.0 && lut.iter().all(|e| e.iter().all(|v| *v >= 1.0)));
-        Self { zone, lut, margin: p.margin, identity }
+        Self { lut, margin: p.margin }
     }
 
-    /// Whether this compensator changes nothing.
-    pub fn is_identity(&self) -> bool {
-        self.identity
+    fn is_identity(&self) -> bool {
+        self.margin == 0.0 && self.lut.iter().all(|e| e.iter().all(|v| *v >= 1.0))
     }
 
-    /// Whether `slot` is limited.
-    pub fn covers(&self, slot: usize) -> bool {
-        self.zone.get(slot).copied().unwrap_or(false)
-    }
-
-    /// The interpolated limit (margin applied) and channel levels at a hue (degrees) and
-    /// saturation (0..1), read bilinearly from the table.
-    pub fn at(&self, hue: f32, sat: f32) -> ([f32; 3], f32) {
-        if self.lut.is_empty() {
-            return ([1.0; 3], 1.0);
-        }
+    fn at(&self, hue: f32, sat: f32) -> ([f32; 3], f32) {
         let h = if hue.is_finite() { hue.rem_euclid(360.0) } else { 0.0 };
         let s = unit(sat, 0.0) * (SAT_ROWS - 1) as f32;
         let (h0, s0) = (h.floor() as usize % HUE_BINS, (s.floor() as usize).min(SAT_ROWS - 1));
@@ -313,10 +445,9 @@ impl Compensator {
         ([e[1], e[2], e[3]], e[0] * (1.0 - self.margin))
     }
 
-    /// The compensated colour (the zone check is up to the caller).
-    pub fn apply_rgb(&self, c: Rgb) -> Rgb {
+    fn apply(&self, c: Rgb) -> Rgb {
         let v = c.r.max(c.g).max(c.b);
-        if v == 0 || self.lut.is_empty() {
+        if v == 0 {
             return c;
         }
         let (hue, sat) = hue_sat(c);
@@ -333,15 +464,95 @@ impl Compensator {
         let q = |x: f32, orig: u8| (x.round().clamp(0.0, 255.0) as u8).min(orig);
         Rgb::new(q(r, c.r), q(g, c.g), q(b, c.b))
     }
+}
 
-    /// Compensates the limited slots of a frame (`frame[slot]`).
-    pub fn apply_frame(&self, frame: &mut [Rgb]) {
-        if self.identity {
-            return;
+/// The compiled lookup tables: one per compensated LED slot. Slots without one pass unchanged.
+#[derive(Debug, Clone, Default)]
+pub struct Compensator {
+    /// `slots[slot]`: the slot's table, if it is compensated.
+    slots: Vec<Option<std::sync::Arc<ZoneLut>>>,
+    /// The table of a single calibration, for evaluating colours ([`Compensator::apply_rgb`]).
+    single: Option<std::sync::Arc<ZoneLut>>,
+}
+
+impl Compensator {
+    /// One calibration on the slots it lists.
+    fn new(profile: &AdaptiveProfile) -> Self {
+        let lut = std::sync::Arc::new(ZoneLut::new(profile));
+        let mut c = Self { slots: Vec::new(), single: Some(lut.clone()) };
+        if !lut.is_identity() {
+            for z in &profile.clone().sanitized().zones {
+                c.put(*z, lut.clone());
+            }
         }
-        for (i, px) in frame.iter_mut().enumerate() {
-            if self.covers(i) {
-                *px = self.apply_rgb(*px);
+        c
+    }
+
+    /// Every enabled zone of a side panel profile, each with its own table.
+    pub fn for_panel(p: &SidePanelProfile) -> Self {
+        let mut c = Self::default();
+        for z in p.zones.iter().filter(|z| z.enabled) {
+            let lut = ZoneLut::new(&z.as_profile());
+            if !lut.is_identity() {
+                c.put(z.slot, std::sync::Arc::new(lut));
+            }
+        }
+        c
+    }
+
+    fn put(&mut self, slot: u16, lut: std::sync::Arc<ZoneLut>) {
+        let i = slot as usize;
+        if self.slots.len() <= i {
+            self.slots.resize(i + 1, None);
+        }
+        self.slots[i] = Some(lut);
+    }
+
+    /// Whether this compensator changes nothing on any slot.
+    pub fn is_identity(&self) -> bool {
+        self.slots.iter().all(Option::is_none)
+    }
+
+    /// Whether `slot` is compensated.
+    pub fn covers(&self, slot: usize) -> bool {
+        self.slots.get(slot).is_some_and(Option::is_some)
+    }
+
+    /// The compensated slots.
+    pub fn slots(&self) -> impl Iterator<Item = usize> + '_ {
+        self.slots.iter().enumerate().filter(|(_, l)| l.is_some()).map(|(i, _)| i)
+    }
+
+    /// The interpolated limit (margin applied) and channel levels of the single calibration at a
+    /// hue (degrees) and saturation (0..1), read bilinearly from the table.
+    pub fn at(&self, hue: f32, sat: f32) -> ([f32; 3], f32) {
+        match &self.single {
+            Some(l) => l.at(hue, sat),
+            None => ([1.0; 3], 1.0),
+        }
+    }
+
+    /// A colour through the single calibration (evaluation; the zone check is up to the caller).
+    pub fn apply_rgb(&self, c: Rgb) -> Rgb {
+        match &self.single {
+            Some(l) => l.apply(c),
+            None => c,
+        }
+    }
+
+    /// A colour on `slot`: compensated only if the slot is.
+    pub fn apply_slot(&self, slot: usize, c: Rgb) -> Rgb {
+        match self.slots.get(slot) {
+            Some(Some(l)) => l.apply(c),
+            _ => c,
+        }
+    }
+
+    /// Compensates the compensated slots of a frame (`frame[slot]`); all others are untouched.
+    pub fn apply_frame(&self, frame: &mut [Rgb]) {
+        for (i, l) in self.slots.iter().enumerate() {
+            if let (Some(l), Some(px)) = (l, frame.get_mut(i)) {
+                *px = l.apply(*px);
             }
         }
     }
@@ -538,12 +749,114 @@ mod tests {
 
     #[test]
     fn state_applies_only_when_enabled_with_a_profile() {
-        let prof = AdaptiveProfile { id: "a".into(), ..AdaptiveProfile::default() };
-        let mut s = AdaptiveState { enabled: false, active: Some("a".into()), profiles: vec![prof] };
+        let prof = SidePanelProfile { id: "a".into(), ..SidePanelProfile::default() };
+        let mut s = AdaptiveState { enabled: false, active: Some("a".into()), profiles: vec![prof], ..AdaptiveState::default() };
         assert!(s.applied().is_none());
         s.enabled = true;
         assert!(s.applied().is_some());
         s.active = Some("missing".into());
         assert!(s.applied().is_none());
+    }
+
+    // ---- zones (regressions: compensation must never reach zones the owner did not select) ----
+
+    fn zone(slot: u16, red_max: f32) -> ZoneCalibration {
+        let mut z = ZoneCalibration::new(slot);
+        for p in &mut z.points {
+            if p.id == "red" {
+                p.max = red_max;
+            }
+        }
+        z
+    }
+
+    #[test]
+    fn a_new_profile_compensates_no_zone() {
+        let k = SidePanelProfile::default().compile();
+        assert!(k.is_identity());
+        let mut f = vec![Rgb::new(255, 0, 0); 3];
+        k.apply_frame(&mut f);
+        assert_eq!(f, vec![Rgb::new(255, 0, 0); 3]);
+    }
+
+    #[test]
+    fn only_selected_zones_are_compensated_each_with_its_own_settings() {
+        let p = SidePanelProfile { zones: vec![zone(2, 0.5), zone(0, 0.25)], ..SidePanelProfile::default() }.sanitized();
+        let k = p.compile();
+        let mut f = vec![Rgb::new(255, 0, 0); 3];
+        k.apply_frame(&mut f);
+        assert_eq!(f[0], Rgb::new(64, 0, 0), "zone 0: its own 25 % limit");
+        assert_eq!(f[1], Rgb::new(255, 0, 0), "zone 1 not selected: unchanged");
+        assert_eq!(f[2], Rgb::new(128, 0, 0), "zone 2: its own 50 % limit");
+        assert_eq!(k.slots().collect::<Vec<_>>(), vec![0, 2]);
+    }
+
+    #[test]
+    fn a_disabled_zone_passes_unchanged() {
+        let mut z = zone(2, 0.5);
+        z.enabled = false;
+        let k = SidePanelProfile { zones: vec![z], ..SidePanelProfile::default() }.compile();
+        assert!(k.is_identity() && !k.covers(2));
+    }
+
+    #[test]
+    fn unaffected_zones_keep_every_colour_and_brightness() {
+        let k = SidePanelProfile { zones: vec![ZoneCalibration { margin: 0.3, ..zone(2, 0.1) }], ..SidePanelProfile::default() }.compile();
+        for h in (0..360).step_by(15) {
+            for &v in &[0.1f32, 0.5, 1.0] {
+                let c = hsv(h as f32, 1.0, v);
+                let mut f = vec![c, c, c];
+                k.apply_frame(&mut f);
+                assert_eq!((f[0], f[1]), (c, c), "{c:?}");
+                assert!(f[2].r <= c.r && f[2].g <= c.g && f[2].b <= c.b);
+            }
+        }
+    }
+
+    #[test]
+    fn switching_side_panel_profiles_changes_only_their_own_zones() {
+        let a = SidePanelProfile { id: "a".into(), zones: vec![zone(2, 0.5)], ..SidePanelProfile::default() };
+        let b = SidePanelProfile { id: "b".into(), zones: vec![zone(1, 0.2)], ..SidePanelProfile::default() };
+        let mut s = AdaptiveState { enabled: true, active: Some("a".into()), profiles: vec![a, b], ..AdaptiveState::default() };
+        let ka = s.applied().unwrap().compile();
+        s.active = Some("b".into());
+        let kb = s.applied().unwrap().compile();
+        assert!(ka.covers(2) && !ka.covers(1));
+        assert!(kb.covers(1) && !kb.covers(2), "panel b's settings do not reach zone 2");
+    }
+
+    #[test]
+    fn legacy_state_migrates_without_losing_data_and_applies_nowhere() {
+        let mut old = profile(set("red", 0.4));
+        old.id = "p1".into();
+        old.name = "Third panel".into();
+        old.zones = vec![0, 1, 2];
+        old.margin = 0.1;
+        let legacy = LegacyAdaptiveState { enabled: true, active: Some("p1".into()), profiles: vec![old.clone()] };
+        let s = legacy.migrate();
+        assert_eq!(s.version, STATE_VERSION);
+        assert!(s.enabled && s.active.as_deref() == Some("p1"));
+        let p = &s.profiles[0];
+        assert_eq!((p.id.as_str(), p.name.as_str()), ("p1", "Third panel"));
+        assert!(p.zones.is_empty(), "no zone until the owner assigns one");
+        let pend = p.pending.as_ref().unwrap();
+        assert_eq!(pend.former_zones, vec![0, 1, 2]);
+        assert_eq!(pend.margin, 0.1);
+        assert_eq!(pend.points.iter().find(|x| x.id == "red").unwrap().max, 0.4);
+        assert!(s.applied().unwrap().compile().is_identity(), "nothing applied after migration");
+    }
+
+    #[test]
+    fn zone_slots_are_unique_and_names_are_cleaned() {
+        let s = AdaptiveState {
+            profiles: vec![SidePanelProfile { zones: vec![zone(2, 0.5), zone(2, 0.9)], ..SidePanelProfile::default() }],
+            zone_names: [(2u16, "  Side\u{7}panel  ".to_string()), (1, "   ".to_string())].into_iter().collect(),
+            ..AdaptiveState::default()
+        }
+        .sanitized();
+        assert_eq!(s.profiles[0].zones.len(), 1);
+        assert_eq!(s.profiles[0].zones[0].points.iter().find(|p| p.id == "red").unwrap().max, 0.5, "first kept");
+        assert_eq!(s.zone_names.get(&2).map(String::as_str), Some("Sidepanel"));
+        assert!(!s.zone_names.contains_key(&1));
     }
 }

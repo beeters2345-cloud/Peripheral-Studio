@@ -1,7 +1,9 @@
-// Adaptive hardware calibration wizard. Test colours go only to the chosen zone (the other zones
-// keep their lighting), they are streamed and never stored in the mouse, and Cancel puts back the
-// previous lighting and profile. Peripheral Studio cannot see the LEDs: a colour counts as working
-// only when the user says so.
+// Adaptive hardware calibration wizard for ONE explicitly chosen zone. Test colours go only to that
+// zone (the other zones keep their lighting), they are streamed and never stored in the mouse, and
+// Cancel puts back the previous lighting and profile. While it runs, the working calibration is
+// previewed on the chosen zone only; zones already compensated by the stored profile keep their
+// own calibration. Peripheral Studio cannot see the LEDs: a colour counts as working only when the
+// user says so.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BubbleSlider, Button, Slider } from "../components/Controls";
 import { DeviceCanvas } from "../devices/DeviceCanvas";
@@ -9,9 +11,9 @@ import { Close, Pause, Play } from "../components/Icons";
 import { SyncBar } from "../pages/LightingPage";
 import {
   adaptiveApi, hexRgb, hsvHex, hueDist, MAX_MARGIN, NEUTRAL_SAT, pointColor,
-  type AdaptivePoint, type AdaptiveProfile, type CompareMode,
+  type AdaptivePoint, type AdaptiveProfile, type CompareMode, type SidePanelProfile, type ZoneCalibration,
 } from "./adaptive";
-import { COMPARE, useZones } from "./AdaptiveCard";
+import { COMPARE, zoneTitle, type Zone } from "./AdaptiveCard";
 import { AdaptiveCurve, curveAt, useAdaptiveCurve } from "./AdaptiveCurve";
 import { newId, type Hex } from "./api";
 import { useLighting } from "./state";
@@ -21,14 +23,17 @@ const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 interface Fault { hue: number; saturation: number; intended: Hex; sent: Hex | null; range: [number, number]; fix: number }
 
-export function AdaptiveWizard({ start, onSave, onClose }: {
+export function AdaptiveWizard({ start, zones, base, onSave, onClose }: {
+  /** The zone's working calibration (`zones`: the one slot it is for, or empty). */
   start: AdaptiveProfile;
+  zones: Zone[];
+  /** Zones the stored profile compensates now (they keep their own calibration meanwhile). */
+  base: ZoneCalibration[];
   onSave: (p: AdaptiveProfile) => Promise<boolean>;
   onClose: () => void;
 }) {
   const L = useLighting();
   const device = L.device.id;
-  const zones = useZones();
   const [step, setStep] = useState(0);
   const [visited, setVisited] = useState(1);
   const [prof, setProf] = useState<AdaptiveProfile>(() => JSON.parse(JSON.stringify(start)));
@@ -76,12 +81,18 @@ export function AdaptiveWizard({ start, onSave, onClose }: {
     if (closing.current || !L.backend) return;
     adaptiveApi.compare(device, mode).catch(() => {});
   }, [device, mode, L.backend]);
-  const profJson = JSON.stringify(prof);
+  // The working calibration on the chosen zone only; zones the stored profile already compensates
+  // keep their own calibration, and every other zone is untouched.
+  const slot = prof.zones[0] ?? null;
+  const previewJson = JSON.stringify({
+    id: "", name: "", modified: 0, pending: null,
+    zones: [...base.filter((z) => z.slot !== slot), ...(slot == null ? [] : [{ slot, enabled: true, margin: prof.margin, points: prof.points }])],
+  } satisfies SidePanelProfile);
   useEffect(() => {
     if (!L.backend) return;
-    const t = window.setTimeout(() => { if (!closing.current) adaptiveApi.preview(device, JSON.parse(profJson)).catch(() => {}); }, 40);
+    const t = window.setTimeout(() => { if (!closing.current) adaptiveApi.preview(device, JSON.parse(previewJson)).catch(() => {}); }, 40);
     return () => window.clearTimeout(t);
-  }, [device, profJson, L.backend]);
+  }, [device, previewJson, L.backend]);
 
   // Spectrum cycling: about 30 updates a second, only while the spectrum step is open and running.
   useEffect(() => {
@@ -211,7 +222,7 @@ export function AdaptiveWizard({ start, onSave, onClose }: {
 
   switch (step) {
     case 0:
-      intro = "Choose the zone that shows wrong colours. Only that zone is tested and compensated; the others keep their lighting.";
+      intro = "Choose the one zone that shows wrong colours. Only that zone is tested and compensated; the others keep their lighting. Not sure which LED is which? Close this and use Identify lighting zones.";
       body = (
         <div className="adwiz-zone">
           <div className="adwiz-device"><DeviceCanvas device={L.device} colors={zoneColors} width="100%" tint={0.28} /></div>
@@ -220,15 +231,15 @@ export function AdaptiveWizard({ start, onSave, onClose }: {
               {zones.map((z) => {
                 const on = prof.zones.includes(z.slot);
                 return (
-                  <button key={z.slot} className={`calwiz-display${on ? " on" : ""}`} aria-pressed={on}
-                    onClick={() => setProf((p) => ({ ...p, zones: on ? p.zones.filter((s) => s !== z.slot) : [...p.zones, z.slot].sort() }))}>
-                    <span className="calwiz-display-name">{z.label}</span>
-                    <span className="muted small">{on ? "Will be tested" : "Not affected"}</span>
+                  <button key={z.slot} role="radio" className={`calwiz-display${on ? " on" : ""}`} aria-checked={on}
+                    onClick={() => setProf((p) => ({ ...p, zones: [z.slot] }))}>
+                    <span className="calwiz-display-name">{zoneTitle(z)}</span>
+                    <span className="muted small">{on ? "Will be tested and compensated" : "Not affected"}</span>
                   </button>
                 );
               })}
             </div>
-            <span className="prop-label">Profile name</span>
+            <span className="prop-label">Side panel profile name</span>
             <input className="text" value={prof.name} maxLength={40} onChange={(e) => setProf((p) => ({ ...p, name: e.target.value }))} />
             <span className="prop-hint">Name it after the physical side panel, for example “12-button panel (old)”.</span>
           </div>

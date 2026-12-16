@@ -398,9 +398,20 @@ impl ProfileStore {
     pub fn adaptive(&self, adapter: &str) -> Result<AdaptiveState> {
         let path = self.adaptive_file(adapter)?;
         let Ok(b) = std::fs::read(&path) else { return Ok(AdaptiveState::default()) };
-        let mut s: AdaptiveState = serde_json::from_slice(&b).map_err(err("parse adaptive calibration"))?;
-        s.profiles = s.profiles.into_iter().map(|p| p.sanitized()).collect();
-        Ok(s)
+        let v: serde_json::Value = serde_json::from_slice(&b).map_err(err("parse adaptive calibration"))?;
+        let s = if v.get("version").is_none() {
+            // Written before zones were chosen explicitly: keep every value, apply to no zone
+            // until the owner assigns it. The original file is kept next to it, untouched.
+            let old: ps_rgb::LegacyAdaptiveState = serde_json::from_value(v).map_err(err("parse adaptive calibration"))?;
+            let backup = path.with_extension("v1-backup.json");
+            if !backup.exists() {
+                write_atomic(&backup, &b)?;
+            }
+            old.migrate()
+        } else {
+            serde_json::from_value(v).map_err(err("parse adaptive calibration"))?
+        };
+        Ok(s.sanitized())
     }
 
     /// Replaces the adapter's adaptive state: names cleaned, new profiles get ids, values
@@ -418,8 +429,8 @@ impl ProfileStore {
             if p.modified == 0 {
                 p.modified = t;
             }
-            *p = p.clone().sanitized();
         }
+        let mut s = s.sanitized();
         if s.active.as_ref().is_some_and(|a| !s.profiles.iter().any(|p| &p.id == a)) {
             s.active = None;
         }
@@ -494,22 +505,52 @@ mod tests {
 
     #[test]
     fn adaptive_profiles_persist_per_adapter() {
+        use ps_rgb::{SidePanelProfile, ZoneCalibration};
         let (s, d) = store("adaptive");
         assert!(s.adaptive("razer-naga-pro").unwrap().profiles.is_empty());
-        let mut prof = ps_rgb::AdaptiveProfile { name: "  12-button plate ".into(), zones: vec![2], ..Default::default() };
-        prof.points[0].max = 0.4;
-        prof.margin = 5.0; // clamped
-        let saved = s.save_adaptive("razer-naga-pro", AdaptiveState { enabled: true, active: Some("missing".into()), profiles: vec![prof] }).unwrap();
+        let mut zone = ZoneCalibration::new(2);
+        zone.points[0].max = 0.4;
+        zone.margin = 5.0; // clamped
+        let prof = SidePanelProfile { name: "  12-button plate ".into(), zones: vec![zone, ZoneCalibration::new(0)], ..Default::default() };
+        let names = [(2u16, "Thumb panel".to_string())].into_iter().collect();
+        let saved = s.save_adaptive("razer-naga-pro", AdaptiveState { enabled: true, active: Some("missing".into()), profiles: vec![prof], zone_names: names, ..Default::default() }).unwrap();
         assert_eq!(saved.active, None, "dangling active id cleared");
         assert_eq!(saved.profiles[0].name, "12-button plate");
         let mut st = saved.clone();
         st.active = Some(st.profiles[0].id.clone());
         s.save_adaptive("razer-naga-pro", st).unwrap();
         let again = ProfileStore::new(&d).adaptive("razer-naga-pro").unwrap();
+        assert_eq!(again.zone_names.get(&2).map(String::as_str), Some("Thumb panel"));
         let applied = again.applied().unwrap();
-        assert_eq!(applied.points[0].max, 0.4);
-        assert_eq!(applied.margin, ps_rgb::adaptive::MAX_MARGIN);
+        let z2 = applied.zone(2).unwrap();
+        assert_eq!(z2.points[0].max, 0.4);
+        assert_eq!(z2.margin, ps_rgb::adaptive::MAX_MARGIN);
+        assert_eq!(applied.zone(0).unwrap().points[0].max, 1.0, "zone 0 keeps its own settings");
+        assert!(applied.zone(1).is_none());
         assert!(s.adaptive("aula-f75").unwrap().profiles.is_empty(), "other devices unaffected");
+        let _ = std::fs::remove_dir_all(d);
+    }
+
+    #[test]
+    fn legacy_adaptive_file_is_migrated_kept_and_applies_nowhere() {
+        let (s, d) = store("adaptive-legacy");
+        let dir = d.join("calibration");
+        std::fs::create_dir_all(&dir).unwrap();
+        // The format written by the 2026-12-15 build: one calibration per profile with zone slots.
+        let old = r#"{"enabled":true,"active":"p1","profiles":[{"id":"p1","name":"Third panel","modified":5,"zones":[0,1,2],"margin":0.1,"points":[{"id":"red","name":"Red","hue":0,"saturation":1,"max":0.35,"channels":[1,1,1],"status":"faulty","builtin":true}]}]}"#;
+        std::fs::write(dir.join("razer-naga-pro.adaptive.json"), old).unwrap();
+        let st = s.adaptive("razer-naga-pro").unwrap();
+        let p = &st.profiles[0];
+        assert!(p.zones.is_empty(), "requires an explicit zone");
+        let pend = p.pending.as_ref().unwrap();
+        assert_eq!(pend.former_zones, vec![0, 1, 2]);
+        assert_eq!(pend.points.iter().find(|x| x.id == "red").unwrap().max, 0.35);
+        assert!(st.applied().unwrap().compile().is_identity());
+        assert_eq!(std::fs::read_to_string(dir.join("razer-naga-pro.adaptive.v1-backup.json")).unwrap(), old, "original kept");
+        // Saving writes the new format; reading it again does not migrate twice.
+        s.save_adaptive("razer-naga-pro", st.clone()).unwrap();
+        let again = s.adaptive("razer-naga-pro").unwrap();
+        assert_eq!(again.profiles[0].pending, st.profiles[0].pending);
         let _ = std::fs::remove_dir_all(d);
     }
 

@@ -207,8 +207,10 @@ export function mappingSource(m0: ScreenMapping, screen: number, board: number):
 
 export type MonoMode = "white_area" | "luminance";
 export type ResponseCurve = "linear" | "ease_in" | "ease_out" | "smooth";
+/** Mirrors ps_rgb::ambient::MonoParams (single-zone white keyboards). */
 export interface MonoParams {
   mode: MonoMode;
+  /** White detection threshold (luma 0.5..0.98). */
   white_level: number;
   tolerance: number;
   min: number;
@@ -216,9 +218,24 @@ export interface MonoParams {
   sensitivity: number;
   curve: ResponseCurve;
   gamma: number;
+  /** Black screen threshold 0..0.2. */
+  black_threshold: number;
+  /** Response speed 0..1. */
+  response: number;
+  /** Brightening speed 0..1. */
+  rise: number;
+  /** Dimming speed 0..1. */
+  fall: number;
+  /** Transition smoothness 0..1. */
+  smoothness: number;
+  /** Dead band 0..0.15 around each hardware level boundary. */
+  hysteresis: number;
 }
 
-export const defaultMono = (): MonoParams => ({ mode: "white_area", white_level: 0.8, tolerance: 0.12, min: 0, max: 1, sensitivity: 1, curve: "linear", gamma: 1 });
+export const defaultMono = (): MonoParams => ({
+  mode: "white_area", white_level: 0.8, tolerance: 0.12, min: 0, max: 1, sensitivity: 1, curve: "linear", gamma: 1,
+  black_threshold: 0.01, response: 0.6, rise: 0.7, fall: 0.5, smoothness: 0.5, hysteresis: 0.06,
+});
 
 export const defaultAmbient = (): AmbientParams => ({
   display: null, mode: "spatial", region: [0.25, 0.25, 0.75, 0.75], brightness: 1, ...defaultTone(), sensitivity: 0.6,

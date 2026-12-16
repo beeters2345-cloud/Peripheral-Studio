@@ -185,7 +185,7 @@ fn adaptive_save(svc: Svc<'_>, adapter: String, state: ps_rgb::AdaptiveState) ->
 
 /// The adaptive wizard's working profile for one device (`None` = back to the stored one).
 #[tauri::command]
-fn adaptive_preview(svc: Svc<'_>, device: String, profile: Option<ps_rgb::AdaptiveProfile>) -> Result<(), String> {
+fn adaptive_preview(svc: Svc<'_>, device: String, profile: Option<ps_rgb::SidePanelProfile>) -> Result<(), String> {
     svc.preview_adaptive(&device, profile)
 }
 
@@ -205,6 +205,12 @@ fn lighting_compare(svc: Svc<'_>, device: String, mode: lighting::CompareMode) -
 #[tauri::command]
 fn lighting_zone_test(svc: Svc<'_>, device: String, test: Option<lighting::ZoneTest>) -> Result<(), String> {
     svc.zone_test(&device, test)
+}
+
+/// Live screen-brightness numbers of a single-zone white keyboard (Ambient Awareness).
+#[tauri::command]
+fn ambient_mono_status(svc: Svc<'_>, device: String) -> Option<lighting::MonoStatus> {
+    svc.mono_status(&device)
 }
 
 /// The last frame handed to the device after every colour stage (for fault reports).
@@ -375,6 +381,7 @@ fn main() {
             lighting_compare,
             lighting_zone_test,
             lighting_sent,
+            ambient_mono_status,
             caps_indicator_set,
             caps_lock_state,
             reference::reference_show,

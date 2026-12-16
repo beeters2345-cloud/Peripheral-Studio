@@ -190,9 +190,13 @@ export function installDemo() {
       if (k && k.led != null) out[k.led] = `#${hexv(ci.color).map((n) => Math.round(n * ci.brightness).toString(16).padStart(2, "0")).join("")}`;
     }
     const zt = zoneTest[d.id];
-    if (zt) for (const sl of zt.slots) out[sl] = zt.color;
-    const prof = compareMode[d.id] === "adaptive" || !compareMode[d.id] ? appliedAdaptive(d) : null;
-    const sent = out.map((c, i) => (prof?.zones.includes(i) ? compensate(prof, c) : c));
+    if (zt) for (let i = 0; i < out.length; i++) { if (zt.slots.includes(i)) out[i] = zt.color; else if (zt.others) out[i] = zt.others; }
+    // Per-zone calibrations; only enabled zones of the applied side panel profile are compensated.
+    const panel = compareMode[d.id] === "adaptive" || !compareMode[d.id] ? appliedAdaptive(d) : null;
+    const sent = out.map((c, i) => {
+      const z = panel?.zones?.find((x: Any) => x.slot === i && x.enabled);
+      return z ? compensate(z, c) : c;
+    });
     lastSent[d.id] = sent;
     return sent;
   };
@@ -283,7 +287,7 @@ export function installDemo() {
           return `#${hexv(c).map((v, i) => Math.round(Math.min(255, curve(v / 255) * 255 * g[i])).toString(16).padStart(2, "0")).join("")}`;
         });
       }
-      case "adaptive_get": return adaptive[args.adapter] ?? { enabled: false, active: null, profiles: [] };
+      case "adaptive_get": return adaptive[args.adapter] ?? { version: 2, enabled: false, active: null, profiles: [], zone_names: {} };
       case "adaptive_save": adaptive[args.adapter] = args.state; return args.state;
       case "adaptive_preview": adaptPreview[args.device] = args.profile; return null;
       case "adaptive_evaluate": return args.colors.map((c: string) => ({ calibrated: c, compensated: compensate(args.profile, c) }));
@@ -341,6 +345,12 @@ export function installDemo() {
         { id: "\\\\.\\DISPLAY2", name: "Demo external display", width: 3840, height: 2160, x: 2560, y: 0, primary: false, hdr: true, sdr_white_nits: 240 },
       ];
       case "ambient_status": return [];
+      // Demo only: a slowly changing stand-in, so the live view can be reviewed without a screen capture.
+      case "ambient_mono_status": {
+        const cov = 0.5 + 0.45 * Math.sin(t * 0.4);
+        const lvl = cov <= 0.01 ? 0 : Math.max(1, Math.min(3, Math.round(cov * 3)));
+        return { coverage: cov, luminance: 0.3 + cov * 0.5, target: cov, logical: cov, requested: cov, level: lvl, levels: 4, hardware: lvl };
+      }
       case "desk_list": return desks;
       case "desk_save": { const d = { ...args.desk, id: args.desk.id || `d${Date.now().toString(36)}` }; desks = [...desks.filter((x) => x.id !== d.id), d]; return d; }
       case "desk_delete": desks = desks.filter((x) => x.id !== args.id); return null;

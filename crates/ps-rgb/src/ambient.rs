@@ -119,11 +119,16 @@ pub enum ResponseCurve {
 }
 
 /// Settings used only on single-zone white devices (the ASUS TUF A14 keyboard).
+///
+/// The whole selected display is always measured (black-bar detection and spatial mapping do not
+/// apply: cropping a dark letterbox away would make a white centre count as a fully white
+/// screen). The result is a *logical* brightness 0..1 that follows the white share linearly by
+/// default (25 % white → 25 %); the device turns it into one of its physical levels.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct MonoParams {
     pub mode: MonoMode,
-    /// Luma (0.5..=0.98) from which a neutral pixel counts as white.
+    /// White detection threshold: luma (0.5..=0.98) from which a neutral pixel counts as white.
     pub white_level: f32,
     /// Saturation tolerance (0.02..=0.4): how tinted a pixel may be and still count as white.
     pub tolerance: f32,
@@ -135,12 +140,61 @@ pub struct MonoParams {
     pub curve: ResponseCurve,
     /// 0.4..=2.5.
     pub gamma: f32,
+    /// Black screen threshold 0..=0.2: a detected amount below this is treated as a black screen
+    /// (brightness 0).
+    pub black_threshold: f32,
+    /// Response speed 0..=1: overall speed of the brightness transitions.
+    pub response: f32,
+    /// Brightening speed 0..=1 (relative to the response speed).
+    pub rise: f32,
+    /// Dimming speed 0..=1 (relative to the response speed).
+    pub fall: f32,
+    /// Transition smoothness 0..=1: how strongly small fluctuations are calmed.
+    pub smoothness: f32,
+    /// Dead band 0..=0.15 around each hardware level boundary (brightness units).
+    pub hysteresis: f32,
 }
 
 impl Default for MonoParams {
     fn default() -> Self {
-        Self { mode: MonoMode::WhiteArea, white_level: 0.8, tolerance: 0.12, min: 0.0, max: 1.0, sensitivity: 1.0, curve: ResponseCurve::Linear, gamma: 1.0 }
+        Self {
+            mode: MonoMode::WhiteArea,
+            white_level: 0.8,
+            tolerance: 0.12,
+            min: 0.0,
+            max: 1.0,
+            sensitivity: 1.0,
+            curve: ResponseCurve::Linear,
+            gamma: 1.0,
+            black_threshold: 0.01,
+            response: 0.6,
+            rise: 0.7,
+            fall: 0.5,
+            smoothness: 0.5,
+            hysteresis: 0.06,
+        }
     }
+}
+
+impl MonoParams {
+    /// Seconds the device should keep a hardware level before stepping to a neighbouring one
+    /// (prevents oscillation; large jumps and black are followed at once).
+    pub fn dwell(&self) -> f32 {
+        0.12 + 0.5 * self.smoothness.clamp(0.0, 1.0)
+    }
+}
+
+/// What a single-zone white device measured on the last frame, for the live view.
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize)]
+pub struct MonoReading {
+    /// Share of white or near-white content, intensity weighted, 0..1.
+    pub coverage: f32,
+    /// Perceived brightness of the whole display (mean OKLab lightness), 0..1.
+    pub luminance: f32,
+    /// Logical brightness this frame asks for, before smoothing, 0..1.
+    pub target: f32,
+    /// Logical brightness after temporal smoothing, 0..1.
+    pub requested: f32,
 }
 
 /// Settings of an Ambient Awareness layer. New fields default so older profiles load unchanged.
@@ -710,7 +764,15 @@ impl ScreenFrame {
             .fold(0.0, f32::max)
     }
 
+    /// Perceived brightness of the whole display: mean OKLab lightness of the cells (accounts
+    /// for grey and coloured content alike; 0 = black, 1 = white).
+    pub fn perceived_lightness(&self) -> f32 {
+        let n = self.full.mean_lab.len().max(1) as f32;
+        (self.full.mean_lab.iter().map(|c| c.l).sum::<f32>() / n).clamp(0.0, 1.0)
+    }
+
     /// Mean luma of the cells whose centre lies inside `rect`.
+    #[allow(dead_code)]
     fn luma_in(&self, rect: [f32; 4]) -> f32 {
         let (mut s, mut n) = (0.0f32, 0u32);
         for gy in 0..GRID_H {
@@ -859,6 +921,7 @@ pub struct AmbientState {
     /// Engine time since which no frame arrived (capture failing).
     missing_since: Option<f32>,
     mono: Option<f32>,
+    reading: Option<MonoReading>,
 }
 
 impl AmbientState {
@@ -968,6 +1031,10 @@ impl AmbientState {
 
     /// Requested brightness (0..=1) of a single-zone white device at engine time `t`. Same
     /// missing-frame handling as [`AmbientState::render`].
+    ///
+    /// Smoothing is an exponential approach with separate brightening and dimming time
+    /// constants. Small fluctuations get extra smoothing (Transition smoothness); large changes
+    /// (a scene cut, a white page opening) are followed at once.
     pub fn render_mono(&mut self, p: &AmbientParams, frame: Option<&ScreenFrame>, t: f32) -> Option<f32> {
         let dt = self.last_t.map(|l| (t - l).clamp(0.0, 0.25)).unwrap_or(0.0);
         self.last_t = Some(t);
@@ -978,51 +1045,85 @@ impl AmbientState {
                 if t - since < MISSING_HOLD {
                     return Some(cur);
                 }
+                if let Some(r) = &mut self.reading {
+                    r.target = 0.0;
+                }
                 0.0
             }
             Some(f) => {
                 self.missing_since = None;
-                mono_level(p, f)
+                let r = mono_reading(p, f);
+                self.reading = Some(r);
+                r.target
             }
         };
-        let Some(cur) = self.mono else {
-            self.mono = Some(target);
-            return self.mono;
+        let v = match self.mono {
+            None => target,
+            Some(cur) => mono_step(&p.mono, cur, target, dt),
         };
-        let tr = p.transition.clamp(0.05, 2.0);
-        let tau_small = tr * (1.0 + 3.0 * p.smoothing.clamp(0.0, 1.0));
-        let tau_big = (tr * (1.0 - 0.9 * p.response.clamp(0.0, 1.0))).max(0.02);
-        let d = (target - cur).abs();
-        let mut tau = tau_small + (tau_big - tau_small) * smooth(0.08, 0.35, d);
-        if target == 0.0 {
-            tau = tau.min(tau_big);
-        }
-        let a = 1.0 - (-dt / tau).exp();
-        let mut v = cur + (target - cur) * a;
-        if target == 0.0 && v < 0.5 / 255.0 {
-            v = 0.0;
-        }
         self.mono = Some(v);
+        if let Some(r) = &mut self.reading {
+            r.requested = v;
+        }
         self.mono
     }
+
+    /// The last measurement of a single-zone white device (for the live view).
+    pub fn mono_reading(&self) -> Option<MonoReading> {
+        self.reading
+    }
+}
+
+/// One smoothing step of the logical brightness from `cur` towards `target` over `dt` seconds.
+pub fn mono_step(m: &MonoParams, cur: f32, target: f32, dt: f32) -> f32 {
+    if dt <= 0.0 {
+        return cur;
+    }
+    // Response speed: time constant from about 0.65 s (0 %) down to 40 ms (100 %).
+    let base = 0.04 + 0.6 * (1.0 - m.response.clamp(0.0, 1.0));
+    let dir = if target > cur { m.rise } else { m.fall }.clamp(0.0, 1.0);
+    // Direction speed: 0 % is 2.5x slower than the response speed, 100 % 3x faster.
+    let mut tau = base * (2.5 - 2.17 * dir);
+    let d = (target - cur).abs();
+    // Small fluctuations (a few percent) are calmed; big changes are recognised at once.
+    // A black screen is followed at the dimming speed, without a long tail.
+    let small = if target == 0.0 { 0.0 } else { 1.0 - smooth(0.02, 0.15, d) };
+    tau *= 1.0 + 4.0 * m.smoothness.clamp(0.0, 1.0) * small;
+    tau *= 1.0 - 0.6 * smooth(0.2, 0.5, d);
+    if target == 0.0 {
+        tau *= 0.5;
+    }
+    let a = 1.0 - (-dt / tau.max(0.01)).exp();
+    let mut v = cur + (target - cur) * a;
+    // A black screen ends at exactly off once the fade is below 1 %, without a long dim tail.
+    if target == 0.0 && v < 0.01 {
+        v = 0.0;
+    }
+    v.clamp(0.0, 1.0)
 }
 
 /// Requested brightness of a single-zone white device for one frame, before smoothing.
 pub fn mono_level(p: &AmbientParams, f: &ScreenFrame) -> f32 {
+    mono_reading(p, f).target
+}
+
+/// Measures one frame for a single-zone white device: white coverage and perceived brightness
+/// of the whole display, and the logical brightness the selected mode asks for.
+pub fn mono_reading(p: &AmbientParams, f: &ScreenFrame) -> MonoReading {
     let m = &p.mono;
-    let rect = match p.mode {
-        SamplingMode::Region => region(p.region),
-        _ if p.black_bars => f.content_rect,
-        _ => [0.0, 0.0, 1.0, 1.0],
-    };
+    // Always the entire display: see [`MonoParams`].
+    let rect = [0.0, 0.0, 1.0, 1.0];
+    let coverage = f.white.white_share(rect, m.white_level, m.tolerance);
+    let luminance = f.perceived_lightness();
     let share = match m.mode {
-        MonoMode::WhiteArea => f.white.white_share(rect, m.white_level, m.tolerance),
-        MonoMode::Luminance => f.luma_in(rect),
+        MonoMode::WhiteArea => coverage,
+        MonoMode::Luminance => luminance,
     };
-    let v = (share * m.sensitivity.clamp(0.25, 4.0)).clamp(0.0, 1.0);
-    if v < 0.005 {
-        return 0.0;
+    let reading = |target: f32| MonoReading { coverage, luminance, target, requested: 0.0 };
+    if share < m.black_threshold.clamp(0.0, 0.2).max(0.002) {
+        return reading(0.0);
     }
+    let v = (share * m.sensitivity.clamp(0.25, 4.0)).clamp(0.0, 1.0);
     let v = match m.curve {
         ResponseCurve::Linear => v,
         ResponseCurve::EaseIn => v * v,
@@ -1031,7 +1132,7 @@ pub fn mono_level(p: &AmbientParams, f: &ScreenFrame) -> f32 {
     };
     let v = v.powf(m.gamma.clamp(0.4, 2.5));
     let (lo, hi) = (m.min.clamp(0.0, 1.0), m.max.clamp(0.0, 1.0));
-    (lo + (hi.max(lo) - lo) * v).clamp(0.0, 1.0) * p.brightness.clamp(0.0, 1.0)
+    reading((lo + (hi.max(lo) - lo) * v).clamp(0.0, 1.0) * p.brightness.clamp(0.0, 1.0))
 }
 
 fn region(r: [f32; 4]) -> [f32; 4] {
@@ -1486,7 +1587,169 @@ mod tests {
         assert_eq!(v, 0.0);
     }
 
-    // ---- screen mapping ----------------------------------------------------------------------
+    // ---- screen-controlled brightness (ASUS white backlight) ---------------------------------
+
+    fn reading(w: usize, h: usize, px: &[Color], p: &AmbientParams) -> MonoReading {
+        mono_reading(p, &ScreenFrame::analyze(w, h, px, 1).unwrap())
+    }
+
+    #[test]
+    fn white_coverage_follows_the_requested_table() {
+        let p = AmbientParams::default();
+        for share in [0.0f32, 0.1, 0.25, 0.5, 0.75, 1.0] {
+            let cut = (160.0 * share).round() as usize;
+            let r = reading(160, 100, &img(160, 100, |x, _| if x < cut { WHITE } else { Color::BLACK }), &p);
+            assert!((r.coverage - share).abs() < 0.02, "coverage {share}: {}", r.coverage);
+            assert!((r.target - share).abs() < 0.02, "target {share}: {}", r.target);
+        }
+        // The same share spread as text-like stripes counts the same.
+        let r = reading(160, 100, &img(160, 100, |_, y| if y % 4 == 0 { WHITE } else { Color::BLACK }), &p);
+        assert!((r.target - 0.25).abs() < 0.02, "{}", r.target);
+    }
+
+    #[test]
+    fn regression_a_letterboxed_white_centre_is_not_a_white_screen() {
+        // The earlier build measured inside the detected black bars: a white middle between bars
+        // read as a 100 % white screen, so the backlight went to High.
+        let p = AmbientParams { black_bars: true, ..AmbientParams::default() };
+        assert!(p.black_bars);
+        let film = img(128, 72, |_, y| if (12..60).contains(&y) { WHITE } else { Color::BLACK });
+        let f = ScreenFrame::analyze(128, 72, &film, 1).unwrap();
+        assert!(f.content_rect[1] > 0.1, "bars are detected for colour devices");
+        let r = mono_reading(&p, &f);
+        assert!((r.target - 48.0 / 72.0).abs() < 0.03, "whole display measured: {}", r.target);
+        // Region or spatial mapping settings of a colour layer do not crop it either.
+        let p = AmbientParams { mode: SamplingMode::Region, region: [0.4, 0.4, 0.6, 0.6], ..AmbientParams::default() };
+        let r = mono_reading(&p, &ScreenFrame::analyze(128, 72, &img(128, 72, |x, _| if x < 32 { WHITE } else { Color::BLACK }), 1).unwrap());
+        assert!((r.target - 0.25).abs() < 0.02, "{}", r.target);
+    }
+
+    #[test]
+    fn grayscale_and_coloured_content() {
+        let p = AmbientParams::default();
+        let lum = AmbientParams { mono: MonoParams { mode: MonoMode::Luminance, ..Default::default() }, ..Default::default() };
+        // Mid grey is not white, but it is half bright.
+        let grey = img(64, 40, |_, _| Color::new(0.5, 0.5, 0.5));
+        assert_eq!(reading(64, 40, &grey, &p).target, 0.0);
+        let g = reading(64, 40, &grey, &lum).target;
+        assert!(g > 0.4 && g < 0.75, "grey perceived {g}");
+        // Grey ramp: perceived brightness rises with the grey level.
+        let mut last = -1.0;
+        for v in [0.0f32, 0.2, 0.4, 0.6, 0.8, 1.0] {
+            let r = reading(64, 40, &img(64, 40, |_, _| Color::new(v, v, v)), &lum).target;
+            assert!(r > last || (v == 0.0 && r == 0.0), "{v}: {r}");
+            last = r;
+        }
+        // Bright colours: no white coverage, high perceived brightness. Dark colours: low.
+        let yellow = img(64, 40, |_, _| Color::new(1.0, 0.9, 0.0));
+        assert_eq!(reading(64, 40, &yellow, &p).coverage, 0.0);
+        assert!(reading(64, 40, &yellow, &lum).target > 0.8);
+        let navy = img(64, 40, |_, _| Color::new(0.0, 0.0, 0.25));
+        assert!(reading(64, 40, &navy, &lum).target < 0.3);
+        assert_eq!(reading(64, 40, &img(64, 40, |_, _| Color::BLACK), &lum).target, 0.0);
+        // Both numbers are always measured, whichever mode is selected.
+        let r = reading(64, 40, &yellow, &p);
+        assert!(r.luminance > 0.8 && r.coverage == 0.0);
+    }
+
+    #[test]
+    fn resolution_and_aspect_do_not_change_the_result() {
+        let p = AmbientParams::default();
+        // The downsampled capture of 1920×1080, 2560×1600 (16:10) and a rotated portrait display.
+        for (w, h) in [(160usize, 90usize), (128, 80), (90, 160), (37, 23)] {
+            let cut = w / 2;
+            let r = reading(w, h, &img(w, h, |x, _| if x < cut { WHITE } else { Color::BLACK }), &p);
+            assert!((r.target - cut as f32 / w as f32).abs() < 0.02, "{w}×{h}: {}", r.target);
+        }
+    }
+
+    #[test]
+    fn black_screen_threshold() {
+        let p = AmbientParams { mono: MonoParams { black_threshold: 0.05, ..Default::default() }, ..Default::default() };
+        // 3 % white (a small window) counts as black with a 5 % threshold, 10 % does not.
+        let small = img(100, 100, |x, y| if x < 30 && y < 10 { WHITE } else { Color::BLACK });
+        assert_eq!(reading(100, 100, &small, &p).target, 0.0);
+        let more = img(100, 100, |x, _| if x < 10 { WHITE } else { Color::BLACK });
+        assert!((reading(100, 100, &more, &p).target - 0.1).abs() < 0.02);
+    }
+
+    #[test]
+    fn engine_uses_the_selected_display() {
+        use ps_core::{KeyPos, Layout};
+        let keys = (0..4).map(|i| KeyPos { id: format!("k{i}"), label: String::new(), x: i as f32, y: 0.0, w: 1.0, h: 1.0, led: Some(0), shape: "key".into() }).collect();
+        let layout = Layout { width: 4.0, height: 1.0, led_slots: 1, keys };
+        let white = std::sync::Arc::new(ScreenFrame::analyze(64, 36, &img(64, 36, |_, _| WHITE), 1).unwrap());
+        let black = std::sync::Arc::new(ScreenFrame::analyze(64, 36, &img(64, 36, |_, _| Color::BLACK), 1).unwrap());
+        let screens = move |p: &AmbientParams| Some(if p.display.as_deref() == Some(r"\\.\DISPLAY2") { white.clone() } else { black.clone() });
+        for (display, lit) in [(None, false), (Some(r"\\.\DISPLAY2".to_string()), true)] {
+            let mut e = crate::Engine::new(&layout);
+            e.set_monochrome(true);
+            let p = AmbientParams { display: display.clone(), ..AmbientParams::default() };
+            let scene = crate::Scene { layers: vec![crate::Layer { id: "a".into(), name: "a".into(), visible: true, opacity: 1.0, blend: crate::BlendMode::Normal, effect: crate::Effect::Ambient(p), mask: None, group: None }], ..Default::default() };
+            let out = e.render_with(&scene, 0.0, &screens);
+            assert_eq!(out[0].r > 200, lit, "{display:?}: {:?}", out[0]);
+            let r = e.mono_reading().unwrap();
+            assert_eq!(r.coverage > 0.9, lit);
+        }
+    }
+
+    fn settle(m: &MonoParams, from: f32, to: f32, secs: f32) -> f32 {
+        let mut v = from;
+        let mut t = 0.0;
+        while t < secs {
+            v = mono_step(m, v, to, 1.0 / 30.0);
+            t += 1.0 / 30.0;
+        }
+        v
+    }
+
+    #[test]
+    fn transitions_are_smooth_fast_for_big_changes_and_never_overshoot() {
+        let m = MonoParams::default();
+        // Rapid change (black → white page): most of the way within half a second.
+        assert!(settle(&m, 0.0, 1.0, 0.5) > 0.85);
+        // Gradual change: follows monotonically without overshoot.
+        let mut v = 0.2;
+        let mut last = v;
+        for i in 0..90 {
+            let target = 0.2 + 0.4 * i as f32 / 90.0;
+            v = mono_step(&m, v, target, 1.0 / 30.0);
+            assert!(v >= last - 1e-6 && v <= target + 1e-6, "{i}: {v} vs {target}");
+            last = v;
+        }
+        // Brightening and dimming speeds are independent.
+        let fast_up = MonoParams { rise: 1.0, fall: 0.0, ..Default::default() };
+        let up = settle(&fast_up, 0.2, 0.8, 0.15) - 0.2;
+        let down = 0.8 - settle(&fast_up, 0.8, 0.2, 0.15);
+        assert!(up > 2.0 * down, "rise {up} vs fall {down}");
+        // Response speed scales both.
+        let slow = MonoParams { response: 0.0, ..Default::default() };
+        assert!(settle(&slow, 0.0, 1.0, 0.3) < settle(&m, 0.0, 1.0, 0.3));
+    }
+
+    #[test]
+    fn small_fluctuations_are_calmed() {
+        let calm = MonoParams { smoothness: 1.0, ..Default::default() };
+        let raw = MonoParams { smoothness: 0.0, ..Default::default() };
+        // Text scrolling or a blinking cursor: the measured amount flickers by 4 % every frame.
+        let wobble = |m: &MonoParams| {
+            let mut v = 0.52;
+            let (mut lo, mut hi) = (1.0f32, 0.0f32);
+            for i in 0..120 {
+                v = mono_step(m, v, if i % 2 == 0 { 0.54 } else { 0.5 }, 1.0 / 30.0);
+                if i > 30 {
+                    lo = lo.min(v);
+                    hi = hi.max(v);
+                }
+            }
+            hi - lo
+        };
+        let (c, r) = (wobble(&calm), wobble(&raw));
+        assert!(c < 0.004, "calm {c}");
+        assert!(c < r, "calm {c} vs raw {r}");
+    }
+
+        // ---- screen mapping ----------------------------------------------------------------------
 
     /// Left half red, right half blue; top half green-tinted in the bottom quarter for Fill.
     fn halves() -> ScreenFrame {
