@@ -1,7 +1,14 @@
 //! Hardware test through the adapter's allow-list only (keyboard backlight device 0x00050021).
 //! Usage: asus_hwtest get | set LEVEL(0-3) | cycle SECONDS_PER_LEVEL | mode static|breathe|strobe [slow|normal|fast]
+#[cfg(windows)]
 use asus_tuf_a14::acpi::{self, AtkAcpi, TUF_KB_BRIGHTNESS};
 
+#[cfg(not(windows))]
+fn main() {
+    eprintln!("This diagnostic talks to the Windows ATK ACPI driver and only runs on Windows.");
+}
+
+#[cfg(windows)]
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let mut atk = match AtkAcpi::open() {
