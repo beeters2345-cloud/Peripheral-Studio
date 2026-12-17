@@ -91,12 +91,21 @@ jobs:
                   h, c, t, IsWindowVisible(h), GetWindow(h, 4), r.L, r.T, r.R - r.L, r.B - r.T, GetWindowLong(h, -16), GetWindowLong(h, -20))); } return true; }, IntPtr.Zero);
               return o;
             }
+            // What a person could see: visible, not owned, with an area, and not a transparent layered
+            // window (the toolkit's always-present message target is one; it draws nothing).
+            public static int Seen(uint pid) {
+              int n = 0;
+              EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid && IsWindowVisible(h) && GetWindow(h, 4) == IntPtr.Zero) {
+                int ex = GetWindowLong(h, -20); RECT r; GetWindowRect(h, out r);
+                bool ghost = (ex & 0x80000) != 0 && (ex & 0x20) != 0; // WS_EX_LAYERED + WS_EX_TRANSPARENT
+                if (!ghost && r.R > r.L && r.B > r.T) n++; } return true; }, IntPtr.Zero);
+              return n;
+            }
           }
           "@
           $wins = [Wins]::Of([uint32]$app.Id)
           $wins | ForEach-Object { Write-Host "window: $_" }
-          $app.Refresh()
-          if ($app.MainWindowHandle -ne 0) { Get-Content $log | Select-Object -Last 80; throw "a window appeared during a background start" }
+          if ([Wins]::Seen([uint32]$app.Id) -ne 0) { Get-Content $log | Select-Object -Last 80; throw "a window appeared during a background start" }
           $marks = Select-String -Path $log -Pattern "startup: (.*) after (\d+) ms" | ForEach-Object { "| $($_.Matches[0].Groups[1].Value) | $($_.Matches[0].Groups[2].Value) ms |" }
           # Idle: 60 seconds with no window and no devices.
           $c0 = $app.TotalProcessorTime.TotalMilliseconds
@@ -109,9 +118,9 @@ jobs:
           # Open the window the way a shortcut does: a second start, forwarded to the running copy.
           $sw2 = [Diagnostics.Stopwatch]::StartNew()
           $second = Start-Process $exe -PassThru
-          do { Start-Sleep -Milliseconds 25; $app.Refresh() } while ($app.MainWindowHandle -eq 0 -and $sw2.Elapsed.TotalSeconds -lt 30)
+          do { Start-Sleep -Milliseconds 25 } while ([Wins]::Seen([uint32]$app.Id) -eq 0 -and $sw2.Elapsed.TotalSeconds -lt 30)
           $open = $sw2.ElapsedMilliseconds
-          if ($app.MainWindowHandle -eq 0) { throw "the window did not open" }
+          if ([Wins]::Seen([uint32]$app.Id) -eq 0) { [Wins]::Of([uint32]$app.Id) | ForEach-Object { Write-Host "window: $_" }; throw "the window did not open" }
           $second.WaitForExit(10000) | Out-Null
           if (-not $second.HasExited) { throw "the second start did not hand over and exit" }
           $count = @(Get-Process peripheral-studio -ErrorAction SilentlyContinue).Count
