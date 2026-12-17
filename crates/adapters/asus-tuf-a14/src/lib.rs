@@ -98,6 +98,8 @@ pub fn describe(model: &SystemModel, ctx: &ProbeContext, probe: impl FnOnce() ->
         capabilities: capabilities(),
         layout: Some(layout::layout()),
         lighting: Some(LightingModel::Monochrome { levels: LEVELS }),
+        definition: Some("asus-tuf-a14-keyboard".into()),
+        alternatives: Vec::new(),
     })
 }
 

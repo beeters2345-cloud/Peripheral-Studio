@@ -34,8 +34,26 @@ fn permitted() -> Vec<String> {
     PERMITTED.lock().map(|p| p.clone()).unwrap_or_default()
 }
 
+/// Models chosen by the owner for shared USB ids (`VVVV:PPPP` → definition id).
+static CHOSEN: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
+
+/// Updates the chosen models and asks the watcher for a fresh scan.
+pub fn set_chosen(chosen: Vec<(String, String)>) {
+    if let Ok(mut c) = CHOSEN.lock() {
+        *c = chosen;
+    }
+    RESCAN.store(true, Ordering::Relaxed);
+}
+
+fn chosen() -> Vec<(String, String)> {
+    CHOSEN.lock().map(|c| c.clone()).unwrap_or_default()
+}
+
+pub mod detect;
+
 pub fn adapters() -> Vec<Arc<dyn Adapter>> {
-    vec![Arc::new(aula_f75::AulaF75), Arc::new(razer_naga_pro::NagaPro)]
+    // Order matters: dedicated, verified adapters first; the database adapters claim the rest.
+    vec![Arc::new(aula_f75::AulaF75), Arc::new(razer_naga_pro::NagaPro), Arc::new(razer_chroma::RazerChroma), Arc::new(detect::DatabaseDetect)]
 }
 
 struct Cached {
@@ -72,10 +90,10 @@ impl Discovery {
                 return self.cache.values().map(|c| c.info.clone()).collect();
             }
         };
-        let ctx = ProbeContext { processes: running_watched(), allow_probe: true, permitted: permitted() };
+        let ctx = ProbeContext { processes: running_watched(), allow_probe: true, permitted: permitted(), chosen: chosen() };
         let mut groups: BTreeMap<(String, String), Vec<Collection>> = BTreeMap::new();
         for c in collections {
-            if let Some(a) = self.adapters.iter().find(|a| a.claims(c.vid, c.pid)) {
+            if let Some(a) = self.adapters.iter().find(|a| a.claims_collection(&c)) {
                 groups.entry((a.id().to_string(), c.physical_id.clone())).or_default().push(c);
             }
         }
@@ -84,7 +102,8 @@ impl Discovery {
             cols.sort_by(|a, b| a.path.cmp(&b.path));
             let signature = cols.iter().map(|c| c.path.as_str()).collect::<Vec<_>>().join("|");
             let adapter = self.adapters.iter().find(|a| a.id() == adapter_id).expect("adapter").clone();
-            let conflicts: Vec<String> = ctx.processes.iter().chain(ctx.permitted.iter()).cloned().collect();
+            let conflicts: Vec<String> =
+                ctx.processes.iter().chain(ctx.permitted.iter()).cloned().chain(ctx.chosen.iter().map(|(k, d)| format!("{k}={d}"))).collect();
             let fresh = match self.cache.get(&pid) {
                 Some(c) => c.signature != signature || c.conflicts != conflicts || retry_due(c),
                 None => true,

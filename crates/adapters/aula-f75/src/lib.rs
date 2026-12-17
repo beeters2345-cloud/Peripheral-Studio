@@ -87,6 +87,42 @@ impl Adapter for AulaF75 {
     }
 
     fn describe(&self, physical_id: &str, cols: &[Collection], ctx: &ProbeContext) -> DeviceInfo {
+        let info = self.describe_f75(physical_id, cols, ctx);
+        let first = &cols[0];
+        // Other AULA keyboards share these ids. Over the cable the identity reply names the model;
+        // over the receiver or Bluetooth the owner picks it.
+        let siblings: Vec<String> = ps_devices::lookup(first.vid, first.pid).iter().filter(|d| d.id != "aula-f75").map(|d| d.id.clone()).collect();
+        if matches!(info.identity, Identity::Mismatch(_)) && info.connection == Connection::Wired {
+            let sibling = open_config_channel(cols)
+                .and_then(|io| device::read_identity(io, Timing::default()))
+                .ok()
+                .and_then(|id| device::model_id(&id))
+                .and_then(|m| ps_devices::by_model_id(m).map(|d| (d, m)));
+            if let Some((def, m)) = sibling.filter(|(d, _)| d.id != "aula-f75") {
+                let mut i = ps_devices::detection_info(def, physical_id, first, cols.len(), Connection::Wired, Vec::new());
+                i.identity = Identity::IdsOnly(format!(
+                    "Recognised as the AULA {} by its model id ({m:04X}) in the read-only identity reply. {} Nothing is sent to it.",
+                    def.model,
+                    def.limitations.first().cloned().unwrap_or_default()
+                ));
+                return i;
+            }
+            return info;
+        }
+        if info.connection != Connection::Wired && !siblings.is_empty() {
+            if let Some(def) = ctx.chosen(first.vid, first.pid).filter(|c| *c != "aula-f75").and_then(ps_devices::get) {
+                let mut alts = vec!["aula-f75".to_string()];
+                alts.extend(siblings.into_iter().filter(|s| *s != def.id));
+                return ps_devices::detection_info(def, physical_id, first, cols.len(), info.connection, alts);
+            }
+            return DeviceInfo { alternatives: siblings, ..info };
+        }
+        info
+    }
+}
+
+impl AulaF75 {
+    fn describe_f75(&self, physical_id: &str, cols: &[Collection], ctx: &ProbeContext) -> DeviceInfo {
         let first = &cols[0];
         let connection = connection_of(first.vid, first.pid);
         let mut conflicts = Vec::new();
@@ -132,6 +168,8 @@ impl Adapter for AulaF75 {
             capabilities: capabilities(connection),
             layout: Some(layout::layout()),
             lighting: Some(ps_core::LightingModel::PerKeyRgb),
+            definition: Some("aula-f75".into()),
+            alternatives: Vec::new(),
         }
     }
 }

@@ -353,7 +353,7 @@ mod tests {
             .map(|i| KeyPos { id: format!("K{i}"), label: String::new(), x: i as f32, y: 0.0, w: 1.0, h: 1.0, led: Some(i), shape: "key".into() })
             .collect();
         keys.push(KeyPos { id: "Knob".into(), label: String::new(), x: 4.0, y: 0.0, w: 1.0, h: 1.0, led: None, shape: "knob".into() });
-        Layout { width: 5.0, height: 1.0, led_slots: 6, keys }
+        Layout { width: 5.0, height: 1.0, led_slots: 6, keys, art: None }
     }
 
     fn layer(effect: Effect) -> Layer {
@@ -497,7 +497,7 @@ mod tests {
     fn single_zone_takes_the_brightest_key_and_keyframes_render() {
         // Three keys sharing slot 0, as on a single-zone keyboard.
         let keys = (0..3).map(|i| KeyPos { id: format!("k{i}"), label: String::new(), x: i as f32, y: 0.0, w: 1.0, h: 1.0, led: Some(0), shape: "key".into() }).collect();
-        let l = Layout { width: 3.0, height: 1.0, led_slots: 1, keys };
+        let l = Layout { width: 3.0, height: 1.0, led_slots: 1, keys, art: None };
         let mut e = Engine::new(&l);
         let paint = layer(Effect::Paint { colors: [(0u16, Rgb::new(10, 10, 10))].into_iter().collect() });
         assert_eq!(e.render(&Scene { layers: vec![paint], ..Default::default() }, 0.0).len(), 1);
@@ -516,7 +516,7 @@ mod tests {
     #[test]
     fn monochrome_ambient_follows_white_area() {
         let keys = (0..4).map(|i| KeyPos { id: format!("k{i}"), label: String::new(), x: i as f32, y: 0.0, w: 1.0, h: 1.0, led: Some(0), shape: "key".into() }).collect();
-        let l = Layout { width: 4.0, height: 1.0, led_slots: 1, keys };
+        let l = Layout { width: 4.0, height: 1.0, led_slots: 1, keys, art: None };
         let mut e = Engine::new(&l);
         e.set_monochrome(true);
         let s = Scene { layers: vec![layer(Effect::Ambient(AmbientParams::default()))], ..Default::default() };

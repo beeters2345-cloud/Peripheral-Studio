@@ -11,6 +11,7 @@
 //   Each profile holds an independent calibration per selected zone.
 // * Nothing is compensated by default. Data migrated from the earlier build waits for an explicit
 //   zone assignment before it applies again.
+import { isNaga } from "../devices/DeviceCanvas";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Card } from "../components/Blocks";
 import { BubbleSlider, Button, Segmented, Select, Toggle } from "../components/Controls";
@@ -67,6 +68,9 @@ const STATUS_LABEL = { untested: "Not tested", working: "Confirmed working", fau
 
 export function AdaptiveCard() {
   const L = useLighting();
+  // The Naga Pro's profiles follow its swappable side panels; other devices keep plain profiles.
+  const naga = isNaga(L.device);
+  const profileNoun = naga ? "side panel profile" : "calibration profile";
   const [state, setState] = useState<AdaptiveState>(EMPTY);
   const zones = useZones(state.zone_names);
   const [loaded, setLoaded] = useState(false);
@@ -137,7 +141,7 @@ export function AdaptiveCard() {
   let status: string;
   if (!L.backend) status = "The Peripheral Studio core is not running.";
   else if (!state.profiles.length) status = "Not set up: no zone is compensated. Use this if one zone shows wrong colours above some brightness.";
-  else if (!active) status = "No side panel profile selected. Every zone shows its colours unchanged.";
+  else if (!active) status = `No ${profileNoun} selected. Every zone shows its colours unchanged.`;
   else if (!state.enabled) status = `Off. “${active.name}” is kept but not applied; every zone shows its colours unchanged.`;
   else if (!compensated.length) status = `“${active.name}”: no zone is selected for compensation, so every zone shows its colours unchanged.`;
   else status = `“${active.name}” compensates ${list(compensated.map((z) => z.slot))}${compensated.some((z) => !zoneLimits(z)) ? " (some colours not limited yet)" : ""}. Every other zone is unchanged.`;
@@ -205,7 +209,7 @@ export function AdaptiveCard() {
       <p className="card-desc">{status}</p>
 
       <div className="prop">
-        <span className="prop-label">Side panel profile</span>
+        <span className="prop-label">{naga ? "Side panel profile" : "Calibration profile"}</span>
         <div className="row">
           <Select value={state.active ?? ""} width={240} disabled={!ready || !state.profiles.length}
             options={[{ value: "", label: state.profiles.length ? "None (no compensation)" : "No profiles yet" }, ...state.profiles.map((p) => ({ value: p.id, label: p.name }))]}
@@ -213,7 +217,7 @@ export function AdaptiveCard() {
           <button className="iconbtn" ref={menu.ref} aria-label="Profile actions" disabled={!ready} onClick={() => menu.setOpen(!menu.open)} aria-haspopup="menu" aria-expanded={menu.open}><More /></button>
           {menu.open && (
             <Popover anchor={menu.ref} onClose={menu.close} role="menu" width={220}>
-              {item("New side panel profile…", () => setDialog("new"))}
+              {item(`New ${profileNoun}…`, () => setDialog("new"))}
               {item("Rename…", () => setDialog("rename"), !active)}
               {item("Duplicate", () => {
                 if (!active) return;
@@ -224,7 +228,9 @@ export function AdaptiveCard() {
             </Popover>
           )}
         </div>
-        <span className="prop-hint">The mouse cannot tell which side panel is fitted. Keep one profile per panel and pick it here after swapping. Each profile keeps its own settings per zone.</span>
+        <span className="prop-hint">{naga
+          ? "The mouse cannot tell which side panel is fitted. Keep one profile per panel and pick it here after swapping. Each profile keeps its own settings per zone."
+          : "Each profile keeps its own settings per zone, for this model only. Nothing is compensated until you select a zone."}</span>
       </div>
 
       {active?.pending && (
@@ -315,7 +321,7 @@ export function AdaptiveCard() {
         </div>
       )}
 
-      {dialog === "new" && <NameDialog title="New side panel profile" initial={`Side panel ${state.profiles.length + 1}`} onClose={() => setDialog(null)} onDone={create} />}
+      {dialog === "new" && <NameDialog title={naga ? "New side panel profile" : "New calibration profile"} initial={`${naga ? "Side panel" : "Profile"} ${state.profiles.length + 1}`} onClose={() => setDialog(null)} onDone={create} />}
       {dialog === "rename" && active && (
         <NameDialog title="Rename profile" initial={active.name} onClose={() => setDialog(null)} onDone={(name) => setPanel({ ...active, name }, true)} />
       )}

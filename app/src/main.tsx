@@ -19,6 +19,12 @@ async function start() {
   // The calibration wizard's full-screen reference colour runs in its own window.
   let label = "main";
   try { label = getCurrentWindow().label; } catch { /* plain browser: no Tauri window */ }
+  // Development only: every device drawing on one page, for visual checks.
+  if (import.meta.env.DEV && new URLSearchParams(location.search).has("gallery")) {
+    const { Gallery } = await import("./dev/Gallery");
+    createRoot(document.getElementById("root")!).render(<Gallery />);
+    return;
+  }
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       {label === "reference" ? <ReferenceView /> : <App />}

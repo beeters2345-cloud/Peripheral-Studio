@@ -33,8 +33,9 @@ export function KeyboardCanvas({
   layout, colors, outlined, onSelect, onStroke, onStrokeEnd, onPress, mode = "none", width = 760, tint = 0.32, dimUnlit = false, labels = true,
   chassis = "f75", label: ariaLabel,
 }: {
-  /** Case drawing: the F75's (cable on top) or a laptop deck (no cable, flat surround). */
-  chassis?: "f75" | "laptop";
+  /** Case drawing: the F75's (cable on top), a laptop deck (no cable, flat surround), or the
+   *  model's own outline and extras from its device definition (knob, screen, indicators). */
+  chassis?: "f75" | "laptop" | "definition";
   /** Accessible name; defaults to the F75. */
   label?: string;
   layout: Layout;
@@ -190,8 +191,16 @@ export function KeyboardCanvas({
       )}
 
       {/* Case and plate */}
-      <rect x={2} y={U * 0.45} width={W - 4} height={H - U * 0.47} rx={16} fill="url(#kb-case)" stroke="#3b3b3f" strokeWidth={1.5} />
-      <rect x={ox - U * 0.18} y={oy - U * 0.18} width={layout.width * U + U * 0.36} height={layout.height * U + U * 0.36} rx={7} fill="#0b0b0c" />
+      {chassis === "definition" && layout.art ? (
+        <g transform={`translate(${ox} ${oy}) scale(${U})`}>
+          <path d={layout.art.outline} fill="url(#kb-case)" stroke="#3b3b3f" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+        </g>
+      ) : (
+        <rect x={2} y={U * 0.45} width={W - 4} height={H - U * 0.47} rx={16} fill="url(#kb-case)" stroke="#3b3b3f" strokeWidth={1.5} />
+      )}
+      <rect x={ox - U * 0.18} y={oy - U * 0.18} width={layout.width * U + U * 0.36} height={layout.height * U + U * 0.36} rx={7} fill="#0b0b0c"
+        opacity={chassis === "definition" ? 0 : 1} />
+      {chassis === "definition" && layout.art && <DefinitionExtras parts={layout.art.parts} ox={ox} oy={oy} />}
 
       {/* Underglow: one blurred layer for all lit keys */}
       <g filter="url(#kb-glow)" opacity={0.75} pointerEvents="none">
@@ -276,6 +285,41 @@ export function KeyboardCanvas({
         />
       )}
     </svg>
+  );
+}
+
+/** Knobs, screens, indicator LEDs and light strips of a definition keyboard (key units). */
+function DefinitionExtras({ parts, ox, oy }: { parts: import("../types").ArtPart[]; ox: number; oy: number }) {
+  return (
+    <g pointerEvents="none">
+      {parts.map((p, i) => {
+        const x = ox + p.x * U, y = oy + p.y * U, w = p.w * U, h = p.h * U;
+        if (p.kind === "knob") {
+          const cx = x + w / 2, cy = y + h / 2, r = Math.min(w, h) / 2;
+          return (
+            <g key={i}>
+              <circle cx={cx} cy={cy} r={r + 2} fill="#0b0b0c" />
+              <circle cx={cx} cy={cy} r={r} fill="url(#kb-knob)" stroke="#55555a" strokeWidth={1.2} />
+              <circle cx={cx} cy={cy} r={r * 0.55} fill="#252528" />
+              <title>{p.label}</title>
+            </g>
+          );
+        }
+        if (p.kind === "screen")
+          return (
+            <g key={i}>
+              <rect x={x} y={y} width={w} height={h} rx={(p.r ?? 0.08) * U} fill="#0a0a0b" stroke="#3c3c40" strokeWidth={1.2} />
+              <rect x={x + 4} y={y + 4} width={w - 8} height={h - 8} rx={2} fill="#050506" />
+              <title>{p.label}</title>
+            </g>
+          );
+        if (p.kind === "indicator")
+          return <circle key={i} cx={x + w / 2} cy={y + h / 2} r={Math.max(2, Math.min(w, h) / 2)} fill="#2a2a2e" stroke="#46464b" strokeWidth={0.8}><title>{p.label}</title></circle>;
+        if (p.kind === "cable")
+          return <rect key={i} x={x} y={y} width={w} height={h} rx={3} fill="#1a1a1c" />;
+        return <rect key={i} x={x} y={y} width={w} height={h} rx={(p.r ?? 0) * U} fill="#1c1c1f" stroke="#38383c" strokeWidth={0.8}><title>{p.label}</title></rect>;
+      })}
+    </g>
   );
 }
 

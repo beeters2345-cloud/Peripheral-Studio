@@ -195,6 +195,38 @@ fn device_diagnostics(svc: Svc<'_>, device: String) -> Result<lighting::Diagnost
 }
 
 #[tauri::command]
+fn device_model_set(svc: Svc<'_>, vid: u16, pid: u16, definition: Option<String>) -> Result<Settings, String> {
+    svc.set_model(vid, pid, definition)
+}
+
+#[tauri::command]
+async fn device_performance(svc: tauri::State<'_, std::sync::Arc<lighting::Lighting>>, device: String) -> Result<lighting::Performance, String> {
+    let svc = svc.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || svc.performance(&device)).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn device_dpi_set(svc: tauri::State<'_, std::sync::Arc<lighting::Lighting>>, device: String, x: u16, y: u16) -> Result<lighting::Performance, String> {
+    let svc = svc.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || svc.set_dpi(&device, x, y)).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn device_polling_set(svc: tauri::State<'_, std::sync::Arc<lighting::Lighting>>, device: String, hz: u32) -> Result<lighting::Performance, String> {
+    let svc = svc.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || svc.set_polling(&device, hz)).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn device_database() -> Vec<serde_json::Value> {
+    // Name, kind and status of every model, for the model chooser and the compatibility list.
+    ps_devices::all()
+        .iter()
+        .map(|d| serde_json::json!({ "id": d.id, "vendor": d.vendor, "model": d.model, "kind": d.kind, "status": d.status, "limitations": d.limitations }))
+        .collect()
+}
+
+#[tauri::command]
 fn naga_side_plate_set(svc: Svc<'_>, plate: razer_naga_pro::SidePlate) -> Result<Settings, String> {
     svc.set_side_plate(plate)
 }
@@ -414,6 +446,11 @@ fn main() {
             hardware_permission_set,
             device_diagnostics,
             naga_side_plate_set,
+            device_model_set,
+            device_performance,
+            device_dpi_set,
+            device_polling_set,
+            device_database,
             desk_list,
             desk_save,
             desk_delete,

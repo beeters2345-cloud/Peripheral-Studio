@@ -9,7 +9,7 @@ import {
   Brush, Bucket, ChevronDown, Cursor, Duplicate, EffectIcon, Eraser, Eye, EyeOff, Folder, FolderPlus, Grip, Hand, KeyboardIcon, Minus,
   More, Pause, Play, Plus, Redo, Reset, Target, Trash, Undo,
 } from "../components/Icons";
-import { DeviceCanvas, isMouse } from "../devices/DeviceCanvas";
+import { DeviceCanvas, drawingAspect, isMouse } from "../devices/DeviceCanvas";
 import { allSlots, applySelection, groupSlots, KEY_GROUPS, type SelectMode } from "../devices/KeyboardCanvas";
 import { api, defaultEffect, effectTypesFor, effectLabel, newId, newLayer, type EffectType, type Group, type Hex, type Layer, type Scene } from "../lighting/api";
 import { EffectEditor } from "../lighting/EffectEditor";
@@ -37,7 +37,7 @@ export function StudioPage() {
   // Key groups only exist on the F75's layout; the mouse has zones, the ASUS keyboard one zone.
   const keyGroups = L.adapter === "aula-f75" ? KEY_GROUPS : [];
   // Drawing width / height, so the canvas fits the view's height as well as its width.
-  const aspect = mouse ? 170 / 238 : (layout.width + 1.1) / (layout.height + 1.45);
+  const aspect = drawingAspect(L.device);
   const live = L.source === "studio";
   const frame = usePreviewFrames(L.device.id, live ? null : scene);
   const [sel, setSel] = useState<Sel>(() => (scene.layers.length ? { kind: "layer", id: scene.layers[scene.layers.length - 1].id } : null));

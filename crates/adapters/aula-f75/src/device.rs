@@ -77,6 +77,18 @@ pub struct F75<IO: FeatureIo> {
     last_write: Option<Instant>,
 }
 
+/// The read-only `0x82` identity query on its own (no lighting-block read, no write). Used to
+/// name AULA keyboards that share the F75's USB ids but are not F75s.
+pub fn read_identity<IO: FeatureIo>(io: IO, timing: Timing) -> Result<Vec<u8>> {
+    let mut dev = F75 { io, timing, backup_dir: None, last_live: None, last_write: None };
+    dev.read(cmd::ID_READ, 1, p::ID_LEN)
+}
+
+/// The model id in an identity reply (bytes 4–5): 0x00CD for the F75.
+pub fn model_id(id: &[u8]) -> Option<u16> {
+    Some(u16::from_be_bytes([*id.get(4)?, *id.get(5)?]))
+}
+
 impl<IO: FeatureIo> F75<IO> {
     /// Runs the identity check: `0x82` must answer the tri-mode id and the lighting block must end
     /// in `5A A5` (research/aula-f75.md). Anything else is refused before any write is possible.
@@ -325,5 +337,19 @@ mod tests {
     fn civil_date() {
         assert_eq!(civil_from_days(0), (1970, 1, 1));
         assert_eq!(civil_from_days(20_819), (2027, 1, 1));
+    }
+
+    #[test]
+    fn model_id_reads_bytes_four_and_five() {
+        // The F75's own identity (captured) is model 0x00CD, which the database maps to the F75.
+        assert_eq!(model_id(&crate::protocol::TRI_MODE_ID), Some(0x00CD));
+        assert_eq!(ps_devices::by_model_id(0x00CD).map(|d| d.id.as_str()), Some("aula-f75"));
+        // A sibling on the same USB ids (the F87 Pro, 0x010B) is recognised but never controlled.
+        let f87 = [0x03, 0x00, 0x00, 0x00, 0x01, 0x0B];
+        let d = ps_devices::by_model_id(model_id(&f87).unwrap()).expect("F87 Pro is in the database");
+        assert_eq!(d.id, "aula-f87-pro");
+        assert!(!d.controllable());
+        // A short reply is not a model id.
+        assert_eq!(model_id(&[0x03, 0x00]), None);
     }
 }

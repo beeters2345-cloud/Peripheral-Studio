@@ -1,0 +1,373 @@
+{
+ "id": "razer-diamondback-chroma",
+ "vendor": "Razer",
+ "model": "Diamondback Chroma",
+ "family": "Diamondback",
+ "kind": "mouse",
+ "usb": [
+  {
+   "vid": "1532",
+   "pid": "004C",
+   "connection": "wired"
+  }
+ ],
+ "protocol": {
+  "family": "razer",
+  "transaction_id": "0x3F",
+  "frame": "standard_one_row",
+  "rows": 1,
+  "cols": 21,
+  "max_dpi": 16000,
+  "polling": [],
+  "battery": false,
+  "control": [
+   0,
+   1,
+   2
+  ],
+  "alt_transaction_id": "0xFF"
+ },
+ "status": "implemented_unverified",
+ "features": {
+  "lighting": {
+   "status": "unverified",
+   "note": "Software-rendered effects streamed as volatile frames, as on the verified Naga Pro."
+  },
+  "zones": {
+   "status": "unverified",
+   "note": "21 independently addressable LEDs in 3 zone(s)."
+  },
+  "dpi": {
+   "status": "unverified",
+   "note": "100 to 16000 DPI."
+  },
+  "remap": {
+   "status": "not_implemented"
+  },
+  "macros": {
+   "status": "not_implemented"
+  }
+ },
+ "size": [
+  60,
+  125
+ ],
+ "art": {
+  "kind": "mouse",
+  "outline": "M30.0 0.4C38.6 0.4 51.1 1.5 55.8 8.8C60.5 16.0 57.6 32.3 58.2 43.8C58.8 55.2 60.1 66.0 59.4 77.5C58.7 89.0 58.9 104.7 54.0 112.5C49.1 120.3 38.0 124.6 30.0 124.6C22.0 124.6 10.9 120.3 6.0 112.5C1.1 104.7 1.3 89.0 0.6 77.5C-0.1 66.0 1.2 55.2 1.8 43.8C2.4 32.3 -0.5 16.0 4.2 8.8C8.9 1.5 21.4 0.4 30.0 0.4Z",
+  "parts": [
+   {
+    "kind": "line",
+    "label": "Button split",
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "r": 0,
+    "path": "M30.0 1V45.0"
+   },
+   {
+    "kind": "line",
+    "label": "Button edge",
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "r": 0,
+    "path": "M6.0 52.5Q30.0 42.5 54.0 52.5"
+   },
+   {
+    "kind": "button",
+    "label": "DPI stage up",
+    "x": 26.5,
+    "y": 36.2,
+    "w": 7,
+    "h": 5,
+    "r": 1.5
+   },
+   {
+    "kind": "button",
+    "label": "DPI stage down",
+    "x": 26.5,
+    "y": 43.8,
+    "w": 7,
+    "h": 5,
+    "r": 1.5
+   },
+   {
+    "kind": "wheel",
+    "label": "Scroll wheel",
+    "x": 26.5,
+    "y": 17.5,
+    "w": 7,
+    "h": 15,
+    "r": 3.5
+   },
+   {
+    "kind": "button",
+    "label": "Side forward (mouse 5)",
+    "x": 1.2,
+    "y": 43.5,
+    "w": 3,
+    "h": 8,
+    "r": 1.2
+   },
+   {
+    "kind": "button",
+    "label": "Side back (mouse 4)",
+    "x": 1.2,
+    "y": 64.8,
+    "w": 3,
+    "h": 8,
+    "r": 1.2
+   },
+   {
+    "kind": "button",
+    "label": "Right side forward",
+    "x": 1.2,
+    "y": 43.5,
+    "w": 3,
+    "h": 8,
+    "r": 1.2
+   },
+   {
+    "kind": "button",
+    "label": "Right side back",
+    "x": 1.2,
+    "y": 64.8,
+    "w": 3,
+    "h": 8,
+    "r": 1.2
+   }
+  ],
+  "accuracy": "approximate"
+ },
+ "zones": [
+  {
+   "id": "led-strip-1",
+   "label": "Underglow 1",
+   "led": 0,
+   "x": 0.2,
+   "y": 54.9,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-2",
+   "label": "Underglow 2",
+   "led": 1,
+   "x": 0.2,
+   "y": 63.8,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-3",
+   "label": "Underglow 3",
+   "led": 2,
+   "x": 0.4,
+   "y": 72.7,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-4",
+   "label": "Underglow 4",
+   "led": 3,
+   "x": 0.6,
+   "y": 81.6,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-5",
+   "label": "Underglow 5",
+   "led": 4,
+   "x": 0.8,
+   "y": 90.5,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-6",
+   "label": "Underglow 6",
+   "led": 5,
+   "x": 1.8,
+   "y": 99.1,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-7",
+   "label": "Underglow 7",
+   "led": 6,
+   "x": 7.2,
+   "y": 106.2,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-8",
+   "label": "Underglow 8",
+   "led": 7,
+   "x": 12.5,
+   "y": 113.4,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-9",
+   "label": "Underglow 9",
+   "led": 8,
+   "x": 19.1,
+   "y": 118.0,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-10",
+   "label": "Underglow 10",
+   "led": 9,
+   "x": 28.0,
+   "y": 118.0,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-11",
+   "label": "Underglow 11",
+   "led": 10,
+   "x": 36.9,
+   "y": 118.0,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-12",
+   "label": "Underglow 12",
+   "led": 11,
+   "x": 43.5,
+   "y": 113.4,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-13",
+   "label": "Underglow 13",
+   "led": 12,
+   "x": 48.8,
+   "y": 106.2,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-14",
+   "label": "Underglow 14",
+   "led": 13,
+   "x": 54.2,
+   "y": 99.1,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-15",
+   "label": "Underglow 15",
+   "led": 14,
+   "x": 55.2,
+   "y": 90.5,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-16",
+   "label": "Underglow 16",
+   "led": 15,
+   "x": 55.4,
+   "y": 81.6,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-17",
+   "label": "Underglow 17",
+   "led": 16,
+   "x": 55.6,
+   "y": 72.7,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-18",
+   "label": "Underglow 18",
+   "led": 17,
+   "x": 55.8,
+   "y": 63.8,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-19",
+   "label": "Underglow 19",
+   "led": 18,
+   "x": 55.8,
+   "y": 54.9,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "logo",
+   "label": "Logo",
+   "led": 19,
+   "x": 23.0,
+   "y": 93.0,
+   "w": 14,
+   "h": 14,
+   "shape": "ellipse"
+  },
+  {
+   "id": "wheel",
+   "label": "Scroll wheel",
+   "led": 20,
+   "x": 27.0,
+   "y": 18.5,
+   "w": 6,
+   "h": 13,
+   "shape": "rect"
+  }
+ ],
+ "limitations": [
+  "The position and running direction of the individual LEDs are estimated from photos: check them with Identify lighting zones.",
+  "The sources disagree on the transaction id (0x3F or 0XFF); the read-only identity check tries both.",
+  "Button remapping and macros are not implemented yet."
+ ],
+ "sources": [
+  "openrazer driver/razermouse_driver.c: USB_DEVICE_ID_RAZER_DIAMONDBACK_CHROMA (razer_attr_* switch cases, probe)",
+  "openrazer daemon/openrazer_daemon/hardware/mouse.py: class RazerDiamondbackChroma",
+  "OpenRGB Controllers/RazerController/RazerDevices.cpp: diamondback_chroma_device (RAZER_DIAMONDBACK_CHROMA_PID)",
+  "OpenRGB RazerControllerDetect.cpp: REGISTER_HID_DETECTOR for RAZER_DIAMONDBACK_CHROMA_PID",
+  "https://www.play-asia.com/razer-diamondback-chroma-ambidextrous-gaming-mouse/13/70a9c9",
+  "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp",
+  "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py",
+  "research/devices/razer-protocol.md"
+ ],
+ "generated": "Generated by tools/devices/gen_razer.py"
+}

@@ -1,0 +1,79 @@
+{
+  "id": "aula-f75",
+  "vendor": "AULA",
+  "model": "F75",
+  "family": "F75",
+  "kind": "keyboard",
+  "usb": [
+    {
+      "vid": "258A",
+      "pid": "010C",
+      "connection": "wired",
+      "generic": true
+    },
+    {
+      "vid": "3554",
+      "pid": "FA09",
+      "connection": "receiver",
+      "generic": true,
+      "revision": "AULA 2.4 GHz dongle; shared with other F-series keyboards"
+    },
+    {
+      "vid": "3554",
+      "pid": "FA07",
+      "connection": "bluetooth",
+      "revision": "Bluetooth LE"
+    },
+    {
+      "vid": "3554",
+      "pid": "FA08",
+      "connection": "bluetooth",
+      "revision": "Bluetooth classic"
+    }
+  ],
+  "protocol": {
+    "family": "adapter",
+    "adapter": "aula-f75"
+  },
+  "status": "verified",
+  "features": {
+    "lighting": {
+      "status": "verified",
+      "note": "Firmware effects and per-key colours over the cable."
+    },
+    "zones": {
+      "status": "verified",
+      "note": "Per-key RGB."
+    },
+    "live": {
+      "status": "verified",
+      "note": "Live per-key streaming (Chroma Studio, Ambient Awareness, audio) over the cable."
+    },
+    "remap": {
+      "status": "not_implemented",
+      "note": "The key matrix protocol is captured; the editor is not built yet."
+    },
+    "macros": {
+      "status": "not_implemented"
+    },
+    "battery": {
+      "status": "not_implemented",
+      "note": "No verified battery query yet."
+    },
+    "receiver": {
+      "status": "not_implemented",
+      "note": "Lighting over the 2.4 GHz receiver and Bluetooth is not captured yet."
+    }
+  },
+  "limitations": [
+    "Lighting control over the cable only.",
+    "The wired USB id 258A:010C is a generic Sinowealth id: the keyboard is confirmed by a read-only identity query before anything is sent."
+  ],
+  "sources": [
+    "research/aula-f75.md",
+    "Official AULA F75 app traffic captured with USBPcap (2026-12-11)"
+  ],
+  "model_ids": [
+    "00CD"
+  ]
+}

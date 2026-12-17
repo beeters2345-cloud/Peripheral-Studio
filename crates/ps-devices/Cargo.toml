@@ -1,0 +1,13 @@
+[package]
+name = "ps-devices"
+description = "Declarative device database for Peripheral Studio: models, USB ids, protocol families, lighting zones, physical layouts and support status"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+ps-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true

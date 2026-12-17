@@ -3,6 +3,7 @@
 // keyboard shows the same colour through the working calibration, and every adjustment reaches
 // the keyboard at once. Test colours are streamed (nothing is written to the keyboard's memory),
 // and Cancel puts back the previous lighting and calibration untouched.
+import { deviceNoun } from "../devices/DeviceCanvas";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { currentMonitor } from "@tauri-apps/api/window";
 import { Button, BubbleSlider, PillSwitch } from "../components/Controls";
@@ -94,7 +95,7 @@ export function CalibrationWizard({ from, preset, onSave, onClose }: {
   onClose: () => void;
 }) {
   const L = useLighting();
-  const noun = L.device.kind === "mouse" ? "mouse" : "keyboard";
+  const noun = deviceNoun(L.device);
   const Noun = noun[0].toUpperCase() + noun.slice(1);
   const device = L.device.id;
   const [step, setStep] = useState(0);

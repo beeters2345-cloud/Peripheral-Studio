@@ -1,0 +1,16 @@
+[package]
+name = "razer-chroma"
+description = "Generic Razer mouse and mousepad adapter for Peripheral Studio, driven by the device database"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+ps-core.workspace = true
+ps-hid.workspace = true
+ps-devices.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

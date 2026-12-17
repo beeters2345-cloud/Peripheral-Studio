@@ -1,0 +1,17 @@
+{
+  "id": "asus-tuf-a14-keyboard",
+  "vendor": "ASUS",
+  "model": "TUF Gaming A14 keyboard (FA401)",
+  "family": "TUF",
+  "kind": "keyboard",
+  "model_ids": [], "usb": [{ "vid": "0B05", "pid": "19B6", "connection": "wired", "generic": true, "revision": "The laptop's ASUS HID-over-I2C device. The keyboard backlight is found from the laptop model (FA401), never from this id." }],
+  "protocol": { "family": "adapter", "adapter": "asus-tuf-a14" },
+  "status": "verified",
+  "features": {
+    "lighting": { "status": "verified", "note": "Single-zone white backlight, four levels (Off, Low, Medium, High)." },
+    "zones": { "status": "verified", "note": "One zone." },
+    "ambient": { "status": "unverified", "note": "Screen-brightness response mapped to the four levels." }
+  },
+  "limitations": ["White backlight only, four physical levels: no colours and no per-key control."],
+  "sources": ["research/asus-tuf-a14.md"]
+}

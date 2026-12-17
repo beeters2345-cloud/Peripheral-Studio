@@ -1,0 +1,454 @@
+[
+  {
+    "name": "AULA F75",
+    "aliases": ["EPOMAKER x AULA F75", "AULA-F75 (Bluetooth name)"],
+    "form_factor": "75%",
+    "key_count": "80 keys + 1 knob (ANSI); 81 keys + 1 knob (ISO)",
+    "connection_modes": ["USB-C wired", "2.4 GHz dongle", "Bluetooth 3.0/5.0 (3 channels)"],
+    "usb_ids": [
+      {"vid": "0x258A", "pid": "0x010C", "connection": "wired (vendor config on interface 1, usage page 0xFF00, feature report 6, 520 B)", "source": "own hardware survey (research/aula-f75.md); OpenRGB issue #4232 (HID\\VID_258A&PID_010C&MI_01&COL04)"},
+      {"vid": "0x3554", "pid": "0xFA09", "connection": "2.4 GHz dongle (report 0x13, 20 B, usage page 0xFF02)", "source": "OpenRGB issue #5166; Lumen75, Keylux, sainag7/aula-f65-mac"},
+      {"vid": "0x3554", "pid": "0xFA07", "connection": "Bluetooth LE ('AULA-F75 5.0 KB')", "source": "Lumen75 (reported, not verified here)"},
+      {"vid": "0x3554", "pid": "0xFA08", "connection": "Bluetooth classic ('AULA-F75 3.0 KB')", "source": "Lumen75 (reported, not verified here)"}
+    ],
+    "model_id": "0x00CD (byte 13 of the 0x82 identity reply; OpenRGB MR !3062, aula-studio models.json [3,0,0,0,0,205])",
+    "protocol_family": "byc-sinowealth-feature6",
+    "controller": "SinoWealth SH68F90 8051 MCU + Beken RF (per deepan-alve/womier-l65-linux, which describes the Womier L65 as an AULA F75 platform board)",
+    "features": {"screen": false, "knob": true, "side_lights": "light-bar mode byte exists in the 0x84 block (offset 18, Fn-controlled); physical location unconfirmed, manual drawing shows a narrow vertical element between Esc and F1", "hot_swap": "3/5-pin", "indicator_leds": "small Caps Lock LED on the left case edge beside Caps Lock (tech4gamers review; manual drawing); battery shown on number row with Fn+B"},
+    "dimensions_mm": "323 x 143 x 43 (manual); 322.7 x 143.2 x 43.1 (Epomaker product page)",
+    "community_implementations": [
+      {"repo": "https://github.com/SibteProf/keylux", "licence": "Apache-2.0 (Cargo.toml says MIT OR Apache-2.0)", "controls": "per-key RGB, effects, wired + dongle", "files": "aula-protocol crate"},
+      {"repo": "https://github.com/whiskey00/lumen75", "licence": "MIT", "controls": "lighting, per-key, remap, macros, music", "files": "Tauri/Rust"},
+      {"repo": "https://github.com/trenbolone1122/aula-f75-linux", "licence": "none stated", "controls": "per-key RGB, effects, remap, macros", "files": "protocol recovered from vendor driver"},
+      {"repo": "https://github.com/cloudglides/aula-f75-linux", "licence": "MIT", "controls": "WebHID configurator", "files": ""},
+      {"repo": "https://github.com/Dahuum/aula-studio", "licence": "MIT", "controls": "wired F75 config; read-only research adapters for F87/F108/H108; model registry data/models.json", "files": "data/models.json, docs/PROTOCOL.md, docs/MULTI_MODEL_RESEARCH.md"},
+      {"repo": "https://gitlab.com/CalcProgrammer1/OpenRGB/-/merge_requests/3062", "licence": "GPL-2.0-or-later (facts only)", "controls": "Direct mode per-key for F75/F99 over wired 258A:010C (draft, F75 untested)", "files": "Controllers/SinowealthController/SinowealthKeyboard10cController/*"},
+      {"repo": "https://github.com/deepan-alve/womier-l65-linux", "licence": "MIT", "controls": "lighting, remap, knob daemon, RF protocol on the same platform", "files": "docs/, re/"}
+    ],
+    "sources": [
+      "https://epomaker.com/cdn/shop/files/AULA_F75_Manual_56297d8c-b7f5-4fdf-aa17-c3e997b92a85.pdf",
+      "https://epomaker.com/products/epomaker-x-aula-f75",
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/issues/4232",
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/merge_requests/3062",
+      "https://tech4gamers.com/epomaker-x-aula-f75-review/"
+    ],
+    "confidence": "high: owned and captured in this project."
+  },
+  {
+    "name": "AULA F75 Max",
+    "aliases": ["EPOMAKER x AULA F75 Max", "AULA F75Max (USB product string)"],
+    "form_factor": "75%",
+    "key_count": "80 keys + 1 metal knob + 1 TFT screen (ANSI); ISO-DE version listed",
+    "connection_modes": ["USB-C wired", "2.4 GHz dongle", "Bluetooth 5.0 (3 channels, 'AULA F75 Max 1/2/3')"],
+    "usb_ids": [
+      {"vid": "0x0C45", "pid": "0x800A", "connection": "wired; product string 'AULA F75Max'; interface 3 usage page 0xFF13 = 64 B feature-report commands; interface 2 usage page 0xFF68 = 4096 B output reports for the screen", "source": "VitalyArt/Aula-F75-Max-Driver docs/DEVELOPMENT.md + docs/android-ui-validation.md; BrionGahl/f75ctl crates/aula-proto"},
+      {"vid": "0x05AC", "pid": "0x024F", "connection": "2.4 GHz dongle ('2.4G Dongle'; enumerates as Apple Aluminium Keyboard ANSI); interface 4 usage page 0xFF59 = 64 B commands; interface 3 usage page 0xFF60 = 32 B raw", "source": "VitalyArt/Aula-F75-Max-Driver docs; resko1987/Aula-F75-Max-LinuxConfig README (lsusb)"},
+      {"vid": "unknown", "pid": "unknown", "connection": "Bluetooth", "source": "not found in any source; AULA tools report no config channel over Bluetooth"}
+    ],
+    "model_id": "n/a (not the 0x82 identity protocol)",
+    "protocol_family": "sonix-sn32-feature64 (same as F108 Pro / S75 Pro: 0x0C45:0x800A, 64 B feature reports with 0x04-prefixed ops 0x18 begin, 0x13 lighting, 0xF0 apply, 0x02 end, 0x28 clock, 0x72 screen; 4096 B display chunks). NOT the F75's SinoWealth 0x06/520 B family.",
+    "controller": "presumed SONiX SN32 (VID 0x0C45 is SONiX; F108 Pro on the same IDs/interfaces is SN32F290 per AuRoN89). Not confirmed for the F75 Max itself.",
+    "features": {"screen": "0.85-inch TFT, 128 x 128 px, RGB565, up to 255 GIF frames; top-right of the F-row between F12 and the knob", "knob": "metal, above the right (Delete) column; volume/screen control", "side_lights": "none mentioned", "hot_swap": "3/5-pin", "indicator_leds": "Caps Lock LED beside Caps Lock on the left case edge; Win-lock/Caps/Scroll also shown on screen and by key backlight (manual)"},
+    "dimensions_mm": "327.69 x 143.17 x 43.26 (manual); 328 x 143 x 44, front height 20, 960 g (Epomaker product page)",
+    "community_implementations": [
+      {"repo": "https://github.com/VitalyArt/Aula-F75-Max-Driver", "licence": "MIT", "controls": "effects, per-key RGB, screen images/GIFs, clock, remap, macros, battery (wired + dongle)", "files": "Sources/AulaCore/*.swift, Sources/AulaCore/KeyboardLayout.swift, docs/DEVELOPMENT.md"},
+      {"repo": "https://github.com/BrionGahl/f75ctl", "licence": "MIT", "controls": "screen upload, clock, lighting effects (wired)", "files": "crates/aula-proto/src/lib.rs, crates/aula-screen"},
+      {"repo": "https://github.com/resko1987/Aula-F75-Max-LinuxConfig", "licence": "none stated", "controls": "keyd F-key fix only", "files": "keyd/aula-f75.conf"},
+      {"repo": "https://github.com/seanauer42/aula-f75max", "licence": "LGPL-2.1", "controls": "empty (LICENSE only at time of check)", "files": ""}
+    ],
+    "sources": [
+      "https://epomaker.com/products/epomaker-x-aula-f75-max",
+      "https://github.com/VitalyArt/Aula-F75-Max-Driver (site/aula-f75-max-manual.pdf = official quick start guide)",
+      "https://tech4gamers.com/aula-f75-max-review/",
+      "https://github.com/BrionGahl/f75ctl"
+    ],
+    "confidence": "high for IDs/interfaces (two independent MIT projects tested on hardware); Bluetooth IDs unknown."
+  },
+  {
+    "name": "AULA F75 Pro",
+    "aliases": ["AULA F75 Pro Knob Side-Printed Mechanical Keyboard"],
+    "form_factor": "75%",
+    "key_count": "unverified (presumably 80 + knob)",
+    "connection_modes": ["tri-mode (per listings)"],
+    "usb_ids": [],
+    "protocol_family": "unknown (likely byc-sinowealth-feature6: AULA's download page links 'AULA F75 Setup v2.0', the same installer name family as F75/F99)",
+    "features": {"screen": false, "knob": true, "side_lights": "unknown", "hot_swap": "yes (listings)"},
+    "community_implementations": [],
+    "sources": ["https://www.aulagaming.com/pages/download", "https://www.aulagaming.com/collections/keyboards", "https://github.com/Dahuum/aula-studio/blob/main/docs/DOWNLOAD_CATALOG.md"],
+    "confidence": "model exists (official store). IDs and protocol unverified."
+  },
+  {
+    "name": "AULA F75 HE",
+    "aliases": ["AULA F75HE Hall Effect Tri-Mode Gaming Keyboard"],
+    "form_factor": "75%",
+    "key_count": "unverified",
+    "connection_modes": ["USB-C", "2.4 GHz", "Bluetooth 5.0"],
+    "usb_ids": [],
+    "protocol_family": "unknown (configured by a browser web driver, aulastar.com/aula-hub; different from F75)",
+    "features": {"screen": "unknown", "knob": "unknown", "magnetic_switches": true, "polling": "8000 Hz"},
+    "community_implementations": [],
+    "sources": ["https://www.aulagaming.com/collections/keyboards", "https://www.aulagaming.com/pages/download"],
+    "confidence": "model exists; nothing else verified."
+  },
+  {
+    "name": "AULA F65",
+    "aliases": ["EPOMAKER x AULA F65"],
+    "form_factor": "65%",
+    "key_count": "67",
+    "connection_modes": ["USB-C wired", "2.4 GHz", "Bluetooth"],
+    "usb_ids": [
+      {"vid": "0x258A", "pid": "0x010C", "connection": "wired, 520 B feature report 6", "source": "sainag7/aula-f65-mac f65.swift, wired.swift"},
+      {"vid": "0x3554", "pid": "0xFA09", "connection": "2.4 GHz dongle, report 0x13, usage page 0xFF02", "source": "sainag7/aula-f65-mac"}
+    ],
+    "model_id": "unknown",
+    "protocol_family": "byc-sinowealth-feature6 (lighting block 0x04/0x44 128 B with side-light mode at 0x12, palette 0x09/0x49 490 B: same layout as F75)",
+    "features": {"screen": false, "knob": false, "side_lights": "RGB bars on both sides (Fn+Right Shift cycles 5 modes)", "hot_swap": true},
+    "community_implementations": [
+      {"repo": "https://github.com/sainag7/aula-f65-mac", "licence": "MIT", "controls": "effects, palette, remap, live per-key (cable)", "files": "f65.swift, wired.swift, README.md"}
+    ],
+    "sources": ["https://epomaker.com/products/epomaker-aula-f65", "https://github.com/sainag7/aula-f65-mac"],
+    "confidence": "high (hardware-tested community tool)."
+  },
+  {
+    "name": "AULA F65 Pro",
+    "aliases": [],
+    "form_factor": "65%",
+    "key_count": "unverified",
+    "connection_modes": ["USB-C", "2.4 GHz", "Bluetooth"],
+    "usb_ids": [],
+    "protocol_family": "unknown",
+    "features": {"screen": "TFT (listing)", "knob": true, "side_lights": "RGB side light (listing)"},
+    "community_implementations": [],
+    "sources": ["https://aulagear.com/products/aula-f65-pro"],
+    "confidence": "exists per reseller listing only."
+  },
+  {
+    "name": "AULA F68",
+    "aliases": ["EPOMAKER x AULA F68", "AULA F68 Transparent Gasket"],
+    "form_factor": "65%",
+    "key_count": "68",
+    "connection_modes": ["USB-C", "2.4 GHz", "Bluetooth 5.0 ('F68-1/2/3')"],
+    "usb_ids": [],
+    "protocol_family": "unknown",
+    "features": {"screen": false, "knob": "per one listing", "hot_swap": "3/5-pin", "transparent_case": true},
+    "community_implementations": [],
+    "sources": ["https://epomaker.com/products/epomaker-aula-f68", "https://www.whatgeek.com/products/aula-f68-transparent-gasket-3-mode-rgb-mechanical-keyboard"],
+    "confidence": "exists; IDs unverified."
+  },
+  {
+    "name": "AULA F87",
+    "aliases": ["AULA F87 TK"],
+    "form_factor": "TKL (87 keys)",
+    "key_count": "87",
+    "connection_modes": ["USB-C", "2.4 GHz", "Bluetooth"],
+    "usb_ids": [
+      {"vid": "0x258A", "pid": "0x010C", "connection": "wired, interface 1", "source": "Dahuum/aula-studio data/models.json; Radiance-Philippines/aula-f87-control"},
+      {"vid": "0x3554", "pid": "0xFA09", "connection": "2.4 GHz dongle", "source": "same"}
+    ],
+    "model_id": "0x008F per aula-studio (from installer); 0x66 'F87 TK' per aula-f87-control docs/PROTOCOL.md (hardware). Revisions differ.",
+    "protocol_family": "byc-sinowealth-feature6 (aula-studio family 'g5-feature-520')",
+    "features": {"screen": false, "knob": false},
+    "community_implementations": [
+      {"repo": "https://github.com/Radiance-Philippines/aula-f87-control", "licence": "GPL-3.0 (facts only)", "controls": "lighting, per-key, music, battery, sleep", "files": "docs/PROTOCOL.md"},
+      {"repo": "https://github.com/veysiemrah/aula-rgb-controller", "licence": "GPL-3.0 (facts only)", "controls": "lighting, per-key (tested on F87 TK)", "files": "lib/"},
+      {"repo": "https://github.com/marcoslor/Aula-F87-Controller", "licence": "none stated", "controls": "CLI + WebHID streaming", "files": "docs/STREAMING.md"},
+      {"repo": "https://github.com/leetrat/aula-f87-rgb", "licence": "MIT", "controls": "RGB", "files": ""}
+    ],
+    "sources": ["https://www.aulagaming.com/pages/download", "https://github.com/Dahuum/aula-studio/blob/main/data/models.json"],
+    "confidence": "high for IDs; model id varies by revision."
+  },
+  {
+    "name": "AULA F87 Pro",
+    "aliases": ["F87 PRO V2 (separate revision)", "Wakizashi V2 (similar board per maskboiii/wakizashi_rgb)"],
+    "form_factor": "TKL (87 keys)",
+    "key_count": "87",
+    "connection_modes": ["USB-C", "2.4 GHz", "Bluetooth 5.0"],
+    "usb_ids": [
+      {"vid": "0x258A", "pid": "0x010C", "connection": "wired, interface 1", "source": "aula-studio models.json; HowardJoness/aula-f87pro-rgb; meursault03/aula-f87pro-linux"},
+      {"vid": "0x3554", "pid": "0xFA09", "connection": "2.4 GHz dongle", "source": "same"}
+    ],
+    "model_id": "0x010B (aula-studio; byte 13 = 0x0B matches aula-f87-control); a wired-only variant 'AULA F87 PRO Wired' = 0x00A9",
+    "protocol_family": "byc-sinowealth-feature6",
+    "features": {"screen": false, "knob": "no evidence", "hot_swap": true},
+    "community_implementations": [
+      {"repo": "https://github.com/HowardJoness/aula-f87pro-rgb", "licence": "MIT", "controls": "RGB", "files": "aula_f87pro_lighting.py, key_map.json, docs/"},
+      {"repo": "https://github.com/meursault03/aula-f87pro-linux", "licence": "MIT", "controls": "lighting, remap, macros", "files": "src/"},
+      {"repo": "https://github.com/saketai72-oss/f87_master", "licence": "Apache-2.0", "controls": "per-key RGB animation", "files": ""}
+    ],
+    "sources": ["https://www.aulagaming.com/pages/download", "https://github.com/Dahuum/aula-studio/blob/main/data/models.json"],
+    "confidence": "high."
+  },
+  {
+    "name": "AULA F99",
+    "aliases": ["AULA F99 Noctis (ABNT2 variant)"],
+    "form_factor": "96% (99 keys)",
+    "key_count": "99 (+ knob)",
+    "connection_modes": ["USB-C", "2.4 GHz", "Bluetooth"],
+    "usb_ids": [
+      {"vid": "0x258A", "pid": "0x010C", "connection": "wired, usage page 0xFF00 usage 1", "source": "OpenRGB issue #5166; victormrreis/aula-f99-noctis-signalrgb-fix (interface 1, collection 6)"},
+      {"vid": "0x3554", "pid": "0xFA09", "connection": "2.4 GHz dongle, usage page 0xFF02 usage 2", "source": "OpenRGB issue #5166"}
+    ],
+    "model_id": "0xA4 (OpenRGB #5166 / MR !3062); 0xC3 = F99 Noctis ABNT2 (victormrreis)",
+    "protocol_family": "byc-sinowealth-feature6",
+    "features": {"screen": false, "knob": true},
+    "community_implementations": [
+      {"repo": "https://gitlab.com/CalcProgrammer1/OpenRGB/-/merge_requests/3062", "licence": "GPL-2.0-or-later (facts only)", "controls": "Direct per-key over wired", "files": "SinowealthKeyboard10cDevices.cpp"},
+      {"repo": "https://github.com/scottmudge/aula-f99-tool", "licence": "MIT", "controls": "config tool", "files": ""},
+      {"repo": "https://github.com/pradyumnac/aula-f99-controller", "licence": "MIT", "controls": "vendor HID control", "files": ""},
+      {"repo": "https://github.com/ErenHarmandal/taktil", "licence": "GPL-3.0", "controls": "lighting, keymap, music", "files": ""}
+    ],
+    "sources": ["https://gitlab.com/CalcProgrammer1/OpenRGB/-/issues/5166", "https://www.aulagaming.com/collections/keyboards"],
+    "confidence": "high."
+  },
+  {
+    "name": "AULA F99 Pro",
+    "aliases": [],
+    "form_factor": "96%",
+    "key_count": "99 (+ knob)",
+    "connection_modes": ["USB-C", "2.4 GHz", "Bluetooth 3.0/5.0"],
+    "usb_ids": [
+      {"vid": "0x258A", "pid": "0x010C", "connection": "wired", "source": "xx12ek/aula-f99-pro-hub"},
+      {"vid": "0x3554", "pid": "0xFA09", "connection": "2.4 GHz dongle", "source": "xx12ek/aula-f99-pro-hub"}
+    ],
+    "model_id": "0x58 (byte 13; xx12ek core/aula.py treats info[5]==0x58 as F99 Pro)",
+    "protocol_family": "byc-sinowealth-feature6 (also light-bar RAM speed per Dreamthe2nd/aula-f99-pro-ghelper-sync)",
+    "features": {"screen": false, "knob": true, "battery": "8000 mAh"},
+    "community_implementations": [
+      {"repo": "https://github.com/xx12ek/aula-f99-pro-hub", "licence": "MIT", "controls": "lighting, remap, macros, knob, per-key, battery", "files": "core/aula.py"}
+    ],
+    "sources": ["https://www.aulagaming.com/collections/keyboards", "https://github.com/xx12ek/aula-f99-pro-hub"],
+    "confidence": "high."
+  },
+  {
+    "name": "AULA F108",
+    "aliases": ["F108 Keyboard"],
+    "form_factor": "full size",
+    "key_count": "108",
+    "connection_modes": ["USB-C", "2.4 GHz", "Bluetooth"],
+    "usb_ids": [
+      {"vid": "0x258A", "pid": "0x010C", "connection": "wired, interface 1", "source": "aula-studio models.json (static installer analysis)"},
+      {"vid": "0x3554", "pid": "0xFA09", "connection": "2.4 GHz dongle", "source": "same"}
+    ],
+    "model_id": "0x01BA (aula-studio)",
+    "protocol_family": "byc-sinowealth-feature6",
+    "features": {"screen": false},
+    "community_implementations": [{"repo": "https://github.com/Dahuum/aula-studio", "licence": "MIT", "controls": "read-only research adapter", "files": "docs/G5_READ_CONTRACTS.md"}],
+    "sources": ["https://www.aulagaming.com/pages/download", "https://github.com/Dahuum/aula-studio/blob/main/data/models.json"],
+    "confidence": "medium (installer-derived, not hardware-validated)."
+  },
+  {
+    "name": "AULA H108",
+    "aliases": [],
+    "form_factor": "full size",
+    "key_count": "108",
+    "connection_modes": ["unverified"],
+    "usb_ids": [
+      {"vid": "0x258A", "pid": "0x010C", "connection": "wired, interface 1", "source": "aula-studio models.json"},
+      {"vid": "0x3554", "pid": "0xFA09", "connection": "2.4 GHz dongle", "source": "aula-studio models.json"}
+    ],
+    "model_id": "0x037C (aula-studio)",
+    "protocol_family": "byc-sinowealth-feature6",
+    "features": {},
+    "community_implementations": [],
+    "sources": ["https://www.aulagaming.com/pages/download", "https://github.com/Dahuum/aula-studio/blob/main/data/models.json"],
+    "confidence": "medium (installer-derived)."
+  },
+  {
+    "name": "AULA F108 Pro",
+    "aliases": ["EPOMAKER x AULA F108 Pro", "F108 Pro V2 (revision)"],
+    "form_factor": "full size",
+    "key_count": "108 (aula-studio layout has 104 positions)",
+    "connection_modes": ["USB-C", "2.4 GHz", "Bluetooth 5.0"],
+    "usb_ids": [
+      {"vid": "0x0C45", "pid": "0x800A", "connection": "wired, product 'AULA F108Pro'; interface 3 usage page 0xFF13 64 B feature; interface 2 usage page 0xFF68 4096 B LCD", "source": "parsiya/f108-pro ai-docs/hid-protocol.md; aula-studio docs/S75_READ_CONTRACT.md"},
+      {"vid": "0x05AC", "pid": "0x024F", "connection": "2.4 GHz dongle 'F108Pro Dongle', MI_03", "source": "aula-studio docs/S75_READ_CONTRACT.md"}
+    ],
+    "protocol_family": "sonix-sn32-feature64 (same IDs, interfaces and screen pipe as F75 Max)",
+    "controller": "SONiX SN32F290 + 16 MB SPI flash (AuRoN89)",
+    "features": {"screen": "TFT", "knob": true, "side_lights": "sidelight code in vendor app (parsiya)", "battery": "8000 mAh"},
+    "community_implementations": [
+      {"repo": "https://github.com/parsiya/f108-pro", "licence": "MIT", "controls": "per-key RGB, remap, macros, LCD research", "files": "ai-docs/hid-protocol.md, pkg/"},
+      {"repo": "https://github.com/AuRoN89/AULA-F108-PRO-Reverse-Engineering", "licence": "CC BY 4.0", "controls": "firmware/UI image research", "files": "README.md"},
+      {"repo": "https://github.com/ldgnu/openaula", "licence": "MIT", "controls": "Linux TUI", "files": ""}
+    ],
+    "sources": ["https://epomaker.com/products/epomaker-x-aula-f108-pro", "https://www.aulagaming.com/pages/aula-f108-pro-details", "https://github.com/parsiya/f108-pro"],
+    "confidence": "high."
+  },
+  {
+    "name": "AULA S75 Pro",
+    "aliases": [],
+    "form_factor": "75%",
+    "key_count": "80 positions (aula-studio)",
+    "connection_modes": ["USB-C", "2.4 GHz", "Bluetooth"],
+    "usb_ids": [
+      {"vid": "0x0C45", "pid": "0x800A", "connection": "wired, product 'AULA-S75Pro', MI_00 (filter)", "source": "aula-studio docs/S75_READ_CONTRACT.md"},
+      {"vid": "0x0C45", "pid": "0xFEFE", "connection": "2.4 GHz dongle, MI_03", "source": "same"}
+    ],
+    "protocol_family": "sonix-sn32-feature64 (65 B feature report, report id 0; aula-studio)",
+    "features": {"screen": "TFT", "knob": true, "side_lights": "side bar (AulaToolkit)"},
+    "community_implementations": [{"repo": "https://github.com/livvaa/AulaToolkit", "licence": "GPL-3.0 (facts only)", "controls": "full control incl. screen, tested on hardware", "files": ""}],
+    "sources": ["https://www.aulagaming.com/collections/keyboards", "https://github.com/livvaa/AulaToolkit"],
+    "confidence": "high."
+  },
+  {
+    "name": "AULA F98 Pro",
+    "aliases": [],
+    "form_factor": "~96%",
+    "key_count": "95 positions in aula-studio layout",
+    "connection_modes": ["tri-mode"],
+    "usb_ids": [{"vid": "0x0C45", "pid": "0x800A", "connection": "wired, product 'AULA-F98Pro'", "source": "aula-studio docs/F98_RESEARCH.md (installer device.xml)"}],
+    "protocol_family": "sonix (aula-studio 'device-driver-layout109'); not hardware-validated",
+    "features": {},
+    "community_implementations": [],
+    "sources": ["https://www.aulagaming.com/pages/download"],
+    "confidence": "medium."
+  },
+  {
+    "name": "AULA S99 Pro",
+    "aliases": [],
+    "form_factor": "96%",
+    "key_count": "99",
+    "connection_modes": ["wired", "2.4 GHz"],
+    "usb_ids": [
+      {"vid": "0x1A2C", "pid": "0x4348", "connection": "wired, interface 1", "source": "aula-studio models.json (installer)"},
+      {"vid": "0x1A2C", "pid": "0x7FFF", "connection": "receiver, interface 1", "source": "same"}
+    ],
+    "protocol_family": "unknown (aula-studio 'device-driver-201')",
+    "features": {},
+    "community_implementations": [],
+    "sources": ["https://www.aulagaming.com/pages/download"],
+    "confidence": "medium (installer-derived)."
+  },
+  {
+    "name": "AULA L99",
+    "aliases": [],
+    "form_factor": "96%",
+    "key_count": "unverified",
+    "connection_modes": ["USB", "2.4 GHz", "Bluetooth"],
+    "usb_ids": [],
+    "protocol_family": "unknown (AulaToolkit beta support, same protocol group as S75 Pro per its feature table)",
+    "features": {},
+    "community_implementations": [{"repo": "https://github.com/livvaa/AulaToolkit", "licence": "GPL-3.0", "controls": "beta", "files": ""}],
+    "sources": ["https://www.aulagaming.com/pages/download"],
+    "confidence": "exists; IDs unverified."
+  },
+  {
+    "name": "AULA F2088",
+    "aliases": ["F2088 Pro (variant)"],
+    "form_factor": "full size, typewriter-style keycaps",
+    "key_count": "104/108 (listings disagree)",
+    "connection_modes": ["USB wired"],
+    "usb_ids": [{"vid": "0x1A2C", "pid": "0x9EF4", "connection": "wired, interface 1", "source": "aula-studio models.json (installer resources; protocol unresolved)"}],
+    "protocol_family": "unknown (aula-studio 'shinetek-resource')",
+    "features": {"screen": false, "knob": "has a volume knob in product photos (not verified here)"},
+    "community_implementations": [],
+    "sources": ["https://www.aulagaming.com/pages/download", "https://github.com/Dahuum/aula-studio/blob/main/docs/F2088_RESEARCH.md"],
+    "confidence": "exists; ID from static analysis only."
+  },
+  {
+    "name": "AULA F2067 (Aegis 2067 USB)",
+    "aliases": ["AULA Aegis 2067usb"],
+    "form_factor": "unverified",
+    "key_count": "unverified",
+    "connection_modes": ["USB wired"],
+    "usb_ids": [{"vid": "0x1A2C", "pid": "0x9CF4", "connection": "wired", "source": "progzone122/aegis-2067usb-custom-software api/src/lib.rs"}],
+    "protocol_family": "unknown/other (documented at github.com/progzone122/aegis-2067usb-protocol)",
+    "features": {},
+    "community_implementations": [{"repo": "https://github.com/progzone122/aegis-2067usb-custom-software", "licence": "GPL-3.0", "controls": "effect, brightness, speed, reset", "files": "api/src/lib.rs"}],
+    "sources": ["https://github.com/progzone122/aegis-2067usb-custom-software"],
+    "confidence": "medium (single community source)."
+  },
+  {
+    "name": "AULA F3261",
+    "aliases": [],
+    "form_factor": "60% (61 keys)",
+    "key_count": "61",
+    "connection_modes": ["USB wired"],
+    "usb_ids": [{"vid": "0x258A", "pid": "0x0049", "connection": "wired", "source": "alshrv/aula README"}],
+    "protocol_family": "sinowealth-0049 (other SinoWealth family, same board as Redragon KS82-B; NOT the F75 protocol)",
+    "features": {},
+    "community_implementations": [{"repo": "https://github.com/alshrv/aula", "licence": "none stated", "controls": "per-key + effects (replayed captures)", "files": "src/"}],
+    "sources": ["https://github.com/alshrv/aula"],
+    "confidence": "medium (single community source)."
+  },
+  {
+    "name": "AULA F3061",
+    "aliases": [],
+    "form_factor": "unclear (listings say 61-key membrane; another lists a full-size combo)",
+    "key_count": "unverified",
+    "connection_modes": ["USB wired"],
+    "usb_ids": [],
+    "protocol_family": "unknown",
+    "features": {},
+    "community_implementations": [],
+    "sources": ["https://www.notice-facile.com/en/manual/1723229/aula+f3061", "https://villman.com/Category-Brand/Keyboards/Aula"],
+    "confidence": "low: exists per manual/retail listings, specs conflict."
+  },
+  {
+    "name": "AULA F2068",
+    "aliases": [],
+    "form_factor": "unknown",
+    "key_count": "unknown",
+    "connection_modes": [],
+    "usb_ids": [],
+    "protocol_family": "unknown",
+    "features": {},
+    "community_implementations": [],
+    "sources": [],
+    "confidence": "NOT VERIFIED: no reliable source found. Do not treat as a real model."
+  },
+  {
+    "name": "AULA WIN60 HE / WIN68 HE",
+    "aliases": ["AULA WIN60 HE Wired Magnetic Keyboard", "AULA WIN68 Wired Magnetic Keyboard", "Win60HE Pro"],
+    "form_factor": "60% / 65% (68 keys)",
+    "key_count": "60 / 68",
+    "connection_modes": ["USB wired"],
+    "usb_ids": [
+      {"vid": "0x1C4F / 0x1CA2 / 0x1CA5", "pid": "0xEE88 (one filter)", "connection": "WebHID filters (usage page 0xFFA0) in the official web configurator win.aulacn.com; per-model mapping not established", "source": "caioalonso/win-68-he-tool index.html (copy of the official web tool)"}
+    ],
+    "protocol_family": "hall-effect web-driver family (unknown; not F75)",
+    "features": {"magnetic_switches": true, "polling": "8000 Hz (WIN68)"},
+    "community_implementations": [{"repo": "https://github.com/caioalonso/win-68-he-tool", "licence": "none (mirror of vendor web tool, do not reuse)", "controls": "full (vendor tool)", "files": "index.html, assets/"}],
+    "sources": ["https://www.aulagaming.com/collections/keyboards", "https://www.aulagaming.com/pages/download"],
+    "confidence": "models exist; IDs are web-tool filters only, unverified per model."
+  },
+  {
+    "name": "AULA WIN84",
+    "aliases": [],
+    "form_factor": "unknown",
+    "key_count": "unknown",
+    "connection_modes": [],
+    "usb_ids": [],
+    "protocol_family": "unknown",
+    "features": {},
+    "community_implementations": [],
+    "sources": [],
+    "confidence": "NOT VERIFIED: no product by this name found. The closest real models are AULA HERO 84 HE (84-key magnetic, web driver hero.aulastar.com) and WIN68 HE."
+  },
+  {
+    "name": "AULA HERO 68 HE / HERO 84 HE / HERO 99 / HERO75HE",
+    "aliases": [],
+    "form_factor": "65% / 75% (84 keys) / 98% / 75%",
+    "key_count": "68 / 84 / 99 / unverified",
+    "connection_modes": ["USB wired (HERO 68/84/99 per listings)"],
+    "usb_ids": [],
+    "protocol_family": "unknown (web driver hero.aulastar.com)",
+    "features": {"magnetic_switches": true, "light_box": "36-LED RGB light box above the keys (HERO 84 HE listing)"},
+    "community_implementations": [],
+    "sources": ["https://www.aulagaming.com/pages/download", "https://www.bestbuy.com/product/aula-hero84-he-84-key-wired-hall-effect-magnetic-gaming-keyboard-rgb-lightbox-rapid-response-custom-actuation-white/CZWG3SC844"],
+    "confidence": "models exist; IDs unknown."
+  },
+  {
+    "name": "AULA MINI 60HE, AG60, AG75, NEOS 75, F98X",
+    "aliases": [],
+    "form_factor": "various",
+    "key_count": "unverified",
+    "connection_modes": [],
+    "usb_ids": [],
+    "protocol_family": "unknown (web drivers or separate installers; NEOS 75 uses VIA/Vial + 480x360 screen per Tsukumi233/aula-neos75-screen)",
+    "features": {},
+    "community_implementations": [{"repo": "https://github.com/Tsukumi233/aula-neos75-screen", "licence": "GPL-3.0", "controls": "NEOS 75 screen, VIA/Vial keys, RGB", "files": ""}],
+    "sources": ["https://www.aulagaming.com/pages/download", "https://www.aulagaming.com/collections/keyboards"],
+    "confidence": "models exist (official site); nothing else verified."
+  }
+]

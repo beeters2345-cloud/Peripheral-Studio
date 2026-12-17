@@ -1,6 +1,7 @@
 // COLOR CALIBRATION card on the Lighting page: turn calibration on or off, pick a preset, run the
 // wizard, reset. Calibration is a property of this keyboard model, not of a profile: it stays
 // active when profiles or effects change. There are no built-in presets.
+import { deviceNoun } from "../devices/DeviceCanvas";
 import { useCallback, useEffect, useState } from "react";
 import { Card } from "../components/Blocks";
 import { Button, Select, Toggle } from "../components/Controls";
@@ -18,7 +19,7 @@ const EMPTY: CalibrationState = { enabled: false, active: null, presets: [] };
 
 export function CalibrationCard() {
   const L = useLighting();
-  const noun = L.device.kind === "mouse" ? "mouse" : "keyboard";
+  const noun = deviceNoun(L.device);
   const Noun = noun[0].toUpperCase() + noun.slice(1);
   const [state, setState] = useState<CalibrationState>(EMPTY);
   const [loaded, setLoaded] = useState(false);
