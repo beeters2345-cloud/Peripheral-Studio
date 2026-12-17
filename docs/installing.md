@@ -14,6 +14,12 @@ Nothing else is needed: no browser, terminal, Node.js, Python or other tool.
 
 Open `PeripheralStudio-Setup.exe`. The installer is part of Peripheral Studio, in the same design:
 
+<p align="center">
+  <img src="images/installer/1-welcome.png" width="32%" alt="Installer: welcome">
+  <img src="images/installer/3-options.png" width="32%" alt="Installer: options">
+  <img src="images/installer/4-progress.png" width="32%" alt="Installer: installing, with real progress">
+</p>
+
 1. **Welcome.** The version, your system, and the space it needs. **Install** continues.
 2. **Location.** The folder, with the space required and available. The default is `%LOCALAPPDATA%\Peripheral Studio`: it installs for your user only, without administrator rights.
 3. **Options.** Desktop shortcut, Start menu shortcut, start Peripheral Studio with Windows, and whether that start is silent (in the tray, without a window).
