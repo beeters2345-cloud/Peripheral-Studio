@@ -596,7 +596,7 @@ fn uninstall(req: &Request, rep: &Reporter) -> Result<Outcome, String> {
     }
     Ok(Outcome {
         ok: true,
-        message: if req.remove_data { "Peripheral Studio and its settings were removed.".into() } else { "Peripheral Studio was removed. Your settings and profiles were kept for a later installation.".into() },
+        message: if req.remove_data { "Its settings, profiles and calibration were removed too.".into() } else { "Your settings and profiles were kept for a later installation.".into() },
         version,
         location: None,
         launch: None,

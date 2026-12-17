@@ -632,6 +632,14 @@ input.text:focus { outline: none; border-color: var(--accent); }
 
 @media (max-width: 1180px) {
   .cs { grid-template-columns: 220px 1fr 270px; }
+  /* Keeps a device's six sub-tabs on screen in narrow windows (the row otherwise scrolls unseen). */
+  .subnav .dropdown { width: 200px; }
+  .subnav .pill { padding: 0 10px; }
+}
+@media (max-width: 900px) {
+  /* Very narrow windows: the sub-tabs move to a second line instead of scrolling out of sight. */
+  .subnav { flex-wrap: wrap; height: auto; min-height: var(--h-subnav); padding-block: 8px; row-gap: 8px; overflow-x: visible; }
+  .subnav .pills { flex-wrap: wrap; }
 }
 @media (max-width: 980px) {
   .content { padding: 18px 18px 32px; }
