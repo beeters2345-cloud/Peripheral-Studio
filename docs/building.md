@@ -29,11 +29,22 @@ cd app && pnpm exec tsc --noEmit       # types
 
 ## Build installers
 
+Windows, from Git Bash in the repository root (builds the app, then `PeripheralStudio-Setup.exe`):
+
+```sh
+(cd app && pnpm tauri build --no-bundle)
+bash tools/release/windows-setup.sh 0.2.0 dist/PeripheralStudio-Setup.exe
+```
+
+Linux and macOS:
+
 ```sh
 cd app
-pnpm tauri build --bundles nsis                    # Windows: target/release/bundle/nsis/
-pnpm tauri build --bundles appimage,deb,rpm        # Linux: target/release/bundle/{appimage,deb,rpm}/
+pnpm tauri build --bundles deb                                        # Linux: target/release/bundle/deb/
+pnpm tauri build --target universal-apple-darwin --bundles app,dmg   # macOS
 ```
+
+The installer's screens can be previewed in a browser with `pnpm dev` at `/installer.html` (add `?existing`, `?uninstall`, `?update` or `?fail` to see the other modes); the preview uses a stand-in and changes nothing on the computer.
 
 Local builds are not signed for updates. Release builds are made and signed by GitHub Actions (see [releasing.md](releasing.md)).
 

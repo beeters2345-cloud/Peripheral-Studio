@@ -2,43 +2,12 @@
 
 use serde::{Deserialize, Serialize};
 
-/// The installation methods. Only the ones valid for this system are shown.
+/// How Peripheral Studio is installed. Windows has one way: per user, with shortcuts and
+/// automatic updates (kept as an enum so the page and the requests stay explicit).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Hash)]
 #[serde(rename_all = "lowercase")]
 pub enum MethodId {
-    /// Windows: per-user installation with shortcuts and updates.
     Standard,
-    /// Windows: the same, with every choice shown.
-    Custom,
-    /// Windows: a folder that keeps its settings beside the program.
-    Portable,
-    /// Linux.
-    Appimage,
-    Deb,
-    Rpm,
-    /// macOS: the app in Applications.
-    App,
-}
-
-impl MethodId {
-    /// The payload's installed-size key for this method.
-    pub fn size_key(self) -> &'static str {
-        match self {
-            Self::Standard | Self::Custom => "standard",
-            Self::Portable => "portable",
-            Self::Appimage => "appimage",
-            Self::Deb => "deb",
-            Self::Rpm => "rpm",
-            Self::App => "app",
-        }
-    }
-    /// Methods where the installer itself is the updater's package format.
-    pub fn self_updating(self) -> bool {
-        !matches!(self, Self::Portable)
-    }
-    pub fn needs_admin(self) -> bool {
-        matches!(self, Self::Deb | Self::Rpm)
-    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -55,11 +24,12 @@ pub struct Method {
     pub choose_dir: bool,
     pub installed_size: u64,
     pub needs_admin: bool,
-    /// Which preference groups apply: "shortcuts", "startup", "updates", "udev".
+    /// Which option groups apply: "shortcuts", "startup".
     pub groups: Vec<&'static str>,
 }
 
-/// Everything the installer asks (defaults are the recommended installation).
+/// Everything the installer asks, plus the app preferences it hands over (defaults are the
+/// recommended installation; only the shortcut and start-up choices are shown).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct Prefs {
@@ -74,8 +44,6 @@ pub struct Prefs {
     pub notify_ready: bool,
     pub show_notes: bool,
     pub prereleases: bool,
-    /// Linux: install the device-access rule (asks for the password once).
-    pub udev_rules: bool,
 }
 
 impl Default for Prefs {
@@ -92,37 +60,24 @@ impl Default for Prefs {
             notify_ready: true,
             show_notes: true,
             prereleases: false,
-            udev_rules: true,
         }
     }
 }
 
 impl Prefs {
-    /// A portable copy never registers itself with the system or updates itself.
-    pub fn for_portable(mut self) -> Self {
-        self.desktop_shortcut = false;
-        self.menu_shortcut = false;
-        self.launch_at_login = false;
-        self.auto_download = false;
-        self
-    }
-
-    /// The `install-prefs.json` the app applies at its next start (only what was asked).
-    pub fn to_app_json(&self, method: MethodId) -> serde_json::Value {
-        let mut v = serde_json::json!({
+    /// The `install-prefs.json` the app applies once (`--apply-install-settings`).
+    pub fn to_app_json(&self, _method: MethodId) -> serde_json::Value {
+        serde_json::json!({
             "close_to_tray": self.close_to_tray,
             "restore_lighting": self.restore_lighting,
             "auto_check": self.auto_check,
             "notify_ready": self.notify_ready,
             "show_notes": self.show_notes,
             "prereleases": self.prereleases,
-        });
-        if method != MethodId::Portable {
-            v["launch_at_login"] = self.launch_at_login.into();
-            v["start_silently"] = self.start_silently.into();
-            v["auto_download"] = self.auto_download.into();
-        }
-        v
+            "launch_at_login": self.launch_at_login,
+            "start_silently": self.start_silently,
+            "auto_download": self.auto_download,
+        })
     }
 }
 
@@ -146,7 +101,7 @@ pub struct Existing {
     pub method: MethodId,
     pub has_settings: bool,
     pub data_dir: String,
-    /// Whether a desktop / menu shortcut exists now (kept as they are by an update).
+    /// Whether a desktop / Start menu shortcut exists now (kept as they are by an update).
     pub desktop_shortcut: bool,
     pub menu_shortcut: bool,
 }
@@ -159,101 +114,52 @@ pub fn newer(a: &str, b: &str) -> bool {
     }
 }
 
-/// The maintenance actions offered for an existing installation. Never a silent downgrade:
-/// when a newer version is installed, only Modify and Uninstall remain.
-pub fn actions(existing: &Existing, payload_version: &str) -> Vec<Action> {
+/// The maintenance actions offered for an existing installation. Never a downgrade: when a
+/// newer version is installed, or this is the uninstaller (no files inside), only changing the
+/// options and uninstalling remain.
+pub fn actions(existing: &Existing, payload_version: Option<&str>) -> Vec<Action> {
     let mut v = Vec::new();
-    if newer(payload_version, &existing.version) {
-        v.push(Action::Update);
-    } else if !newer(&existing.version, payload_version) {
-        v.push(Action::Repair);
+    if let Some(pv) = payload_version {
+        if newer(pv, &existing.version) {
+            v.push(Action::Update);
+        } else if !newer(&existing.version, pv) {
+            v.push(Action::Repair);
+        }
     }
     v.push(Action::Modify);
-    if !newer(&existing.version, payload_version) {
-        v.push(Action::Reinstall);
-    }
     v.push(Action::Uninstall);
     v
 }
 
-/// Space needed on the target drive: the files plus room for the staging copy and a backup of
-/// an existing installation (all removed afterwards).
+/// Space needed on the target drive: the files plus room for staging them, and for the old
+/// files kept until the new ones are in place (all removed afterwards).
 pub fn space_needed(installed: u64, replacing: bool) -> u64 {
     installed + installed / 2 + if replacing { installed } else { 0 }
 }
 
-/// Linux: which package format fits, from /etc/os-release and the tools present.
-#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
-pub struct LinuxSystem {
-    pub id: String,
-    pub id_like: Vec<String>,
-    pub pretty: String,
-    pub has_apt: bool,
-    pub has_dpkg: bool,
-    pub has_dnf: bool,
-    pub has_zypper: bool,
-    pub has_rpm: bool,
-    pub has_pkexec: bool,
-    pub desktop: String,
-    pub session: String,
+/// Arguments the automatic updater passes to the package it downloaded
+/// (`tauri-plugin-updater`: `[/P | /S] /UPDATE [/R /ARGS <the app's own arguments>]`).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct UpdateArgs {
+    /// No window at all (`/S`); otherwise a small progress window that closes itself (`/P`).
+    pub quiet: bool,
+    /// Start Peripheral Studio again afterwards (Restart now), with `relaunch_args`.
+    pub relaunch: bool,
+    pub relaunch_args: Vec<String>,
 }
 
-#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
-impl LinuxSystem {
-    pub fn parse_os_release(text: &str) -> (String, Vec<String>, String) {
-        let mut id = String::new();
-        let mut like = Vec::new();
-        let mut pretty = String::new();
-        for line in text.lines() {
-            let Some((k, v)) = line.split_once('=') else { continue };
-            let v = v.trim().trim_matches('"').trim_matches('\'').to_string();
-            match k.trim() {
-                "ID" => id = v.to_lowercase(),
-                "ID_LIKE" => like = v.split_whitespace().map(|s| s.to_lowercase()).collect(),
-                "PRETTY_NAME" => pretty = v,
-                _ => {}
-            }
-        }
-        (id, like, pretty)
+pub fn update_args(args: &[String]) -> Option<UpdateArgs> {
+    let flag = |f: &str| args.iter().take_while(|a| !a.eq_ignore_ascii_case("/ARGS")).any(|a| a.eq_ignore_ascii_case(f));
+    if !flag("/UPDATE") {
+        return None;
     }
-    fn is(&self, family: &str) -> bool {
-        self.id == family || self.id_like.iter().any(|l| l == family)
-    }
-    pub fn debian_like(&self) -> bool {
-        self.is("debian") || self.is("ubuntu")
-    }
-    pub fn rpm_like(&self) -> bool {
-        self.is("fedora") || self.is("rhel") || self.is("suse") || self.is("opensuse") || self.id.starts_with("opensuse")
-    }
-    pub fn deb_ok(&self) -> Result<(), String> {
-        if !self.has_dpkg || !self.has_apt {
-            return Err("Needs APT (Debian, Ubuntu, Linux Mint and their relatives).".into());
-        }
-        if !self.has_pkexec {
-            return Err("Needs pkexec to ask for your password (install policykit-1).".into());
-        }
-        Ok(())
-    }
-    pub fn rpm_ok(&self) -> Result<(), String> {
-        if !self.has_rpm || !(self.has_dnf || self.has_zypper) {
-            return Err("Needs DNF or Zypper (Fedora, openSUSE and their relatives).".into());
-        }
-        if !self.has_pkexec {
-            return Err("Needs pkexec to ask for your password (install polkit).".into());
-        }
-        Ok(())
-    }
-    /// The recommended method: the native package where it fits, else the AppImage.
-    pub fn recommended(&self) -> MethodId {
-        if self.debian_like() && self.deb_ok().is_ok() {
-            MethodId::Deb
-        } else if self.rpm_like() && self.rpm_ok().is_ok() {
-            MethodId::Rpm
-        } else {
-            MethodId::Appimage
-        }
-    }
+    let relaunch_args = args.iter().skip_while(|a| !a.eq_ignore_ascii_case("/ARGS")).skip(1).map(|a| a.trim_matches('"').to_string()).filter(|a| !a.is_empty()).collect();
+    Some(UpdateArgs { quiet: flag("/S"), relaunch: flag("/R"), relaunch_args })
+}
+
+/// No window: `--silent`, or `/S` as Windows tools (and NSIS habits) pass it.
+pub fn silent(args: &[String]) -> bool {
+    args.iter().take_while(|a| !a.eq_ignore_ascii_case("/ARGS")).any(|a| a == "--silent" || a.eq_ignore_ascii_case("/S"))
 }
 
 #[cfg(test)]
@@ -266,27 +172,20 @@ mod tests {
 
     #[test]
     fn maintenance_never_downgrades() {
-        assert_eq!(actions(&existing("0.1.0"), "0.2.0"), vec![Action::Update, Action::Modify, Action::Reinstall, Action::Uninstall]);
-        assert_eq!(actions(&existing("0.2.0"), "0.2.0"), vec![Action::Repair, Action::Modify, Action::Reinstall, Action::Uninstall]);
-        // A newer version is installed: this (older) installer only modifies or removes.
-        assert_eq!(actions(&existing("0.3.0"), "0.2.0"), vec![Action::Modify, Action::Uninstall]);
+        assert_eq!(actions(&existing("0.1.0"), Some("0.2.0")), vec![Action::Update, Action::Modify, Action::Uninstall]);
+        assert_eq!(actions(&existing("0.2.0"), Some("0.2.0")), vec![Action::Repair, Action::Modify, Action::Uninstall]);
+        // A newer version is installed: this (older) installer only changes options or removes.
+        assert_eq!(actions(&existing("0.3.0"), Some("0.2.0")), vec![Action::Modify, Action::Uninstall]);
         // Pre-releases sort below their release.
-        assert_eq!(actions(&existing("0.2.0-beta.1"), "0.2.0")[0], Action::Update);
-    }
-
-    #[test]
-    fn portable_preferences_stay_out_of_the_system() {
-        let p = Prefs::default().for_portable();
-        assert!(!p.launch_at_login && !p.desktop_shortcut && !p.menu_shortcut && !p.auto_download);
-        let j = p.to_app_json(MethodId::Portable);
-        assert!(j.get("launch_at_login").is_none(), "a portable copy never registers a login entry");
-        assert!(j.get("auto_download").is_none());
-        assert_eq!(j["auto_check"], true, "it can still tell the owner about new versions");
+        assert_eq!(actions(&existing("0.2.0-beta.1"), Some("0.2.0"))[0], Action::Update);
+        // The uninstaller in the installation folder has no files to install.
+        assert_eq!(actions(&existing("0.2.0"), None), vec![Action::Modify, Action::Uninstall]);
     }
 
     #[test]
     fn recommended_defaults() {
         let p = Prefs::default();
+        assert!(p.desktop_shortcut && p.menu_shortcut);
         assert!(p.launch_at_login && p.start_silently && p.close_to_tray && p.restore_lighting);
         assert!(p.auto_check && p.auto_download && p.notify_ready && p.show_notes);
         assert!(!p.prereleases);
@@ -296,31 +195,28 @@ mod tests {
     }
 
     #[test]
-    fn linux_method_detection() {
-        let (id, like, pretty) = LinuxSystem::parse_os_release("NAME=\"Linux Mint\"\nID=linuxmint\nID_LIKE=\"ubuntu debian\"\nPRETTY_NAME=\"Linux Mint 22\"\n");
-        let mint = LinuxSystem { id, id_like: like, pretty, has_apt: true, has_dpkg: true, has_pkexec: true, ..Default::default() };
-        assert!(mint.debian_like());
-        assert_eq!(mint.recommended(), MethodId::Deb);
-        assert!(mint.rpm_ok().is_err());
-
-        let (id, like, pretty) = LinuxSystem::parse_os_release("ID=fedora\nPRETTY_NAME=\"Fedora Linux 41\"\n");
-        let fedora = LinuxSystem { id, id_like: like, pretty, has_rpm: true, has_dnf: true, has_pkexec: true, ..Default::default() };
-        assert_eq!(fedora.recommended(), MethodId::Rpm);
-        assert!(fedora.deb_ok().is_err());
-
-        // Arch: no native package here, so the AppImage.
-        let (id, like, pretty) = LinuxSystem::parse_os_release("ID=arch\n");
-        let arch = LinuxSystem { id, id_like: like, pretty, has_pkexec: true, ..Default::default() };
-        assert_eq!(arch.recommended(), MethodId::Appimage);
-
-        // Debian without pkexec: the package cannot ask for a password, so the AppImage.
-        let deb = LinuxSystem { id: "debian".into(), has_apt: true, has_dpkg: true, ..Default::default() };
-        assert_eq!(deb.recommended(), MethodId::Appimage);
+    fn space_includes_staging_and_old_files() {
+        assert_eq!(space_needed(100, false), 150);
+        assert_eq!(space_needed(100, true), 250);
     }
 
     #[test]
-    fn space_includes_staging_and_backup() {
-        assert_eq!(space_needed(100, false), 150);
-        assert_eq!(space_needed(100, true), 250);
+    fn updater_arguments() {
+        let a = |s: &[&str]| s.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        assert_eq!(update_args(&a(&["setup.exe"])), None);
+        // Restart now: passive window, start again with the app's own arguments.
+        let u = update_args(&a(&["setup.exe", "/P", "/UPDATE", "/R", "/ARGS", "--background"])).unwrap();
+        assert!(!u.quiet && u.relaunch);
+        assert_eq!(u.relaunch_args, vec!["--background"]);
+        // Installed on quit after Later: no restart.
+        let u = update_args(&a(&["setup.exe", "/P", "/UPDATE"])).unwrap();
+        assert!(!u.relaunch && u.relaunch_args.is_empty());
+        let u = update_args(&a(&["setup.exe", "/S", "/UPDATE", "/R", "/ARGS"])).unwrap();
+        assert!(u.quiet && u.relaunch);
+        // A "/S" among the app's own arguments is not this installer's flag.
+        let u = update_args(&a(&["setup.exe", "/P", "/UPDATE", "/R", "/ARGS", "/S"])).unwrap();
+        assert!(!u.quiet);
+        assert!(!silent(&a(&["setup.exe", "/P", "/UPDATE", "/R", "/ARGS", "/S"])));
+        assert!(silent(&a(&["uninstall.exe", "/S"])) && silent(&a(&["setup.exe", "--silent"])));
     }
 }

@@ -1,14 +1,23 @@
-# Builds, tests, signs and drafts a release when a version tag (v1.2.3 or v1.2.3-beta.1) is pushed.
-# The release stays a DRAFT: users get nothing until a maintainer publishes it, which triggers
-# publish-feed.yml. Signing secrets are only available to this tag-triggered workflow, never to
-# pull requests.
+# Builds, tests, signs and drafts a release when a version tag (v1.2.3 or v1.2.3-beta.1) is pushed,
+# or when started by hand with "draft" ticked (the tag is then created when the draft is published).
+#
+# A release has exactly three downloads, Windows first:
+#   PeripheralStudio-Setup.exe (Windows), PeripheralStudio.deb (Linux, beta), PeripheralStudio.dmg (macOS, beta)
+# The signed update packages and their metadata go to the separate `update-feed` release, which
+# installed copies read; they only become active when the draft is published (publish-feed.yml).
+# Signing secrets are only available to this workflow, never to pull requests.
 name: Release
 
 on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+", "v[0-9]+.[0-9]+.[0-9]+-*"]
-  # Dry run: builds, signs and validates every package as workflow artifacts, creates no release.
+  # Without "draft": a dry run that builds, signs and checks everything and creates no release.
   workflow_dispatch:
+    inputs:
+      draft:
+        description: Create a draft release for the version in app/package.json
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -76,6 +85,11 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      V: ${{ needs.check.outputs.version }}
+      REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+      CREATE: ${{ github.ref_type == 'tag' || inputs.draft }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -85,54 +99,85 @@ jobs:
           node-version: 22
       - uses: actions/download-artifact@v4
         with:
+          pattern: installers-*
           path: dist
           merge-multiple: true
-      - name: Update metadata, checksums and notes
+      - name: Downloads, update metadata and notes
         run: |
-          v="${{ needs.check.outputs.version }}"
-          node tools/release/release.mjs manifest "$v" dist "https://github.com/${{ github.repository }}/releases/download/v$v" > dist/latest.json
-          node tools/release/release.mjs verify dist/latest.json dist
-          test -s dist/PeripheralStudio.exe || { echo "::error::the Windows installer is missing; no release"; exit 1; }
-          for f in PeripheralStudio.run PeripheralStudio.dmg; do test -s "dist/$f" || echo "::warning::$f was not built; this release leaves it out"; done
-          (cd dist && sha256sum PeripheralStudio.* update-* latest.json > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          set -e
+          test -s dist/PeripheralStudio-Setup.exe || { echo "::error::the Windows installer is missing; no release"; exit 1; }
+          for f in PeripheralStudio.deb PeripheralStudio.dmg; do test -s "dist/$f" || echo "::warning::$f was not built; this release leaves it out"; done
+          mkdir -p public updates
+          for f in PeripheralStudio-Setup.exe PeripheralStudio.deb PeripheralStudio.dmg; do [ -f "dist/$f" ] && cp "dist/$f" public/; done
+          cp dist/update-* updates/
+          node tools/release/release.mjs stage "$V" updates
+          node tools/release/release.mjs manifest "$V" updates "https://github.com/$REPO/releases/download/update-feed" > "updates/release-$V.json"
+          node tools/release/release.mjs verify "updates/release-$V.json" updates
+          ls -la public updates
+          tag="v$V"
+          dl="https://github.com/$REPO/releases/download/$tag"
           {
-            node tools/release/release.mjs notes "$v"
+            echo "## Download Peripheral Studio $V"
+            echo
+            echo "| | Download | Systems |"
+            echo "|---|---|---|"
+            echo "| **Windows** (recommended) | [**PeripheralStudio-Setup.exe**]($dl/PeripheralStudio-Setup.exe) | Windows 10 and 11, 64-bit |"
+            if [ -f public/PeripheralStudio.deb ]; then echo "| Linux (beta) | [PeripheralStudio.deb]($dl/PeripheralStudio.deb) | Ubuntu 22.04 or later, Linux Mint 21 or later, Debian 12 or later; 64-bit x86 |"; else echo "| Linux (beta) | not part of this version | |"; fi
+            if [ -f public/PeripheralStudio.dmg ]; then echo "| macOS (beta) | [PeripheralStudio.dmg]($dl/PeripheralStudio.dmg) | macOS 11 or later, Apple silicon and Intel |"; else echo "| macOS (beta) | not part of this version | |"; fi
+            echo
+            echo "Installed copies update themselves. Your devices, lighting profiles, calibration and settings are kept."
+            echo
+            echo "- **Windows:** open the file and follow the installer. It is not code-signed yet, so SmartScreen may warn: *More info › Run anyway*."
+            echo "- **Linux (beta):** open the file with your software installer, or run \`sudo apt install ./PeripheralStudio.deb\`."
+            echo "- **macOS (beta):** open the file and drag Peripheral Studio into Applications. It is not notarised yet: the first time, approve it in *System Settings › Privacy & Security › Open Anyway*."
             echo
             echo "---"
             echo
-            echo "## Download"
-            echo
-            echo "| Your system | Download |"
-            echo "|---|---|"
-            echo "| **Windows 10 and 11** | [\`PeripheralStudio.exe\`](https://github.com/${{ github.repository }}/releases/download/v$v/PeripheralStudio.exe) |"
-            if [ -f dist/PeripheralStudio.run ]; then echo "| Linux, beta (Mint, Ubuntu, Debian, Fedora; x64) | [\`PeripheralStudio.run\`](https://github.com/${{ github.repository }}/releases/download/v$v/PeripheralStudio.run) |"; else echo "| Linux, beta | Not part of this version: use the previous release |"; fi
-            if [ -f dist/PeripheralStudio.dmg ]; then echo "| macOS 11 or later, beta (Apple silicon and Intel) | [\`PeripheralStudio.dmg\`](https://github.com/${{ github.repository }}/releases/download/v$v/PeripheralStudio.dmg) |"; else echo "| macOS, beta | Not part of this version: use the previous release |"; fi
-            echo
-            echo "Open the file and follow the installer. On Linux, allow it to run first (right-click › Properties › Permissions › *Allow executing file as program*) or start it with \`sh PeripheralStudio.run\`. Installed copies update themselves; files starting with \`update-\` are what they download, and you don't need them."
-            echo
-            echo "The Windows installer is not Authenticode-signed yet, so SmartScreen may warn (*More info › Run anyway*). On macOS, the app is not notarised yet: approve it in *System Settings › Privacy & Security › Open Anyway*. Every download is listed in \`SHA256SUMS.txt\`, and automatic updates are verified with the project's own signing key."
+            node tools/release/release.mjs notes "$V"
             echo
             echo "<details><summary>Commits</summary>"
             echo
-            prev=$(git tag --sort=-v:refname | grep -E '^v[0-9]' | grep -vx "$GITHUB_REF_NAME" | head -1 || true)
-            if [ -n "$prev" ]; then git log --no-merges --format='- %s (%h)' "$prev..$GITHUB_REF_NAME"; else git log --no-merges --format='- %s (%h)' -n 50 "$GITHUB_REF_NAME"; fi
+            prev=$(git tag --sort=-v:refname | grep -E '^v[0-9]' | grep -vx "$tag" | head -1 || true)
+            if [ -n "$prev" ]; then git log --no-merges --format='- %s (%h)' "$prev..HEAD"; else git log --no-merges --format='- %s (%h)' -n 50 HEAD; fi
             echo
             echo "</details>"
           } > notes.md
       - name: Dry run result
-        if: github.ref_type != 'tag'
+        if: env.CREATE != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: release-dry-run
           path: |
-            dist/latest.json
-            dist/SHA256SUMS.txt
+            updates/release-*.json
             notes.md
-      - name: Create draft release
-        if: github.ref_type == 'tag'
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Is this version already published?
+        # Publishing a draft made by hand creates its tag, which starts this workflow again:
+        # that run must change nothing, or its fresh packages would no longer match the feed.
+        if: env.CREATE == 'true'
         run: |
-          flags="--draft --verify-tag"
+          if gh release view "v$V" >/dev/null 2>&1 && [ "$(gh release view "v$V" --json isDraft -q .isDraft)" != "true" ]; then
+            echo "v$V is already published; nothing to do"
+            echo "CREATE=false" >> "$GITHUB_ENV"
+          fi
+      - name: Upload the update packages (inactive until published)
+        if: env.CREATE == 'true'
+        run: |
+          if ! gh release view update-feed >/dev/null 2>&1; then
+            gh release create update-feed --prerelease --title "Update feed (used by the app, do not delete)" \
+              --notes "Signed update packages and metadata read by installed copies of Peripheral Studio. Written by the release workflows; download Peripheral Studio from the latest release instead."
+          fi
+          gh release upload update-feed updates/* --clobber
+      - name: Create the draft release
+        if: env.CREATE == 'true'
+        run: |
+          tag="v$V"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Replacing the downloads and notes of the existing draft $tag"
+            gh release edit "$tag" --notes-file notes.md
+            gh release upload "$tag" public/* --clobber
+            exit 0
+          fi
+          flags="--draft"
           if [ "${{ needs.check.outputs.prerelease }}" = "true" ]; then flags="$flags --prerelease"; fi
-          gh release create "$GITHUB_REF_NAME" $flags --title "Peripheral Studio ${{ needs.check.outputs.version }}" --notes-file notes.md dist/*
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then flags="$flags --verify-tag"; else flags="$flags --target $GITHUB_SHA"; fi
+          gh release create "$tag" $flags --title "Peripheral Studio $V" --notes-file notes.md public/*

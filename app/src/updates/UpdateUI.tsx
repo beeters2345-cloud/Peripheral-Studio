@@ -244,7 +244,7 @@ export function UpdatesSettings() {
   else if (s.phase === "up_to_date") state = s.message ?? "Peripheral Studio is up to date.";
   else if (s.phase === "available") state = selfInstalls
     ? `Version ${s.version} is available.${p.auto_download ? "" : " Automatic download is off."}`
-    : `Version ${s.version} is available. ${snap.kind === "portable" ? "Portable copies never change themselves: download PeripheralStudio.exe from the Releases page and choose Portable, into the same folder, to update this copy." : ""}`;
+    : `Version ${s.version} is available. ${snap.kind === "portable" ? "Portable copies never change themselves: install PeripheralStudio-Setup.exe from the Releases page to get automatic updates." : ""}`;
   else if (s.phase === "ready") state = `Version ${s.version} is downloaded, verified and ready. Restart to finish updating${p.install_on_quit && (snap.kind === "installer" || snap.kind === "appimage" || snap.kind === "macapp") ? ", or it installs when you quit from the tray" : ""}.`;
   else if (s.phase === "error") state = s.error ?? "The last update attempt failed.";
   const offline = s.phase === "error" && /No connection|Could not reach/.test(s.error ?? "");

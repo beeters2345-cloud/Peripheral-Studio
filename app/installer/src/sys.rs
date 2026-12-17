@@ -1,7 +1,7 @@
 //! Small system helpers shared by the platform installers.
 
 use std::io::{BufRead, BufReader};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
@@ -16,7 +16,6 @@ pub fn free_space(path: &Path) -> Option<u64> {
     free_space_of(&p)
 }
 
-#[cfg(windows)]
 fn free_space_of(p: &Path) -> Option<u64> {
     use std::os::windows::ffi::OsStrExt;
     use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
@@ -24,27 +23,6 @@ fn free_space_of(p: &Path) -> Option<u64> {
     let mut avail = 0u64;
     let ok = unsafe { GetDiskFreeSpaceExW(wide.as_ptr(), &mut avail, std::ptr::null_mut(), std::ptr::null_mut()) };
     (ok != 0).then_some(avail)
-}
-
-#[cfg(unix)]
-fn free_space_of(p: &Path) -> Option<u64> {
-    use std::os::unix::ffi::OsStrExt;
-    let c = std::ffi::CString::new(p.as_os_str().as_bytes()).ok()?;
-    let mut st: libc::statvfs = unsafe { std::mem::zeroed() };
-    let r = unsafe { libc::statvfs(c.as_ptr(), &mut st) };
-    (r == 0).then(|| st.f_bavail as u64 * st.f_frsize as u64)
-}
-
-/// Bytes of all files under `dir`.
-pub fn dir_size(dir: &Path) -> u64 {
-    let Ok(rd) = std::fs::read_dir(dir) else { return 0 };
-    rd.flatten()
-        .map(|e| match e.file_type() {
-            Ok(t) if t.is_dir() => dir_size(&e.path()),
-            Ok(_) => e.metadata().map(|m| m.len()).unwrap_or(0),
-            Err(_) => 0,
-        })
-        .sum()
 }
 
 /// Whether files can be created in `dir` (created if missing; nothing is left behind).
@@ -111,30 +89,9 @@ pub fn run(mut cmd: Command, rep: &Reporter, tick: &mut dyn FnMut()) -> Result<i
 }
 
 /// Whether a program with this executable file name is running.
-#[cfg(windows)]
 pub fn running(exe_name: &str) -> bool {
     let out = command("tasklist").args(["/FI", &format!("IMAGENAME eq {exe_name}"), "/FO", "CSV", "/NH"]).output();
     out.map(|o| String::from_utf8_lossy(&o.stdout).to_lowercase().contains(&format!("\"{}\"", exe_name.to_lowercase()))).unwrap_or(false)
-}
-
-#[cfg(unix)]
-pub fn running(exe_name: &str) -> bool {
-    // /proc/<pid>/exe (Linux); `pgrep` elsewhere.
-    if let Ok(rd) = std::fs::read_dir("/proc") {
-        let mut any = false;
-        for e in rd.flatten() {
-            if let Ok(t) = std::fs::read_link(e.path().join("exe")) {
-                any = true;
-                if t.file_name().and_then(|n| n.to_str()).is_some_and(|n| n == exe_name) {
-                    return true;
-                }
-            }
-        }
-        if any {
-            return false;
-        }
-    }
-    command("pgrep").args(["-x", exe_name]).output().map(|o| o.status.success()).unwrap_or(false)
 }
 
 /// Waits until no `exe_name` process is left, up to `limit`.
@@ -147,39 +104,6 @@ pub fn wait_gone(exe_name: &str, limit: Duration) -> bool {
         std::thread::sleep(Duration::from_millis(300));
     }
     !running(exe_name)
-}
-
-/// A fresh folder for staging files, removed by `Drop`.
-pub struct TempDir(pub PathBuf);
-
-impl TempDir {
-    pub fn new(tag: &str) -> Result<Self, String> {
-        let p = std::env::temp_dir().join(format!("peripheral-studio-{tag}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&p);
-        std::fs::create_dir_all(&p).map_err(|e| format!("Could not create a temporary folder: {e}"))?;
-        Ok(Self(p))
-    }
-}
-
-impl Drop for TempDir {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
-
-/// Copies a folder tree (a backup of an installation before it is replaced).
-pub fn copy_tree(from: &Path, to: &Path) -> std::io::Result<()> {
-    std::fs::create_dir_all(to)?;
-    for e in std::fs::read_dir(from)?.flatten() {
-        let p = e.path();
-        let t = to.join(e.file_name());
-        if e.file_type()?.is_dir() {
-            copy_tree(&p, &t)?;
-        } else {
-            std::fs::copy(&p, &t)?;
-        }
-    }
-    Ok(())
 }
 
 pub fn mb(b: u64) -> String {

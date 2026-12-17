@@ -1,4 +1,4 @@
-# Builds the three installers unsigned (each is installed and removed silently on its own runner),
+# Builds the three downloads unsigned (each is installed and removed on its own runner),
 # then measures Peripheral Studio's silent background start on a clean Windows runner:
 # time to tray, first device scan, idle CPU and memory with no window, the time to open the
 # window from the tray process, single-instance behaviour and a clean exit. No hardware is
@@ -12,7 +12,8 @@ on:
       - app/installer/**
       - app/src/installer/**
       - crates/ps-payload/**
-      - tools/installer/**
+      - tools/release/windows-setup.sh
+      - tools/release/mark-bundle.mjs
       - app/src-tauri/src/shell.rs
       - app/src-tauri/src/main.rs
       - .github/workflows/build-installers.yml
@@ -55,7 +56,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $p = Start-Process dist/PeripheralStudio.exe -ArgumentList "--silent" -Wait -PassThru
+          $p = Start-Process dist/PeripheralStudio-Setup.exe -ArgumentList "--silent" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw "install failed" }
           $exe = Join-Path $env:LOCALAPPDATA "Peripheral Studio\peripheral-studio.exe"
           $log = Join-Path $env:RUNNER_TEMP "app.log"

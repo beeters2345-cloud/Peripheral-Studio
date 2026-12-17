@@ -7,7 +7,7 @@
 **Open-source lighting and device control for gaming peripherals.**
 One monochrome, Synapse-style app for keyboards, mice and laptop backlights from different brands.
 
-[Download](https://github.com/beeters2345-cloud/Peripheral-Studio/releases/latest) ·
+[Download](#download-peripheral-studio) ·
 [Changelog](CHANGELOG.md) ·
 [Supported devices](docs/hardware-compatibility.md) ·
 [Build from source](docs/building.md) ·
@@ -15,6 +15,7 @@ One monochrome, Synapse-style app for keyboards, mice and laptop backlights from
 
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-white?style=flat-square&labelColor=111)
 ![Linux](https://img.shields.io/badge/Linux-beta-white?style=flat-square&labelColor=111)
+![macOS](https://img.shields.io/badge/macOS-beta-white?style=flat-square&labelColor=111)
 ![License](https://img.shields.io/badge/license-Apache--2.0-white?style=flat-square&labelColor=111)
 
 </div>
@@ -26,6 +27,22 @@ One monochrome, Synapse-style app for keyboards, mice and laptop backlights from
   <img src="docs/images/updates.jpg" width="49%" alt="Settings, Updates">
 </p>
 <p align="center"><sub>Screenshots from the app's built-in demo mode, which shows simulated devices.</sub></p>
+
+## Download Peripheral Studio
+
+| | Download | For |
+|---|---|---|
+| **Windows** — Recommended | **[PeripheralStudio-Setup.exe](https://github.com/beeters2345-cloud/Peripheral-Studio/releases/latest/download/PeripheralStudio-Setup.exe)** | Windows 10 and 11, 64-bit |
+| **Linux** — Beta | [PeripheralStudio.deb](https://github.com/beeters2345-cloud/Peripheral-Studio/releases/latest/download/PeripheralStudio.deb) | Ubuntu 22.04+, Linux Mint 21+, Debian 12+; 64-bit x86 |
+| **macOS** — Beta | [PeripheralStudio.dmg](https://github.com/beeters2345-cloud/Peripheral-Studio/releases/latest/download/PeripheralStudio.dmg) | macOS 11+, Apple silicon and Intel |
+
+- **Windows:** open the file and follow the installer. Windows may show "Windows protected your PC" because the installer is not code-signed yet: choose **More info › Run anyway**.
+- **Linux:** open the file with your software installer, or run `sudo apt install ./PeripheralStudio.deb`.
+- **macOS:** open the file and drag Peripheral Studio into Applications. The app is not notarised yet, so the first time approve it in **System Settings › Privacy & Security › Open Anyway**.
+
+Peripheral Studio then updates itself. Your devices, lighting profiles, calibration and settings are kept. To uninstall on Windows, use **Settings › Apps** (or run the installer again).
+
+All versions are on the [Releases page](https://github.com/beeters2345-cloud/Peripheral-Studio/releases). More detail is in [docs/installing.md](docs/installing.md).
 
 ## What it does
 
@@ -55,24 +72,12 @@ All hardware verification so far was done on Windows on the maintainer's own dev
 | System | Status |
 |---|---|
 | Windows 11, Windows 10 (64-bit) | **Primary platform** |
-| Linux x86-64 (Linux Mint, Ubuntu, Debian, Fedora) | **Beta**: lighting control only. Ambient Awareness and audio effects are not available yet. See [docs/linux.md](docs/linux.md). |
+| Linux x86-64 (Ubuntu, Linux Mint, Debian) | **Beta**: lighting control only. Ambient Awareness and audio effects are not available yet. See [docs/linux.md](docs/linux.md). |
 | macOS 11 or later (Apple silicon and Intel) | **Beta**: the app builds and installs, but no peripheral has been tested on a Mac yet. |
 
-## Install
+## Start-up and tray
 
-Download **one file** for your system from the [latest release](https://github.com/beeters2345-cloud/Peripheral-Studio/releases/latest), open it and follow the installer:
-
-| System | Download |
-|---|---|
-| **Windows 10 and 11** | [`PeripheralStudio.exe`](https://github.com/beeters2345-cloud/Peripheral-Studio/releases/latest/download/PeripheralStudio.exe) |
-| Linux, beta | [`PeripheralStudio.run`](https://github.com/beeters2345-cloud/Peripheral-Studio/releases/latest/download/PeripheralStudio.run) |
-| macOS, beta | [`PeripheralStudio.dmg`](https://github.com/beeters2345-cloud/Peripheral-Studio/releases/latest/download/PeripheralStudio.dmg) |
-
-The installer looks like the app. It offers only the methods that work on your computer: on Windows, Standard (for your user, no administrator rights), Custom or Portable; on Linux, a DEB, RPM or AppImage, whichever fits your distribution; on macOS, the Applications folder. It can also update, repair, modify or uninstall an existing copy. Everything is explained in [docs/installing.md](docs/installing.md).
-
-The Windows installer is not code-signed yet, so SmartScreen may show "Windows protected your PC": choose **More info**, then **Run anyway**. On macOS, approve it once in System Settings › Privacy & Security. Each release lists SHA-256 checksums, and updates are always verified with the project's update signing key.
-
-Peripheral Studio starts silently when you sign in (no window), restores your lighting, and waits in the tray. Closing the window keeps it running in the tray; **Exit Peripheral Studio** in the tray menu stops it.
+Peripheral Studio starts silently when you sign in (no window), restores your lighting, and waits in the tray. Closing the window keeps it running in the tray; **Exit Peripheral Studio** in the tray menu stops it. Both can be changed in Settings › Start-up and tray.
 
 ## Updates
 
@@ -80,26 +85,14 @@ Installed copies check GitHub Releases shortly after every start (including sile
 
 Settings › Updates shows the version, the channel (Stable or Beta), the update history, and a button to check now. More detail is in [docs/updates.md](docs/updates.md).
 
-## Build from source
-
-You need Rust (stable), Node.js 22 or newer and pnpm. Linux also needs the WebKitGTK development packages.
-
-```sh
-cd app
-pnpm install
-pnpm tauri dev          # run in development
-pnpm tauri build        # build installers into target/release/bundle
-```
-
-Full instructions, tests and the demo mode (`?demo`) are in [docs/building.md](docs/building.md).
-
 ## Known limitations
 
 - Linux is a beta. Ambient Awareness, audio-reactive effects and reactive key effects are not available there yet.
 - Key remapping, macros, DPI and power settings are not implemented yet.
 - The Windows installer has no Authenticode signature yet (SmartScreen warning), and the macOS app is not notarised yet.
 - macOS is a beta that has not been tested with any peripheral.
-- Restoring an earlier version is not automatic: reinstall it from the Releases page.
+- Restoring an earlier version is not automatic: uninstall, then install the older version from the Releases page.
+- Linux packages are for 64-bit x86 Debian-based systems only. macOS has not been tested on a real Mac.
 
 ## Troubleshooting
 
@@ -116,6 +109,18 @@ Full instructions, tests and the demo mode (`?demo`) are in [docs/building.md](d
 - Key remapping, macros, DPI and power settings for the supported devices.
 - A community extension registry: device definitions, layouts, effects and presets. The [manifest format](docs/extensions/README.md) is already defined.
 - Code-signed Windows installer.
+
+## For developers
+
+You need Rust (stable), Node.js 22 or newer and pnpm. Linux also needs the WebKitGTK development packages.
+
+```sh
+cd app
+pnpm install
+pnpm tauri dev          # run in development
+```
+
+Building the installers, the tests and the demo mode (`?demo`) are described in [docs/building.md](docs/building.md). Publishing a version is described in [docs/releasing.md](docs/releasing.md).
 
 ## Contributing
 
