@@ -68,8 +68,35 @@ jobs:
             Start-Sleep -Milliseconds 100
           }
           Start-Sleep -Seconds 10
+          # Every top-level window of the process, so a failure says which window it was.
+          Add-Type @"
+          using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
+          public static class Wins {
+            public delegate bool EnumProc(IntPtr h, IntPtr l);
+            [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc f, IntPtr l);
+            [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+            [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+            [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
+            [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint c);
+            [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
+            public struct RECT { public int L, T, R, B; }
+            public static List<string> Of(uint pid) {
+              var o = new List<string>();
+              EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid) {
+                var c = new StringBuilder(256); GetClassName(h, c, 256); var t = new StringBuilder(256); GetWindowText(h, t, 256);
+                RECT r; GetWindowRect(h, out r);
+                o.Add(String.Format("{0}|class={1}|title={2}|visible={3}|owner={4}|rect={5},{6} {7}x{8}|style=0x{9:X}|exstyle=0x{10:X}",
+                  h, c, t, IsWindowVisible(h), GetWindow(h, 4), r.L, r.T, r.R - r.L, r.B - r.T, GetWindowLong(h, -16), GetWindowLong(h, -20))); } return true; }, IntPtr.Zero);
+              return o;
+            }
+          }
+          "@
+          $wins = [Wins]::Of([uint32]$app.Id)
+          $wins | ForEach-Object { Write-Host "window: $_" }
           $app.Refresh()
-          if ($app.MainWindowHandle -ne 0) { throw "a window appeared during a background start" }
+          if ($app.MainWindowHandle -ne 0) { Get-Content $log | Select-Object -Last 80; throw "a window appeared during a background start" }
           $marks = Select-String -Path $log -Pattern "startup: (.*) after (\d+) ms" | ForEach-Object { "| $($_.Matches[0].Groups[1].Value) | $($_.Matches[0].Groups[2].Value) ms |" }
           # Idle: 60 seconds with no window and no devices.
           $c0 = $app.TotalProcessorTime.TotalMilliseconds
