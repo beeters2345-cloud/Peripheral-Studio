@@ -324,8 +324,10 @@ pub fn show_main(app: &AppHandle) {
         Some(w) => w,
         None => {
             let Some(cfg) = app.config().app.windows.iter().find(|w| w.label == "main").cloned() else { return };
+            let t = Instant::now();
             match tauri::WebviewWindowBuilder::from_config(app, &cfg).and_then(|b| b.build()) {
                 Ok(w) => {
+                    log::info!("window: created with its web view in {} ms", t.elapsed().as_millis());
                     mark_once("window created");
                     w
                 }

@@ -101,6 +101,13 @@ jobs:
                 if (!ghost && r.R > r.L && r.B > r.T) n++; } return true; }, IntPtr.Zero);
               return n;
             }
+            [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+            // Closes every window a person could see (the app hides it to the tray).
+            public static void CloseSeen(uint pid) {
+              EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid && IsWindowVisible(h) && GetWindow(h, 4) == IntPtr.Zero) {
+                int ex = GetWindowLong(h, -20); bool ghost = (ex & 0x80000) != 0 && (ex & 0x20) != 0;
+                if (!ghost) PostMessage(h, 0x10, IntPtr.Zero, IntPtr.Zero); } return true; }, IntPtr.Zero);
+            }
           }
           "@
           $wins = [Wins]::Of([uint32]$app.Id)
@@ -116,21 +123,56 @@ jobs:
           $priv = [math]::Round($app.PrivateMemorySize64 / 1MB, 1)
           $webviews = @(Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object { $_.ParentProcessId -eq $app.Id }).Count
           # Open the window the way a shortcut does: a second start, forwarded to the running copy.
-          $sw2 = [Diagnostics.Stopwatch]::StartNew()
-          $second = Start-Process $exe -PassThru
-          do { Start-Sleep -Milliseconds 25 } while ([Wins]::Seen([uint32]$app.Id) -eq 0 -and $sw2.Elapsed.TotalSeconds -lt 30)
-          $open = $sw2.ElapsedMilliseconds
-          if ([Wins]::Seen([uint32]$app.Id) -eq 0) { [Wins]::Of([uint32]$app.Id) | ForEach-Object { Write-Host "window: $_" }; throw "the window did not open" }
-          $second.WaitForExit(10000) | Out-Null
-          if (-not $second.HasExited) { throw "the second start did not hand over and exit" }
+          function Open-Window([Diagnostics.Process]$proc) {
+            $sw2 = [Diagnostics.Stopwatch]::StartNew()
+            $second = Start-Process $exe -PassThru
+            do { Start-Sleep -Milliseconds 25 } while ([Wins]::Seen([uint32]$proc.Id) -eq 0 -and $sw2.Elapsed.TotalSeconds -lt 60)
+            $ms = $sw2.ElapsedMilliseconds
+            if ([Wins]::Seen([uint32]$proc.Id) -eq 0) { [Wins]::Of([uint32]$proc.Id) | ForEach-Object { Write-Host "window: $_" }; throw "the window did not open" }
+            $second.WaitForExit(10000) | Out-Null
+            if (-not $second.HasExited) { throw "the second start did not hand over and exit" }
+            return $ms
+          }
+          function Build([string]$file) {
+            $m = Select-String -Path $file -Pattern "window: created with its web view in (\d+) ms" | Select-Object -First 1
+            if ($m) { "$($m.Matches[0].Groups[1].Value) ms" } else { "not logged" }
+          }
+          function Mark([string]$file, [string]$what) {
+            $m = Select-String -Path $file -Pattern "startup: $what after (\d+) ms" | Select-Object -First 1
+            if ($m) { "$($m.Matches[0].Groups[1].Value) ms" } else { "not logged" }
+          }
+          $openCold = Open-Window $app
           $count = @(Get-Process peripheral-studio -ErrorAction SilentlyContinue).Count
           if ($count -ne 1) { throw "$count copies running" }
           Start-Sleep -Seconds 5
           $app.Refresh()
           $wsOpen = [math]::Round($app.WorkingSet64 / 1MB, 1)
+          # Close to the tray, then open again: the window and its web view already exist.
+          [Wins]::CloseSeen([uint32]$app.Id)
+          $sw3 = [Diagnostics.Stopwatch]::StartNew()
+          while ([Wins]::Seen([uint32]$app.Id) -ne 0 -and $sw3.Elapsed.TotalSeconds -lt 10) { Start-Sleep -Milliseconds 25 }
+          if ([Wins]::Seen([uint32]$app.Id) -ne 0) { throw "closing the window did not hide it" }
+          if ($app.HasExited) { throw "closing the window exited the app instead of hiding it to the tray" }
+          Start-Sleep -Seconds 2
+          $openAgain = Open-Window $app
+          $buildCold = Build $log
           # Exit from outside, as the installer does.
           Start-Process $exe -ArgumentList "--quit" -Wait
           if (-not $app.WaitForExit(15000)) { throw "did not exit on --quit" }
+          # A new background copy, now that WebView2 has run once on this machine (as on any PC in use).
+          $log2 = Join-Path $env:RUNNER_TEMP "app2.log"
+          $app2 = Start-Process $exe -ArgumentList "--background" -RedirectStandardError $log2 -PassThru
+          $sw4 = [Diagnostics.Stopwatch]::StartNew()
+          while (-not (Select-String -Path $log2 -Pattern "startup: tray ready" -Quiet -ErrorAction SilentlyContinue)) {
+            if ($sw4.Elapsed.TotalSeconds -gt 60) { Get-Content $log2; throw "tray never became ready (second start)" }
+            Start-Sleep -Milliseconds 100
+          }
+          Start-Sleep -Seconds 5
+          $openWarm = Open-Window $app2
+          $buildWarm = Build $log2
+          $trayWarm = Mark $log2 "tray ready"
+          Start-Process $exe -ArgumentList "--quit" -Wait
+          if (-not $app2.WaitForExit(15000)) { throw "did not exit on --quit (second start)" }
           $summary = @(
             "### Background start on windows-latest (no devices attached)", "",
             "| Startup mark (from process start) | Time |", "|---|---|"
@@ -139,7 +181,9 @@ jobs:
             "| Idle CPU, background, 60 s average | $([math]::Round($cpu, 2)) % of all cores |",
             "| Memory, background (working set / private) | $ws MB / $priv MB |",
             "| WebView2 processes while in background | $webviews |",
-            "| Opening the window from the background | $open ms |",
+            "| Opening the window the first time (first WebView2 start on a fresh runner) | $openCold ms, of which creating the window and web view: $buildCold |",
+            "| Opening it again after closing to the tray | $openAgain ms |",
+            "| Opening the window in a new background copy, WebView2 already used once | $openWarm ms, of which creating the window and web view: $buildWarm (tray ready $trayWarm after start) |",
             "| Memory with the window open (main process) | $wsOpen MB |",
             "| Copies running after a second start | $count |",
             "| GPU | not measurable on runners (no GPU) |")
