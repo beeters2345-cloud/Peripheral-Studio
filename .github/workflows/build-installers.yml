@@ -1,0 +1,398 @@
+# Builds the three public installers and the packages the automatic updater downloads:
+#
+#   PeripheralStudio.exe   Windows (stable)   one window, Standard / Custom / Portable
+#   PeripheralStudio.run   Linux (beta)       AppImage / DEB / RPM inside
+#   PeripheralStudio.dmg   macOS (beta)       universal (Apple silicon + Intel)
+#   update-*               what installed copies download and verify (minisign); not for people
+#
+# Called by release.yml (signed, for a draft release) and installer-e2e.yml (unsigned test builds).
+# Each installer is also installed and uninstalled silently on its own runner before upload.
+name: Build installers
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+      sign:
+        description: Sign the update packages with the project's update key (release builds only).
+        type: boolean
+        default: false
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY:
+        required: false
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD:
+        required: false
+      WINDOWS_CERTIFICATE:
+        required: false
+      WINDOWS_CERTIFICATE_PASSWORD:
+        required: false
+      APPLE_CERTIFICATE:
+        required: false
+      APPLE_CERTIFICATE_PASSWORD:
+        required: false
+      APPLE_SIGNING_IDENTITY:
+        required: false
+      APPLE_ID:
+        required: false
+      APPLE_PASSWORD:
+        required: false
+      APPLE_TEAM_ID:
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  TAURI_CLI: "@tauri-apps/cli@2.13.0"
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: corepack enable
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-about
+      - name: Install UI dependencies
+        working-directory: app
+        run: pnpm install --frozen-lockfile
+      - name: Third-party licences
+        shell: bash
+        run: |
+          mkdir -p app/src-tauri/licenses
+          cargo about generate --locked -c about.toml tools/release/about.hbs -o app/src-tauri/licenses/THIRD_PARTY_LICENSES.html
+      - name: Optional Authenticode certificate
+        id: cert
+        shell: pwsh
+        env:
+          CERT: ${{ secrets.WINDOWS_CERTIFICATE }}
+        run: |
+          if ($env:CERT) {
+            $p = Join-Path $env:RUNNER_TEMP "codesign.pfx"
+            [IO.File]::WriteAllBytes($p, [Convert]::FromBase64String($env:CERT))
+            "pfx=$p" >> $env:GITHUB_OUTPUT
+          } else { Write-Host "No WINDOWS_CERTIFICATE secret: executables stay unsigned (SmartScreen may warn)." }
+      - name: Build the app and its update package
+        working-directory: app
+        shell: bash
+        env:
+          PFX: ${{ steps.cert.outputs.pfx }}
+          PFX_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          sign=""
+          if [ -n "$PFX" ]; then
+            sign=$(node -e 'console.log(JSON.stringify(`signtool sign /fd sha256 /tr http://timestamp.digicert.com /td sha256 /f "${process.env.PFX}" /p "${process.env.PFX_PASSWORD}" %1`))')
+            sign=",\"windows\":{\"signCommand\":$sign}"
+          fi
+          npx --yes "$TAURI_CLI" build --bundles nsis --ci --config "{\"build\":{\"beforeBuildCommand\":\"pnpm build\"},\"bundle\":{\"resources\":{\"licenses/THIRD_PARTY_LICENSES.html\":\"THIRD_PARTY_LICENSES.html\"}$sign}}"
+      - name: Stage the payload
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force dist, stage/windows | Out-Null
+          $setup = Get-ChildItem target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          Copy-Item $setup.FullName stage/windows/setup.exe
+          Copy-Item $setup.FullName dist/update-windows-x64-setup.exe
+          # Portable files: the same program, marked portable (settings in .\data, never updates itself).
+          $p = "stage/windows/portable"
+          New-Item -ItemType Directory -Force $p | Out-Null
+          Copy-Item target/release/peripheral-studio.exe "$p/Peripheral Studio.exe"
+          Copy-Item LICENSE, NOTICE, THIRD_PARTY_NOTICES.md, app/src-tauri/licenses/THIRD_PARTY_LICENSES.html $p
+          Set-Content -Encoding utf8 "$p/portable.txt" "This file makes Peripheral Studio portable: settings are kept in the data folder next to it, and the program never updates itself. Delete this file to use the normal settings folder instead."
+          Set-Content -Encoding utf8 "$p/README.txt" "Peripheral Studio $env:VERSION (portable)`r`n`r`nRun 'Peripheral Studio.exe'. Settings are stored in the 'data' folder here, separate from any installed copy.`r`nNew versions: run the latest PeripheralStudio.exe from https://github.com/${{ github.repository }}/releases and choose Portable."
+          # The installed size, measured: a silent per-user installation on this throwaway runner.
+          $d = Join-Path $env:RUNNER_TEMP "size-probe"
+          Start-Process stage/windows/setup.exe -ArgumentList "/S", "/NS", "/D=$d" -Wait
+          $standard = (Get-ChildItem $d -Recurse -File | Measure-Object Length -Sum).Sum
+          Start-Process "$d/uninstall.exe" -ArgumentList "/S", "_?=$d" -Wait
+          Remove-Item -Recurse -Force $d
+          $portable = (Get-ChildItem $p -Recurse -File | Measure-Object Length -Sum).Sum
+          if (-not $standard) { throw "could not measure the installed size" }
+          "STANDARD_SIZE=$standard" >> $env:GITHUB_ENV
+          "PORTABLE_SIZE=$portable" >> $env:GITHUB_ENV
+          Write-Host "installed size: standard $standard bytes, portable $portable bytes"
+      - name: Pack the payload
+        shell: bash
+        run: |
+          cargo run --release --locked -p ps-payload --bin ps-pack -- stage/payload.bin --version "$VERSION" --platform windows --arch x86_64 \
+            --size standard=$STANDARD_SIZE --size portable=$PORTABLE_SIZE \
+            --file windows/setup.exe=stage/windows/setup.exe --dir windows/portable/=stage/windows/portable
+      - name: Build PeripheralStudio.exe
+        working-directory: app/installer
+        shell: bash
+        env:
+          PFX: ${{ steps.cert.outputs.pfx }}
+          PFX_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          export PS_INSTALLER_PAYLOAD="$GITHUB_WORKSPACE/stage/payload.bin"
+          npx --yes "$TAURI_CLI" build --no-bundle --ci
+          cp ../../target/release/peripheral-studio-installer.exe ../../dist/PeripheralStudio.exe
+          if [ -n "$PFX" ]; then
+            signtool=$(ls "/c/Program Files (x86)/Windows Kits/10/bin/"*/x64/signtool.exe | sort -V | tail -1)
+            "$signtool" sign /fd sha256 /tr http://timestamp.digicert.com /td sha256 /f "$PFX" /p "$PFX_PASSWORD" ../../dist/PeripheralStudio.exe
+          fi
+          ls -la ../../dist
+      - name: Silent installation test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          # A folder with spaces and non-ASCII characters.
+          $dir = Join-Path $env:LOCALAPPDATA "Peripheral Studio Tést"
+          $p = Start-Process dist/PeripheralStudio.exe -ArgumentList "--silent", "--method", "custom", "--dir", "`"$dir`"", "--log", "`"$env:RUNNER_TEMP\install.log`"" -Wait -PassThru
+          Get-Content "$env:RUNNER_TEMP\install.log"
+          if ($p.ExitCode -ne 0) { throw "silent installation failed ($($p.ExitCode))" }
+          if (-not (Test-Path "$dir\peripheral-studio.exe")) { throw "program missing" }
+          $reg = Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Peripheral Studio"
+          if ($reg.DisplayVersion -ne $env:VERSION) { throw "registered version $($reg.DisplayVersion)" }
+          if (-not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Peripheral Studio\Peripheral Studio.lnk")) { throw "Start menu shortcut missing" }
+          $run = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -ErrorAction SilentlyContinue)."Peripheral Studio"
+          Write-Host "login entry: $run"
+          if ($run -notmatch "--background") { throw "login entry does not start in the background" }
+          # Repair over the same version, then uninstall keeping settings.
+          $p = Start-Process dist/PeripheralStudio.exe -ArgumentList "--silent", "--log", "`"$env:RUNNER_TEMP\repair.log`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content "$env:RUNNER_TEMP\repair.log"; throw "repair failed" }
+          $p = Start-Process dist/PeripheralStudio.exe -ArgumentList "--silent", "--uninstall", "--log", "`"$env:RUNNER_TEMP\uninstall.log`"" -Wait -PassThru
+          Get-Content "$env:RUNNER_TEMP\uninstall.log"
+          if ($p.ExitCode -ne 0) { throw "uninstall failed" }
+          if (Test-Path "$dir\peripheral-studio.exe") { throw "program left behind" }
+          if (Test-Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Peripheral Studio") { throw "registration left behind" }
+          if (-not (Test-Path "$env:APPDATA\PeripheralStudio\shell.json")) { throw "settings were not kept" }
+          # Portable: no registry entry, settings beside the program.
+          $pd = Join-Path $env:RUNNER_TEMP "Portable Tést"
+          $p = Start-Process dist/PeripheralStudio.exe -ArgumentList "--silent", "--method", "portable", "--dir", "`"$pd`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "portable failed" }
+          if (-not (Test-Path "$pd\Peripheral Studio.exe") -or -not (Test-Path "$pd\portable.txt") -or -not (Test-Path "$pd\data\install-prefs.json")) { throw "portable files missing" }
+          if (Test-Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Peripheral Studio") { throw "portable registered itself" }
+          Write-Host "Windows installer: install, repair, uninstall and portable passed"
+      - name: Sign the update package
+        if: inputs.sign
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          test -n "$TAURI_SIGNING_PRIVATE_KEY" || { echo "::error::TAURI_SIGNING_PRIVATE_KEY is not set; refusing to release unsigned updates"; exit 1; }
+          npx --yes "$TAURI_CLI" signer sign --app-version "$VERSION" dist/update-windows-x64-setup.exe
+          node tools/release/release.mjs verify-file dist/update-windows-x64-setup.exe dist/update-windows-x64-setup.exe.sig
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers-windows
+          path: dist/*
+          if-no-files-found: error
+
+  linux:
+    # The oldest supported runner, so the AppImages run on older glibc (Mint 21, Ubuntu 22.04, Debian 12).
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf rpm
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: corepack enable
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-about
+      - name: Install UI dependencies
+        working-directory: app
+        run: pnpm install --frozen-lockfile
+      - name: Third-party licences
+        run: |
+          mkdir -p app/src-tauri/licenses
+          cargo about generate --locked -c about.toml tools/release/about.hbs -o app/src-tauri/licenses/THIRD_PARTY_LICENSES.html
+      - name: Build the app packages
+        working-directory: app
+        run: |
+          npx --yes "$TAURI_CLI" build --bundles appimage,deb,rpm --ci --config '{"build":{"beforeBuildCommand":"pnpm build"},"bundle":{"resources":{"licenses/THIRD_PARTY_LICENSES.html":"THIRD_PARTY_LICENSES.html"}}}'
+      - name: Validate and stage
+        run: |
+          set -e
+          mkdir -p dist stage/linux
+          cp target/release/bundle/appimage/*.AppImage stage/linux/PeripheralStudio.AppImage
+          cp target/release/bundle/deb/*.deb stage/linux/peripheral-studio.deb
+          cp target/release/bundle/rpm/*.rpm stage/linux/peripheral-studio.rpm
+          cp packaging/linux/70-peripheral-studio.rules stage/linux/
+          cp app/src-tauri/icons/128x128.png stage/linux/peripheral-studio.png
+          dpkg-deb --info stage/linux/peripheral-studio.deb
+          dpkg-deb --contents stage/linux/peripheral-studio.deb | grep -q 70-peripheral-studio.rules
+          rpm -qip stage/linux/peripheral-studio.rpm
+          rpm -qlp stage/linux/peripheral-studio.rpm | grep -q 70-peripheral-studio.rules
+          file stage/linux/PeripheralStudio.AppImage | grep -q ELF
+          cp stage/linux/PeripheralStudio.AppImage dist/update-linux-x64.AppImage
+          cp stage/linux/peripheral-studio.deb dist/update-linux-amd64.deb
+          cp stage/linux/peripheral-studio.rpm dist/update-linux-x86_64.rpm
+          echo "APPIMAGE_SIZE=$(stat -c %s stage/linux/PeripheralStudio.AppImage)" >> "$GITHUB_ENV"
+          echo "DEB_SIZE=$(( $(dpkg-deb -f stage/linux/peripheral-studio.deb Installed-Size) * 1024 ))" >> "$GITHUB_ENV"
+          echo "RPM_SIZE=$(rpm -qp --qf '%{SIZE}' stage/linux/peripheral-studio.rpm)" >> "$GITHUB_ENV"
+      - name: Pack the payload
+        run: |
+          cargo run --release --locked -p ps-payload --bin ps-pack -- stage/payload.bin --version "$VERSION" --platform linux --arch x86_64 \
+            --size appimage=$APPIMAGE_SIZE --size deb=$DEB_SIZE --size rpm=$RPM_SIZE --dir linux/=stage/linux
+      - name: Build PeripheralStudio.run
+        run: |
+          (cd app/installer && npx --yes "$TAURI_CLI" build --bundles appimage --ci)
+          sh tools/installer/makerun.sh target/release/bundle/appimage/*.AppImage stage/payload.bin dist/PeripheralStudio.run
+          head -c 2000 dist/PeripheralStudio.run | grep -q "Peripheral Studio Setup for Linux"
+      - name: Silent installation test (AppImage method)
+        run: |
+          set -e
+          dir="$RUNNER_TEMP/Peripheral Studio Tést"
+          sh dist/PeripheralStudio.run --silent --method appimage --dir "$dir" --no-udev --log "$RUNNER_TEMP/install.log" || { cat "$RUNNER_TEMP/install.log"; exit 1; }
+          test -x "$dir/PeripheralStudio.AppImage"
+          test -f "$HOME/.local/share/applications/peripheral-studio.desktop"
+          grep -q -- "--background" "$HOME/.config/autostart/Peripheral Studio.desktop" || { ls -la "$HOME/.config/autostart" || true; echo "login entry missing"; exit 1; }
+          sh dist/PeripheralStudio.run --silent --uninstall --no-udev --log "$RUNNER_TEMP/uninstall.log" || { cat "$RUNNER_TEMP/uninstall.log"; exit 1; }
+          test ! -e "$dir/PeripheralStudio.AppImage"
+          test ! -e "$HOME/.local/share/applications/peripheral-studio.desktop"
+          test -f "$HOME/.config/PeripheralStudio/shell.json"
+          echo "Linux installer: AppImage install and uninstall passed"
+      - name: Sign the update packages
+        if: inputs.sign
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          test -n "$TAURI_SIGNING_PRIVATE_KEY" || { echo "::error::TAURI_SIGNING_PRIVATE_KEY is not set; refusing to release unsigned updates"; exit 1; }
+          for f in dist/update-linux-*; do
+            npx --yes "$TAURI_CLI" signer sign --app-version "$VERSION" "$f"
+            node tools/release/release.mjs verify-file "$f" "$f.sig"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers-linux
+          path: dist/*
+          if-no-files-found: error
+
+  macos:
+    runs-on: macos-14
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: corepack enable
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-about
+      - name: Install UI dependencies
+        working-directory: app
+        run: pnpm install --frozen-lockfile
+      - name: Third-party licences
+        run: |
+          mkdir -p app/src-tauri/licenses
+          cargo about generate --locked -c about.toml tools/release/about.hbs -o app/src-tauri/licenses/THIRD_PARTY_LICENSES.html
+      - name: Optional Apple signing certificate
+        id: apple
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+        run: |
+          if [ -n "$APPLE_CERTIFICATE" ] && [ -n "$APPLE_SIGNING_IDENTITY" ]; then
+            kc="$RUNNER_TEMP/build.keychain-db"; pw=$(openssl rand -hex 16)
+            security create-keychain -p "$pw" "$kc"
+            security set-keychain-settings -lut 21600 "$kc"
+            security unlock-keychain -p "$pw" "$kc"
+            echo "$APPLE_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+            security import "$RUNNER_TEMP/cert.p12" -P "$APPLE_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$kc"
+            security set-key-partition-list -S apple-tool:,apple: -s -k "$pw" "$kc"
+            security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
+            echo "identity=$APPLE_SIGNING_IDENTITY" >> "$GITHUB_OUTPUT"
+          else
+            echo "identity=-" >> "$GITHUB_OUTPUT"
+            echo "No Apple Developer ID: the app is signed ad hoc and macOS asks the user to approve it (System Settings › Privacy & Security › Open Anyway)."
+          fi
+      - name: Build the app and its update package
+        working-directory: app
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ steps.apple.outputs.identity }}
+        run: |
+          npx --yes "$TAURI_CLI" build --target universal-apple-darwin --bundles app --ci --config "{\"build\":{\"beforeBuildCommand\":\"pnpm build\"},\"bundle\":{\"resources\":{\"licenses/THIRD_PARTY_LICENSES.html\":\"THIRD_PARTY_LICENSES.html\"},\"macOS\":{\"signingIdentity\":\"$APPLE_SIGNING_IDENTITY\"}}}"
+      - name: Stage the payload
+        run: |
+          set -e
+          mkdir -p dist stage
+          app="target/universal-apple-darwin/release/bundle/macos/Peripheral Studio.app"
+          test -d "$app"
+          lipo -archs "$app/Contents/MacOS/"* | grep -q arm64
+          lipo -archs "$app/Contents/MacOS/"* | grep -q x86_64
+          tar -czf dist/update-macos-universal.app.tar.gz -C "$(dirname "$app")" "Peripheral Studio.app"
+          echo "APP_SIZE=$(( $(du -sk "$app" | cut -f1) * 1024 ))" >> "$GITHUB_ENV"
+          echo "APP_DIR=$app" >> "$GITHUB_ENV"
+      - name: Pack the payload
+        run: |
+          cargo run --release --locked -p ps-payload --bin ps-pack -- stage/payload.bin --version "$VERSION" --platform macos --arch aarch64 --arch x86_64 \
+            --size app=$APP_SIZE --dir "macos/Peripheral Studio.app/=$APP_DIR"
+      - name: Build PeripheralStudio.dmg
+        env:
+          IDENTITY: ${{ steps.apple.outputs.identity }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -e
+          (cd app/installer && npx --yes "$TAURI_CLI" build --target universal-apple-darwin --bundles app --ci)
+          root="$RUNNER_TEMP/dmg"; rm -rf "$root"; mkdir -p "$root"
+          inst="$root/Install Peripheral Studio.app"
+          ditto "target/universal-apple-darwin/release/bundle/macos/Peripheral Studio Setup.app" "$inst"
+          cp stage/payload.bin "$inst/Contents/Resources/payload.bin"
+          # Resources changed: sign again (ad hoc "-" unless a Developer ID is configured).
+          if [ "$IDENTITY" = "-" ]; then
+            codesign --force --deep --sign - "$inst"
+          else
+            codesign --force --deep --options runtime --timestamp --sign "$IDENTITY" "$inst"
+          fi
+          codesign --verify --deep --strict "$inst"
+          hdiutil create -volname "Peripheral Studio" -srcfolder "$root" -fs HFS+ -format UDZO -ov dist/PeripheralStudio.dmg
+          if [ "$IDENTITY" != "-" ] && [ -n "$APPLE_ID" ]; then
+            codesign --sign "$IDENTITY" --timestamp dist/PeripheralStudio.dmg
+            xcrun notarytool submit dist/PeripheralStudio.dmg --apple-id "$APPLE_ID" --password "$APPLE_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait
+            xcrun stapler staple dist/PeripheralStudio.dmg
+          fi
+      - name: Silent installation test
+        run: |
+          set -e
+          mnt=$(hdiutil attach -nobrowse -readonly dist/PeripheralStudio.dmg | tail -1 | cut -f3-)
+          inst="$mnt/Install Peripheral Studio.app/Contents/MacOS/peripheral-studio-installer"
+          "$inst" --silent --method app --no-startup --log "$RUNNER_TEMP/install.log" || { cat "$RUNNER_TEMP/install.log"; exit 1; }
+          cat "$RUNNER_TEMP/install.log"
+          target=$(ls -d "/Applications/Peripheral Studio.app" "$HOME/Applications/Peripheral Studio.app" 2>/dev/null | head -1)
+          test -n "$target"
+          v=$(defaults read "$target/Contents/Info.plist" CFBundleShortVersionString)
+          [ "$v" = "$VERSION" ] || { echo "installed $v, expected $VERSION"; exit 1; }
+          "$inst" --silent --uninstall --log "$RUNNER_TEMP/uninstall.log" || { cat "$RUNNER_TEMP/uninstall.log"; exit 1; }
+          test ! -e "$target"
+          hdiutil detach "$mnt"
+          echo "macOS installer: install and uninstall passed"
+      - name: Sign the update package
+        if: inputs.sign
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          test -n "$TAURI_SIGNING_PRIVATE_KEY" || { echo "::error::TAURI_SIGNING_PRIVATE_KEY is not set; refusing to release unsigned updates"; exit 1; }
+          npx --yes "$TAURI_CLI" signer sign --app-version "$VERSION" dist/update-macos-universal.app.tar.gz
+          node tools/release/release.mjs verify-file dist/update-macos-universal.app.tar.gz dist/update-macos-universal.app.tar.gz.sig
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers-macos
+          path: dist/*
+          if-no-files-found: error

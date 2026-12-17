@@ -44,124 +44,35 @@ jobs:
           echo "version=$v" >> "$GITHUB_OUTPUT"
           if [[ "$v" == *-* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
 
-  windows:
+  test:
     needs: check
-    runs-on: windows-latest
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: corepack enable
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-about
-      - name: Install UI dependencies
-        working-directory: app
-        run: pnpm install --frozen-lockfile
-      - name: Tests
-        run: cargo test --workspace --locked
-      - name: Third-party licences
-        shell: bash
+      - if: runner.os == 'Linux'
         run: |
-          mkdir -p app/src-tauri/licenses
-          cargo about generate --locked -c about.toml tools/release/about.hbs -o app/src-tauri/licenses/THIRD_PARTY_LICENSES.html
-      - name: Build installer
-        working-directory: app
-        shell: bash
-        run: |
-          npx --yes "$TAURI_CLI" build --bundles nsis --ci --config '{"build":{"beforeBuildCommand":"pnpm build"},"bundle":{"resources":{"licenses/THIRD_PARTY_LICENSES.html":"THIRD_PARTY_LICENSES.html"}}}'
-      - name: Package installer and portable ZIP
-        shell: pwsh
-        run: |
-          $v = "${{ needs.check.outputs.version }}"
-          New-Item -ItemType Directory -Force dist | Out-Null
-          $setup = Get-ChildItem target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
-          Copy-Item $setup.FullName dist/PeripheralStudio-Setup-x64.exe
-          $p = "portable/Peripheral Studio"
-          New-Item -ItemType Directory -Force $p | Out-Null
-          Copy-Item target/release/peripheral-studio.exe "$p/Peripheral Studio.exe"
-          Copy-Item LICENSE, NOTICE, THIRD_PARTY_NOTICES.md, app/src-tauri/licenses/THIRD_PARTY_LICENSES.html $p
-          Set-Content -Encoding utf8 "$p/portable.txt" "This file makes Peripheral Studio portable: settings are kept in the data folder next to it, and the program never updates itself. Delete this file to use the normal settings folder instead."
-          Set-Content -Encoding utf8 "$p/README.txt" "Peripheral Studio $v (portable)`r`n`r`nRun 'Peripheral Studio.exe'. Settings are stored in the 'data' folder here, separate from any installed copy.`r`nNew versions: https://github.com/${{ github.repository }}/releases`r`nNeeds the Microsoft Edge WebView2 Runtime (included in Windows 11; on Windows 10 install it from Microsoft if the app does not start)."
-          Compress-Archive -Path "portable/Peripheral Studio" -DestinationPath dist/PeripheralStudio-Portable-x64.zip
-      - name: Sign update package
-        shell: bash
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: |
-          test -n "$TAURI_SIGNING_PRIVATE_KEY" || { echo "::error::TAURI_SIGNING_PRIVATE_KEY is not set; refusing to release unsigned updates"; exit 1; }
-          npx --yes "$TAURI_CLI" signer sign --app-version "${{ needs.check.outputs.version }}" dist/PeripheralStudio-Setup-x64.exe
-          node tools/release/release.mjs verify-file dist/PeripheralStudio-Setup-x64.exe dist/PeripheralStudio-Setup-x64.exe.sig
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows
-          path: dist/*
-          if-no-files-found: error
-
-  linux:
-    needs: check
-    # The oldest supported runner, so the AppImage runs on older glibc (Mint 21, Ubuntu 22.04, Debian 12).
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
-      - run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf rpm
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: corepack enable
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
       - uses: dtolnay/rust-toolchain@stable
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-about
-      - name: Install UI dependencies
-        working-directory: app
-        run: pnpm install --frozen-lockfile
       - name: Tests
         run: cargo test --workspace --locked
-      - name: Third-party licences
-        run: |
-          mkdir -p app/src-tauri/licenses
-          cargo about generate --locked -c about.toml tools/release/about.hbs -o app/src-tauri/licenses/THIRD_PARTY_LICENSES.html
-      - name: Build packages
-        working-directory: app
-        run: |
-          npx --yes "$TAURI_CLI" build --bundles appimage,deb,rpm --ci --config '{"build":{"beforeBuildCommand":"pnpm build"},"bundle":{"resources":{"licenses/THIRD_PARTY_LICENSES.html":"THIRD_PARTY_LICENSES.html"}}}'
-      - name: Rename
-        run: |
-          mkdir -p dist
-          cp target/release/bundle/appimage/*.AppImage dist/PeripheralStudio-Linux-Beta-x64.AppImage
-          cp target/release/bundle/deb/*.deb dist/PeripheralStudio-Linux-Beta-amd64.deb
-          cp target/release/bundle/rpm/*.rpm dist/PeripheralStudio-Linux-Beta-x86_64.rpm
-      - name: Validate packages
-        run: |
-          dpkg-deb --info dist/PeripheralStudio-Linux-Beta-amd64.deb
-          dpkg-deb --contents dist/PeripheralStudio-Linux-Beta-amd64.deb | grep -q 70-peripheral-studio.rules
-          rpm -qip dist/PeripheralStudio-Linux-Beta-x86_64.rpm
-          rpm -qlp dist/PeripheralStudio-Linux-Beta-x86_64.rpm | grep -q 70-peripheral-studio.rules
-          file dist/PeripheralStudio-Linux-Beta-x64.AppImage | grep -q ELF
-      - name: Sign update packages
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: |
-          test -n "$TAURI_SIGNING_PRIVATE_KEY" || { echo "::error::TAURI_SIGNING_PRIVATE_KEY is not set; refusing to release unsigned updates"; exit 1; }
-          for f in dist/*.AppImage dist/*.deb dist/*.rpm; do
-            npx --yes "$TAURI_CLI" signer sign --app-version "${{ needs.check.outputs.version }}" "$f"
-            node tools/release/release.mjs verify-file "$f" "$f.sig"
-          done
-      - uses: actions/upload-artifact@v4
-        with:
-          name: linux
-          path: dist/*
-          if-no-files-found: error
+
+  build:
+    needs: [check, test]
+    uses: ./.github/workflows/build-installers.yml
+    with:
+      version: ${{ needs.check.outputs.version }}
+      sign: true
+    secrets: inherit
 
   draft:
-    needs: [check, windows, linux]
+    needs: [check, test, build]
+    # Windows is required; a failed Linux or macOS (beta) build leaves that platform out of this
+    # release, and its users stay on their working version (each system has its own update feed).
+    if: always() && needs.check.result == 'success' && needs.test.result == 'success' && needs.build.result != 'cancelled'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -181,16 +92,25 @@ jobs:
           v="${{ needs.check.outputs.version }}"
           node tools/release/release.mjs manifest "$v" dist "https://github.com/${{ github.repository }}/releases/download/v$v" > dist/latest.json
           node tools/release/release.mjs verify dist/latest.json dist
-          (cd dist && sha256sum PeripheralStudio-* latest.json > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          test -s dist/PeripheralStudio.exe || { echo "::error::the Windows installer is missing; no release"; exit 1; }
+          for f in PeripheralStudio.run PeripheralStudio.dmg; do test -s "dist/$f" || echo "::warning::$f was not built; this release leaves it out"; done
+          (cd dist && sha256sum PeripheralStudio.* update-* latest.json > SHA256SUMS.txt && cat SHA256SUMS.txt)
           {
             node tools/release/release.mjs notes "$v"
             echo
             echo "---"
             echo
-            echo "**Windows:** \`PeripheralStudio-Setup-x64.exe\` (recommended, updates itself) or \`PeripheralStudio-Portable-x64.zip\`."
-            echo "**Linux (beta):** AppImage, DEB (Mint/Ubuntu/Debian) or RPM (Fedora). See docs/linux.md."
+            echo "## Download"
             echo
-            echo "Installers are not Authenticode-signed yet; SmartScreen may warn. Verify downloads with \`SHA256SUMS.txt\`. Automatic updates are verified with the project's minisign key."
+            echo "| Your system | Download |"
+            echo "|---|---|"
+            echo "| **Windows 10 and 11** | [\`PeripheralStudio.exe\`](https://github.com/${{ github.repository }}/releases/download/v$v/PeripheralStudio.exe) |"
+            if [ -f dist/PeripheralStudio.run ]; then echo "| Linux, beta (Mint, Ubuntu, Debian, Fedora; x64) | [\`PeripheralStudio.run\`](https://github.com/${{ github.repository }}/releases/download/v$v/PeripheralStudio.run) |"; else echo "| Linux, beta | Not part of this version: use the previous release |"; fi
+            if [ -f dist/PeripheralStudio.dmg ]; then echo "| macOS 11 or later, beta (Apple silicon and Intel) | [\`PeripheralStudio.dmg\`](https://github.com/${{ github.repository }}/releases/download/v$v/PeripheralStudio.dmg) |"; else echo "| macOS, beta | Not part of this version: use the previous release |"; fi
+            echo
+            echo "Open the file and follow the installer. On Linux, allow it to run first (right-click › Properties › Permissions › *Allow executing file as program*) or start it with \`sh PeripheralStudio.run\`. Installed copies update themselves; files starting with \`update-\` are what they download, and you don't need them."
+            echo
+            echo "The Windows installer is not Authenticode-signed yet, so SmartScreen may warn (*More info › Run anyway*). On macOS, the app is not notarised yet: approve it in *System Settings › Privacy & Security › Open Anyway*. Every download is listed in \`SHA256SUMS.txt\`, and automatic updates are verified with the project's own signing key."
             echo
             echo "<details><summary>Commits</summary>"
             echo

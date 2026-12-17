@@ -4,12 +4,14 @@
 //   node tools/release/release.mjs manifest <version> <dir> <baseUrl> → latest.json for the updater, to stdout
 //   node tools/release/release.mjs verify <latest.json> <dir> [pubkey] → checks every signature in a feed
 //   node tools/release/release.mjs verify-file <file> <file.sig> [pubkey]
+//   node tools/release/release.mjs split <latest.json> <outDir>      → one feed per operating system
+//   node tools/release/release.mjs newer <a> <b>                      → exit 0 when a is newer
 //
 // Signatures are minisign (as produced by `tauri signer sign`): Ed25519 over the BLAKE2b-512 hash
 // of the file ("ED" prehashed), plus a global signature over the trusted comment, which carries
 // the signed app version. The public key defaults to the one in app/src-tauri/tauri.conf.json.
 import { createHash, createPublicKey, verify } from "node:crypto";
-import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const b64 = (s) => Buffer.from(s.trim(), "base64");
@@ -66,13 +68,20 @@ export function signedVersion(trusted) {
   return m ? m[1] : null;
 }
 
+// Updater target → the release file it downloads. Installed copies only ever download these
+// update-* packages; people download PeripheralStudio.exe / .run / .dmg instead.
 const ASSETS = {
-  "windows-x86_64-nsis": "PeripheralStudio-Setup-x64.exe",
-  "windows-x86_64": "PeripheralStudio-Setup-x64.exe",
-  "linux-x86_64-appimage": "PeripheralStudio-Linux-Beta-x64.AppImage",
-  "linux-x86_64": "PeripheralStudio-Linux-Beta-x64.AppImage",
-  "linux-x86_64-deb": "PeripheralStudio-Linux-Beta-amd64.deb",
-  "linux-x86_64-rpm": "PeripheralStudio-Linux-Beta-x86_64.rpm",
+  "windows-x86_64-nsis": "update-windows-x64-setup.exe",
+  "windows-x86_64": "update-windows-x64-setup.exe",
+  "linux-x86_64-appimage": "update-linux-x64.AppImage",
+  "linux-x86_64": "update-linux-x64.AppImage",
+  "linux-x86_64-deb": "update-linux-amd64.deb",
+  "linux-x86_64-rpm": "update-linux-x86_64.rpm",
+  // One universal app for Apple silicon and Intel.
+  "darwin-aarch64-app": "update-macos-universal.app.tar.gz",
+  "darwin-aarch64": "update-macos-universal.app.tar.gz",
+  "darwin-x86_64-app": "update-macos-universal.app.tar.gz",
+  "darwin-x86_64": "update-macos-universal.app.tar.gz",
 };
 
 export function manifest(version, dir, baseUrl, notes) {
@@ -84,6 +93,43 @@ export function manifest(version, dir, baseUrl, notes) {
   }
   if (!Object.keys(platforms).length) throw new Error(`no signed packages in ${dir}`);
   return { version: version.replace(/^v/, ""), notes: notes ?? "", pub_date: new Date().toISOString().replace(/\.\d+Z$/, "Z"), platforms };
+}
+
+/** Splits a feed by operating system; only systems this release ships get a file. */
+export function splitFeed(feed) {
+  const out = {};
+  const os = { windows: "windows", linux: "linux", darwin: "macos" };
+  for (const [target, p] of Object.entries(feed.platforms ?? {})) {
+    const name = os[target.split("-")[0]];
+    if (!name) continue;
+    (out[name] ??= { ...feed, platforms: {} }).platforms[target] = p;
+    // 0.1.0 knows Windows and Linux only.
+    if (name !== "macos") (out.legacy ??= { ...feed, platforms: {} }).platforms[target] = p;
+  }
+  return out;
+}
+
+/** a newer than b (semver; a pre-release is older than its release). */
+export function newerVersion(a, b) {
+  const parse = (v) => {
+    const [core, pre] = v.replace(/^v/, "").split("-", 2);
+    return { n: core.split(".").map(Number), pre: pre ?? null };
+  };
+  const x = parse(a), y = parse(b);
+  for (let i = 0; i < 3; i++) if (x.n[i] !== y.n[i]) return x.n[i] > y.n[i];
+  if (x.pre === y.pre) return false;
+  if (x.pre === null) return true;
+  if (y.pre === null) return false;
+  const xs = x.pre.split("."), ys = y.pre.split(".");
+  for (let i = 0; i < Math.max(xs.length, ys.length); i++) {
+    if (xs[i] === undefined) return false;
+    if (ys[i] === undefined) return true;
+    const xn = /^\d+$/.test(xs[i]), yn = /^\d+$/.test(ys[i]);
+    if (xn && yn && Number(xs[i]) !== Number(ys[i])) return Number(xs[i]) > Number(ys[i]);
+    if (xn !== yn) return yn;
+    if (xs[i] !== ys[i]) return xs[i] > ys[i];
+  }
+  return false;
 }
 
 function main() {
@@ -115,8 +161,18 @@ function main() {
     }
     if (!n) throw new Error("feed has no platforms");
     console.log(`ok: ${n} signed packages for ${feed.version}`);
+  } else if (cmd === "split") {
+    // latest.json → <outDir>/{windows,linux,macos,legacy}.json (legacy: what 0.1.0 reads).
+    const feed = JSON.parse(readFileSync(a[0], "utf8"));
+    for (const [name, files] of Object.entries(splitFeed(feed))) {
+      mkdirSync(a[1], { recursive: true });
+      writeFileSync(join(a[1], `${name}.json`), JSON.stringify(files, null, 2) + "\n");
+      console.log(`${name}.json: ${Object.keys(files.platforms).join(", ")}`);
+    }
+  } else if (cmd === "newer") {
+    process.exit(newerVersion(a[0], a[1]) ? 0 : 1);
   } else {
-    console.error("usage: notes | manifest | verify | verify-file");
+    console.error("usage: notes | manifest | verify | verify-file | split | newer");
     process.exit(2);
   }
 }

@@ -56,26 +56,27 @@ All hardware verification so far was done on Windows on the maintainer's own dev
 |---|---|
 | Windows 11, Windows 10 (64-bit) | **Primary platform** |
 | Linux x86-64 (Linux Mint, Ubuntu, Debian, Fedora) | **Beta**: lighting control only. Ambient Awareness and audio effects are not available yet. See [docs/linux.md](docs/linux.md). |
+| macOS 11 or later (Apple silicon and Intel) | **Beta**: the app builds and installs, but no peripheral has been tested on a Mac yet. |
 
 ## Install
 
-Download from the [latest release](https://github.com/beeters2345-cloud/Peripheral-Studio/releases/latest):
+Download **one file** for your system from the [latest release](https://github.com/beeters2345-cloud/Peripheral-Studio/releases/latest), open it and follow the installer:
 
-| File | For |
+| System | Download |
 |---|---|
-| `PeripheralStudio-Setup-x64.exe` | **Windows, recommended.** Installs for your user only, with no administrator rights. Updates itself automatically. |
-| `PeripheralStudio-Portable-x64.zip` | Windows, no installation. Keeps its settings in a `data` folder next to the program and never updates itself. |
-| `PeripheralStudio-Linux-Beta-x64.AppImage` | Linux, any distribution. Updates itself automatically. |
-| `PeripheralStudio-Linux-Beta-amd64.deb` | Linux Mint, Ubuntu, Debian |
-| `PeripheralStudio-Linux-Beta-x86_64.rpm` | Fedora |
+| **Windows 10 and 11** | [`PeripheralStudio.exe`](https://github.com/beeters2345-cloud/Peripheral-Studio/releases/latest/download/PeripheralStudio.exe) |
+| Linux, beta | [`PeripheralStudio.run`](https://github.com/beeters2345-cloud/Peripheral-Studio/releases/latest/download/PeripheralStudio.run) |
+| macOS, beta | [`PeripheralStudio.dmg`](https://github.com/beeters2345-cloud/Peripheral-Studio/releases/latest/download/PeripheralStudio.dmg) |
 
-The Windows installer is not code-signed yet, so Windows SmartScreen may show "Windows protected your PC". Choose **More info**, then **Run anyway**. Each release lists SHA-256 checksums so you can confirm the download. Updates are always verified with the project's update signing key.
+The installer looks like the app. It offers only the methods that work on your computer: on Windows, Standard (for your user, no administrator rights), Custom or Portable; on Linux, a DEB, RPM or AppImage, whichever fits your distribution; on macOS, the Applications folder. It can also update, repair, modify or uninstall an existing copy. Everything is explained in [docs/installing.md](docs/installing.md).
 
-**Linux:** the DEB and RPM packages install udev rules that give your user access to the supported devices. For the AppImage, see [docs/linux.md](docs/linux.md).
+The Windows installer is not code-signed yet, so SmartScreen may show "Windows protected your PC": choose **More info**, then **Run anyway**. On macOS, approve it once in System Settings › Privacy & Security. Each release lists SHA-256 checksums, and updates are always verified with the project's update signing key.
+
+Peripheral Studio starts silently when you sign in (no window), restores your lighting, and waits in the tray. Closing the window keeps it running in the tray; **Exit Peripheral Studio** in the tray menu stops it.
 
 ## Updates
 
-Installed copies check GitHub Releases shortly after start-up and every six hours. A new version downloads in the background and is verified against the project's signing key. Then **Update ready** appears with **Restart Now**, **Later** and **View Changes**. After you choose Later, the update installs when you next quit from the tray. Your settings, profiles and calibrations are backed up before every update and are never reset.
+Installed copies check GitHub Releases shortly after every start (including silent start-ups at sign-in) and every six hours. A new version downloads in the background and is verified against the project's signing key. Then **Update ready** appears with **Restart Now**, **Later** and **View Changes**. After you choose Later, the update installs when you next quit from the tray. Your settings, profiles and calibrations are backed up before every update and are never reset.
 
 Settings › Updates shows the version, the channel (Stable or Beta), the update history, and a button to check now. More detail is in [docs/updates.md](docs/updates.md).
 
@@ -96,7 +97,8 @@ Full instructions, tests and the demo mode (`?demo`) are in [docs/building.md](d
 
 - Linux is a beta. Ambient Awareness, audio-reactive effects and reactive key effects are not available there yet.
 - Key remapping, macros, DPI and power settings are not implemented yet.
-- The Windows installer has no Authenticode signature yet (SmartScreen warning).
+- The Windows installer has no Authenticode signature yet (SmartScreen warning), and the macOS app is not notarised yet.
+- macOS is a beta that has not been tested with any peripheral.
 - Restoring an earlier version is not automatic: reinstall it from the Releases page.
 
 ## Troubleshooting

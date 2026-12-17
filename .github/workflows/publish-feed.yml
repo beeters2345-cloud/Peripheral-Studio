@@ -30,7 +30,7 @@ jobs:
           TAG: ${{ github.event.release.tag_name }}
         run: |
           mkdir dist
-          gh release download "$TAG" --dir dist --pattern 'latest.json' --pattern 'PeripheralStudio-Setup-x64.exe' --pattern 'PeripheralStudio-Linux-Beta-*'
+          gh release download "$TAG" --dir dist --pattern 'latest.json' --pattern 'update-*'
           node tools/release/release.mjs verify dist/latest.json dist
           v=$(node -p "require('./dist/latest.json').version")
           [ "v$v" = "$TAG" ] || { echo "::error::feed version $v does not match tag $TAG"; exit 1; }
@@ -45,13 +45,22 @@ jobs:
           fi
           mkdir -p cur
           gh release download update-feed --dir cur --pattern '*.json' || true
-          newer() { node -e 'const [a,b]=process.argv.slice(1);const p=v=>{const [m,pre]=v.split("-");return [...m.split(".").map(Number),pre?0:1,pre||""]};const x=p(a),y=p(b);for(let i=0;i<5;i++){if(x[i]>y[i])process.exit(0);if(x[i]<y[i])process.exit(1)}process.exit(1)' "$1" "$2"; }
           v=$(node -p "require('./dist/latest.json').version")
+          # One feed per operating system, holding only the platforms this release ships, so a
+          # release without (say) a macOS build leaves macOS users on their working version.
+          # stable.json / beta.json keep serving 0.1.0, which reads only those two files.
+          node tools/release/release.mjs split dist/latest.json split
           upload=()
-          if [ "$PRERELEASE" != "true" ]; then
-            cp dist/latest.json stable.json; upload+=(stable.json)
-          fi
-          beta_cur=$(node -p "try{require('./cur/beta.json').version}catch{'0.0.0'}")
-          if newer "$v" "$beta_cur"; then cp dist/latest.json beta.json; upload+=(beta.json); fi
+          for f in split/*.json; do
+            name=$(basename "$f" .json)          # windows, linux, macos or legacy
+            for ch in stable beta; do
+              [ "$ch" = stable ] && [ "$PRERELEASE" = "true" ] && continue
+              out="$ch-$name.json"; [ "$name" = legacy ] && out="$ch.json"
+              cur=$(node -p "try{require('./cur/$out').version}catch{'0.0.0'}")
+              if [ "$ch" = stable ] || node tools/release/release.mjs newer "$v" "$cur"; then
+                cp "$f" "$out"; upload+=("$out")
+              fi
+            done
+          done
           if [ ${#upload[@]} -gt 0 ]; then gh release upload update-feed "${upload[@]}" --clobber; fi
           echo "published ${upload[*]} for $v"

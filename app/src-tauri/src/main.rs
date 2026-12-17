@@ -2,8 +2,9 @@
 //!
 //! Runs device discovery on a background thread and pushes the device list to the UI
 //! (`devices` event, `list_devices` command), and hosts the lighting service (previews, live
-//! output, saves, profiles). Closing the window hides it to the tray so lighting keeps running;
-//! Quit is in the tray menu and restores the keyboard's own effect if live output was on.
+//! output, saves, profiles). The window and its web view are created only when the owner opens
+//! them (a start at sign-in has none); closing the window hides it to the tray so lighting keeps
+//! running, unless the owner chose otherwise. See `shell.rs` for start-up modes and the tray.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -12,6 +13,7 @@ mod changelog;
 mod keyinput;
 mod lighting;
 mod reference;
+mod shell;
 mod updates;
 
 use std::path::PathBuf;
@@ -22,10 +24,8 @@ use aula_f75::lighting::HardwareLighting;
 use lighting::{Lighting, OutputStatus, Power, Settings, Target};
 use ps_core::DeviceInfo;
 use ps_profiles::LightingProfile;
-use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WindowEvent};
-use tauri_plugin_autostart::ManagerExt as _;
 use updates::Updates;
 
 #[derive(Default)]
@@ -50,7 +50,7 @@ fn app_info() -> serde_json::Value {
         "arch": std::env::consts::ARCH,
         "kind": updates::InstallKind::detect(),
         // Linux builds are a beta until promoted on purpose.
-        "beta_platform": cfg!(target_os = "linux"),
+        "beta_platform": cfg!(any(target_os = "linux", target_os = "macos")),
         "data_dir": ps_profiles::paths::data_root(),
         "extensions_dir": ps_profiles::paths::extensions_root(),
         "extension_api": ps_extensions::API_VERSION,
@@ -73,19 +73,6 @@ fn open_project_page(app: AppHandle, url: String) -> Result<(), String> {
 #[tauri::command]
 fn extensions_list() -> Vec<ps_extensions::Installed> {
     ps_extensions::installed(&ps_profiles::paths::extensions_root(), env!("CARGO_PKG_VERSION"), std::env::consts::OS)
-}
-
-/// Launch at login (Windows registry Run key / XDG autostart entry), started hidden in the tray.
-#[tauri::command]
-fn autostart_get(app: AppHandle) -> Result<bool, String> {
-    app.autolaunch().is_enabled().map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-fn autostart_set(app: AppHandle, on: bool) -> Result<bool, String> {
-    let a = app.autolaunch();
-    if on { a.enable() } else { a.disable() }.map_err(|e| e.to_string())?;
-    a.is_enabled().map_err(|e| e.to_string())
 }
 
 /// Brings the data folder to the current layout before anything reads it.
@@ -399,13 +386,26 @@ fn profile_duplicate(svc: Svc<'_>, adapter: String, id: String) -> Result<Lighti
 }
 
 #[tauri::command]
-fn profile_rename(svc: Svc<'_>, adapter: String, id: String, name: String) -> Result<LightingProfile, String> {
-    svc.store().rename(&adapter, &id, &name).map_err(|e| e.to_string())
+fn profile_rename(app: AppHandle, svc: Svc<'_>, adapter: String, id: String, name: String) -> Result<LightingProfile, String> {
+    let p = svc.store().rename(&adapter, &id, &name).map_err(|e| e.to_string())?;
+    shell::refresh_tray(&app);
+    Ok(p)
 }
 
 #[tauri::command]
-fn profile_activate(svc: Svc<'_>, adapter: String, id: Option<String>) -> Result<(), String> {
-    svc.store().set_active(&adapter, id.as_deref()).map_err(|e| e.to_string())
+fn profile_activate(app: AppHandle, svc: Svc<'_>, adapter: String, id: Option<String>) -> Result<(), String> {
+    svc.store().set_active(&adapter, id.as_deref()).map_err(|e| e.to_string())?;
+    shell::refresh_tray(&app);
+    Ok(())
+}
+
+/// Makes a profile active and applies it to the model's connected devices (first-run guide).
+#[tauri::command]
+fn profile_apply(app: AppHandle, svc: Svc<'_>, adapter: String, id: String) -> Result<(), String> {
+    shell::set_paused(false);
+    svc.activate_and_apply(&adapter, &id)?;
+    shell::refresh_tray(&app);
+    Ok(())
 }
 
 #[tauri::command]
@@ -420,26 +420,38 @@ fn profile_import(svc: Svc<'_>, adapter: String, path: PathBuf) -> Result<Lighti
 
 // ---- shell -----------------------------------------------------------------------------------
 
-fn show_main(app: &AppHandle) {
-    if let Some(w) = app.get_webview_window("main") {
-        let _ = w.show();
-        let _ = w.unminimize();
-        let _ = w.set_focus();
-    }
-}
-
 fn main() {
+    shell::start_clock();
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
+    let mode = shell::launch_mode(std::env::args().skip(1));
 
     migrate_data();
-    let started_hidden = std::env::args().any(|a| a == "--minimized");
+    // Preferences chosen in the installer (start-up, tray, updates) are applied once, before
+    // anything reads them. `--apply-install-settings` does only that (the installer's Finish
+    // without starting the app).
+    if let Some(p) = shell::apply_install_prefs() {
+        log::info!("applied the installer's preferences: {p:?}");
+    }
+    if mode.apply_install {
+        return;
+    }
 
     let app = tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            // A second start: a shortcut, the Start menu, the installer. Never a second copy.
+            let m = shell::launch_mode(args.iter().skip(1));
+            if m.quit {
+                log::info!("asked to exit by another start (installer)");
+                shell::quit(app);
+            } else if m.settings {
+                shell::open_page(app, "settings");
+            } else if !m.background {
+                shell::show_main(app);
+            }
+        }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_autostart::Builder::new().args(["--minimized"]).app_name("Peripheral Studio").build())
         .manage(Devices::default())
         .invoke_handler(tauri::generate_handler![
             list_devices,
@@ -472,6 +484,7 @@ fn main() {
             profile_duplicate,
             profile_rename,
             profile_activate,
+            profile_apply,
             profile_export,
             profile_import,
             calibration_get,
@@ -496,10 +509,14 @@ fn main() {
             reference::reference_show,
             reference::reference_hide,
             reference::reference_pattern,
-            autostart_get,
+            shell::autostart_get,
+            shell::autostart_set,
+            shell::shell_state,
+            shell::shell_prefs_set,
+            shell::take_pending_nav,
+            shell::startup_metrics,
             extensions_list,
             open_project_page,
-            autostart_set,
             updates::update_state,
             updates::update_check,
             updates::update_set_prefs,
@@ -510,16 +527,15 @@ fn main() {
             updates::changelog_text,
         ])
         .setup(move |app| {
-            let handle = app.handle().clone();
-            let up = Updates::new(handle.clone());
-            up.on_start();
-            app.manage(up.clone());
-            up.start();
-            if !started_hidden {
-                if let Some(w) = app.get_webview_window("main") {
-                    let _ = w.show();
-                }
+            if mode.quit {
+                // Nothing was running to ask: there is nothing to do.
+                app.handle().exit(0);
+                return Ok(());
             }
+            shell::mark("core started");
+            let handle = app.handle().clone();
+
+            // Hardware first: devices and lighting must not wait for the window or the network.
             let store = app.state::<Devices>().0.clone();
             let svc = Lighting::new(handle.clone(), store.clone(), ambient::CaptureHub::new());
             app.manage(svc.clone());
@@ -531,39 +547,50 @@ fn main() {
                 });
                 keyinput::start(move |key| svc.key_from_hardware(key));
             }
+
+            // Updates: the check itself runs later, off this thread (see updates.rs).
+            let up = Updates::new(handle.clone());
+            up.on_start();
+            app.manage(up.clone());
+
             let svc2 = svc.clone();
+            let h2 = handle.clone();
+            let up2 = up.clone();
             ps_discovery::watch(Duration::from_secs(2), Duration::from_secs(30), move |list| {
                 if let Ok(mut d) = store.lock() {
                     *d = list.clone();
                 }
                 let _ = handle.emit("devices", list);
                 svc2.devices_changed();
+                shell::refresh_tray(&h2);
+                if !shell::startup_metrics().iter().any(|m| m.what == "first device scan") {
+                    shell::mark("first device scan");
+                    // The essential start-up work is done: confirm a just-installed update now,
+                    // whether or not a window is ever opened in this session.
+                    up2.startup_ok();
+                }
             });
 
-            let show = MenuItem::with_id(app, "show", "Open Peripheral Studio", true, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&show, &quit])?;
             TrayIconBuilder::with_id("main")
                 .icon(app.default_window_icon().cloned().expect("window icon"))
                 .tooltip("Peripheral Studio")
-                .menu(&menu)
                 .show_menu_on_left_click(false)
-                .on_menu_event(|app, e| match e.id.as_ref() {
-                    "show" => show_main(app),
-                    "quit" => {
-                        if let Some(u) = app.try_state::<Arc<Updates>>() {
-                            u.quitting();
-                        }
-                        app.exit(0)
-                    }
-                    _ => {}
-                })
+                .on_menu_event(|app, e| shell::on_menu(app, e.id.as_ref()))
                 .on_tray_icon_event(|tray, e| {
                     if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = e {
-                        show_main(tray.app_handle());
+                        shell::show_main(tray.app_handle());
                     }
                 })
                 .build(app)?;
+            shell::refresh_tray(&app.handle().clone());
+            shell::mark("tray ready");
+
+            up.start();
+            if mode.settings {
+                shell::open_page(app.handle(), "settings");
+            } else if !mode.background {
+                shell::show_main(app.handle());
+            }
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -572,15 +599,20 @@ fn main() {
                 return;
             }
             if let WindowEvent::CloseRequested { api, .. } = event {
-                api.prevent_close();
-                let _ = window.hide();
+                if let Some(w) = window.app_handle().get_webview_window("main") {
+                    if shell::on_close_requested(&w) {
+                        api.prevent_close();
+                    }
+                }
             }
         })
         .build(tauri::generate_context!())
         .expect("error while building Peripheral Studio");
 
-    app.run(|app, event| {
-        if let RunEvent::Exit = event {
+    app.run(|app, event| match event {
+        // No window open (a start at sign-in) must not end the app: it lives in the tray.
+        RunEvent::ExitRequested { code: None, api, .. } => api.prevent_exit(),
+        RunEvent::Exit => {
             // Stop live output so the keyboard returns to its own stored effect.
             if let Some(svc) = app.try_state::<Arc<Lighting>>() {
                 svc.stop_all();
@@ -590,5 +622,6 @@ fn main() {
                 u.on_exit();
             }
         }
+        _ => {}
     });
 }

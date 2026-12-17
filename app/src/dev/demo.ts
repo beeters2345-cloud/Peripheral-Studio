@@ -250,7 +250,7 @@ export function installDemo() {
     current: "0.1.0", platform: "windows", arch: "x86_64", kind: "installer", portable: false,
     release_page: "https://github.com/beeters2345-cloud/Peripheral-Studio/releases",
     status: { phase: "up_to_date", version: null, notes: null, received: 0, total: null, since: now(), error: null, retry_at: null, message: null },
-    stored: { prefs: { channel: "stable", auto_check: true, auto_download: true, install_on_quit: true }, last_check: Math.floor(now() / 1000) - 600, last_success: Math.floor(now() / 1000) - 600, latest: "0.1.0", latest_notes: null, staged: null, paused_version: null, dismissed: null,
+    stored: { prefs: { channel: "stable", auto_check: true, auto_download: true, install_on_quit: true, notify_ready: true, show_notes: true }, last_check: Math.floor(now() / 1000) - 600, last_success: Math.floor(now() / 1000) - 600, latest: "0.1.0", latest_notes: null, staged: null, paused_version: null, dismissed: null,
       history: [{ from: "0.0.9", to: "0.1.0", at: Math.floor(now() / 1000) - 86400, outcome: "installed", detail: "" }] },
   };
   const demoNotes = "### Added\n- Demo release notes for the simulated update.\n\n### Fixed\n- Nothing real: this is the `?demo` build.";
@@ -285,6 +285,9 @@ export function installDemo() {
     const max = Number(g?.features?.dpi?.note?.match(/to (\d+)/)?.[1] ?? 0);
     return { dpi: max ? perf[device].dpi : null, max_dpi: max, polling: rates.length ? perf[device].polling : null, rates, battery: g?.features?.battery ? 76 : null, charging: g?.features?.battery ? false : null, errors: [] };
   };
+  // ?onboarding shows the first-run guide; ?installer as if the installer had asked about start-up.
+  const q = new URLSearchParams(location.search);
+  const shellSt: Any = { login: true, paused: false, portable: false, prefs: { close_to_tray: true, restore_lighting: true, start_silently: true, onboarded: !q.has("onboarding"), installer_answered: q.has("installer") } };
   mockIPC((cmd, args: Any) => {
     switch (cmd) {
       case "update_state": return upd;
@@ -295,8 +298,13 @@ export function installDemo() {
       case "update_startup_ok": return new URLSearchParams(location.search).has("updated") ? { from: "0.0.9", to: "0.1.0", notes: demoNotes } : null;
       case "update_ack": return null;
       case "changelog_text": return "# Changelog\n\n## [0.1.0] - demo\n\n### Added\n- Demo changelog entry.";
-      case "autostart_get": return false;
-      case "autostart_set": return args.on;
+      case "autostart_get": return shellSt.login;
+      case "autostart_set": shellSt.login = args.on; return args.on;
+      case "shell_state": return shellSt;
+      case "shell_prefs_set": shellSt.prefs = args.prefs; return shellSt;
+      case "take_pending_nav": return null;
+      case "startup_metrics": return [];
+      case "profile_apply": return null;
       case "open_project_page": return null;
       case "list_devices": return devices;
       case "app_info": return { version: "demo", license: "Apache-2.0", platform: "windows", arch: "x86_64", kind: "installer", beta_platform: new URLSearchParams(location.search).has("linux") };

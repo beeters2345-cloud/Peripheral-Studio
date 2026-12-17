@@ -2850,6 +2850,7 @@ version = "0.1.0"
 dependencies = [
  "asus-tuf-a14",
  "aula-f75",
+ "auto-launch",
  "env_logger",
  "log",
  "ps-capture",
@@ -2867,12 +2868,31 @@ dependencies = [
  "serde_json",
  "tauri",
  "tauri-build",
- "tauri-plugin-autostart",
  "tauri-plugin-dialog",
  "tauri-plugin-opener",
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
  "tokio",
+ "webview2-com",
+ "windows",
+ "windows-sys 0.101.0",
+]
+
+[[package]]
+name = "peripheral-studio-installer"
+version = "0.1.0"
+dependencies = [
+ "env_logger",
+ "libc",
+ "log",
+ "ps-payload",
+ "semver",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-dialog",
+ "windows-registry 0.6.1",
  "windows-sys 0.101.0",
 ]
 
@@ -3114,6 +3134,16 @@ dependencies = [
  "hidapi",
  "ps-core",
  "windows-sys 0.101.0",
+]
+
+[[package]]
+name = "ps-payload"
+version = "0.1.0"
+dependencies = [
+ "flate2",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
 ]
 
 [[package]]
@@ -4207,20 +4237,6 @@ dependencies = [
  "serde_json",
  "tauri-utils",
  "walkdir",
-]
-
-[[package]]
-name = "tauri-plugin-autostart"
-version = "2.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bce56ceb0a99b8ab5eebc977ba9ffc62391b862648cb9ab76fc8bc7231b8f7e2"
-dependencies = [
- "auto-launch",
- "serde",
- "serde_json",
- "tauri",
- "tauri-plugin",
- "thiserror 2.0.21",
 ]
 
 [[package]]

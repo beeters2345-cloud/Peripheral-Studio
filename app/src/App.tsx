@@ -10,6 +10,8 @@ import { Dashboard, DeviceList, GlobalShortcuts, HOME_TABS, type HomeTab } from 
 import { Settings, SETTINGS_TABS, type SettingsTab } from "./pages/Settings";
 import type { DeviceInfo } from "./types";
 import { UpdateIndicator, UpdatesProvider } from "./updates/UpdateUI";
+import { Onboarding } from "./components/Onboarding";
+import { onNavigate, shell } from "./shell";
 
 interface Location {
   tab: Tab;
@@ -32,7 +34,7 @@ export default function App() {
   const [attempt, setAttempt] = useState(0);
   const [beta, setBeta] = useState(false);
   const bootTasks = useMemo<BootTask[]>(() => backend ? [
-    { id: "core", label: "Connecting to the Peripheral Studio core", run: async () => { const i = await appInfo(); setBeta(!!i?.beta_platform); return i ? `Version ${i.version}${i.beta_platform ? " (Linux beta)" : ""}` : undefined; } },
+    { id: "core", label: "Connecting to the Peripheral Studio core", run: async () => { const i = await appInfo(); setBeta(!!i?.beta_platform); return i ? `Version ${i.version}${i.beta_platform ? ` (${i.platform === "macos" ? "macOS" : "Linux"} beta)` : ""}` : undefined; } },
     { id: "devices", label: "Detecting connected devices", run: async () => {
       const list = await listDevices();
       setDevices(list);
@@ -50,6 +52,19 @@ export default function App() {
   }, [boot.done, attempt]);
 
   useEffect(() => onDevices(setDevices), []);
+  // The page slept while the window was hidden: catch up on devices when it is shown again.
+  useEffect(() => {
+    const onShow = () => { if (document.visibilityState === "visible") refresh(); };
+    document.addEventListener("visibilitychange", onShow);
+    return () => document.removeEventListener("visibilitychange", onShow);
+  }, [refresh]);
+
+  // First-run guide: once, on a new installation (never after updates or for existing settings).
+  const [guide, setGuide] = useState(false);
+  useEffect(() => {
+    if (!backend || !boot.done || boot.failed) return;
+    shell.state().then((s) => setGuide(!s.prefs.onboarded)).catch(() => {});
+  }, [backend, boot.done, boot.failed]);
 
   const same = (a: Location, b: Location) => tabKey(a.tab) === tabKey(b.tab) && a.sub === b.sub;
   const go = useCallback((next: Location) => {
@@ -80,6 +95,9 @@ export default function App() {
       return { history: kept.length ? kept : [HOME], pos: Math.max(0, Math.min(before - 1, kept.length - 1)) };
     });
   }, [devices]);
+
+  // The tray's Settings item (or a second start with --settings) opens a Settings page.
+  useEffect(() => onNavigate((page) => go({ tab: { kind: "settings" }, sub: page === "updates" ? "updates" : "general" })), [go]);
 
   const activeDevice = loc.tab.kind === "device" ? devices.find((d) => d.id === (loc.tab as { id: string }).id) : undefined;
 
@@ -144,6 +162,7 @@ export default function App() {
         indicator={<UpdateIndicator onOpen={() => go({ tab: { kind: "settings" }, sub: "updates" })} />}
       />
       {activeDevice?.layout ? <LightingProvider key={activeDevice.id} device={activeDevice}>{main}</LightingProvider> : main}
+      {guide && <Onboarding devices={devices} onDone={() => setGuide(false)} onOpenHardwareTests={() => go({ tab: { kind: "settings" }, sub: "hardware" })} />}
     </div>
     </UpdatesProvider>
   );

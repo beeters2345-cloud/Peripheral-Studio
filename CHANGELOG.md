@@ -7,6 +7,20 @@ into its GitHub release notes and into the in-app "What's new" notice.
 
 ## [Unreleased]
 
+### Added
+- One branded installer per system: `PeripheralStudio.exe` (Windows), `PeripheralStudio.run` (Linux beta) and `PeripheralStudio.dmg` (macOS beta, universal). It shows only the installation methods that work on the computer: Standard, Custom or Portable on Windows; DEB, RPM or AppImage on Linux; Applications on macOS. Every stage reports real progress, and details are a click away. It can update, repair, modify, reinstall or uninstall an existing copy, never downgrades, and keeps your settings unless you choose otherwise.
+- Silent start at sign-in: no window, no taskbar button and no focus change. The device service and your lighting start first, and the interface is created only when you open it. While the window is hidden, it stops drawing and uses less memory.
+- Closing the window keeps Peripheral Studio in the tray (can be turned off). The tray menu switches profiles, pauses and resumes lighting, checks for updates, opens Settings and exits.
+- A short first-launch guide (connected devices, start-up and update choices, lighting profile). It never repeats questions the installer already asked, and can be skipped.
+- Settings › Start-up and tray: launch at sign-in, start silently, close to tray, restore lighting at start.
+- Settings › Updates: a refresh button that really checks again, clearer states (checking, downloading, verifying, preparing, ready to restart, failed, offline), and choices for the "update ready" notice and release notes.
+- macOS (beta) builds of the app, with automatic updates.
+
+### Changed
+- Updates are checked shortly after every start, including silent start-ups.
+- Each operating system has its own update feed, so a release that leaves out a beta platform never affects that platform's users.
+- Release assets: the three installers, plus `update-*` packages used only by automatic updates. The portable ZIP is replaced by the installer's Portable option.
+
 ## [0.1.0] - 2026-12-16
 
 First public preview. Windows is the primary platform; Linux builds are a beta.

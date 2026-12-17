@@ -972,3 +972,18 @@ input.text:focus { outline: none; border-color: var(--accent); }
   align-self: center; margin-left: 6px; padding: 1px 6px; border: 1px solid var(--line-strong); border-radius: 3px;
   color: var(--text-3); font-size: var(--fs-xs); letter-spacing: var(--tracking); text-transform: uppercase;
 }
+
+/* ---- First-run guide (components/Onboarding.tsx) ---- */
+.modal.onb { width: min(480px, calc(100vw - 40px)); }
+.onb-body { min-height: 190px; animation: fade-in var(--dur-page) var(--ease-out); }
+.onb-welcome { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.onb-welcome p { margin: 0; line-height: 1.5; }
+.onb-word { font-size: var(--fs-lg); letter-spacing: var(--tracking); text-transform: uppercase; margin: 10px 0 6px; }
+.onb-list { list-style: none; margin: 10px 0; padding: 0; border-top: 1px solid var(--line); }
+.onb-list li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.onb-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 18px; }
+.onb-foot .modal-actions { margin-top: 0; }
+.onb-dots { display: flex; gap: 6px; }
+.onb-dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--line-strong); transition: background var(--dur-hover); }
+.onb-dots span.on { background: var(--accent); }
+button.link { color: var(--text); text-decoration: underline; text-underline-offset: 2px; }

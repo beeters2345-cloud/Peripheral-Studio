@@ -30,6 +30,7 @@ Thumbs.db
 
 # Tauri generated schemas
 /app/src-tauri/gen/
+/app/installer/gen/
 
 # Local launcher install (desktop shortcut target, built app copy, build log)
 /bin/
@@ -67,3 +68,6 @@ backups/
 # Generated during release builds
 /app/src-tauri/licenses/
 /build-hardware/
+
+/app/dist-installer/
+/dist-installers/

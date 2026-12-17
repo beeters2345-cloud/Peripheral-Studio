@@ -6,9 +6,7 @@ Linux support is a **beta**. The app is the same as on Windows, with the same in
 
 | Distribution | Package |
 |---|---|
-| Linux Mint, Ubuntu, Debian | `sudo apt install ./PeripheralStudio-Linux-Beta-amd64.deb` |
-| Fedora | `sudo dnf install ./PeripheralStudio-Linux-Beta-x86_64.rpm` |
-| Any (portable) | `chmod +x PeripheralStudio-Linux-Beta-x64.AppImage && ./PeripheralStudio-Linux-Beta-x64.AppImage` |
+| Any supported distribution | Run `PeripheralStudio.run` (allow it to run first: right-click › Properties › Permissions, or `sh PeripheralStudio.run`). It recommends the DEB, RPM or AppImage for your system and installs it. See [installing.md](installing.md). |
 
 The DEB and RPM packages depend on WebKitGTK 4.1 and libayatana-appindicator (for the tray icon). They also install the udev rules described below.
 
@@ -16,14 +14,14 @@ The DEB and RPM packages depend on WebKitGTK 4.1 and libayatana-appindicator (fo
 
 Peripheral Studio never needs to run as root. Access to the supported devices comes from `/usr/lib/udev/rules.d/70-peripheral-studio.rules`. It tags only the listed devices (AULA F75 and its receiver, Razer Naga Pro and its receiver) with `uaccess`, so only the user at the computer gets access, and only to those devices.
 
-**AppImage users** install the rules once:
+**AppImage users:** the installer offers *Allow access to supported peripherals*, which installs the rule with one password prompt. To install it by hand instead:
 
 ```sh
 sudo install -m 644 70-peripheral-studio.rules /etc/udev/rules.d/
 sudo udevadm control --reload && sudo udevadm trigger
 ```
 
-The file ships inside the AppImage (`./PeripheralStudio-Linux-Beta-x64.AppImage --appimage-extract`, then `find squashfs-root -name 70-peripheral-studio.rules`) and is in this repository at `packaging/linux/`. Unplug the device and plug it back in afterwards.
+The file ships inside the AppImage (`./PeripheralStudio.AppImage --appimage-extract`, then `find squashfs-root -name 70-peripheral-studio.rules`) and is in this repository at `packaging/linux/`. Unplug the device and plug it back in afterwards.
 
 **ASUS TUF A14 keyboard backlight:** no rule is needed. The level is set through systemd-logind (`SetBrightness` on `asus::kbd_backlight`), which the logged-in user may already use. The kernel's `asus-wmi` module must be loaded (it is on standard kernels). The keyboard's own breathing animation needs write access to `kbd_rgb_mode`, which is root-only. The app says so and leaves the mode alone instead of failing silently.
 

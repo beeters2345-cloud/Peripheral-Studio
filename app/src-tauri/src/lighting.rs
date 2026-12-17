@@ -845,15 +845,67 @@ impl Lighting {
                 h.remove(&id);
             }
         }
-        // A newly connected device gets its active profile straight away.
-        for d in list.iter().filter(|d| d.layout.is_some() && d.adapter.as_deref().is_some_and(is_lighting_adapter)) {
-            let adapter = d.adapter.clone().unwrap_or_default();
-            let known = self.sessions.lock().map(|s| s.contains_key(&d.id)).unwrap_or(true);
-            if !known && let Some((target, power)) = self.active_target(&adapter) {
-                let _ = self.set_target(&d.id, target, Some(power));
+        // A newly connected device gets its active profile straight away (unless the owner paused
+        // the lighting from the tray or turned automatic restoring off).
+        if crate::shell::auto_restore() {
+            let mut restored = 0;
+            for d in list.iter().filter(|d| d.layout.is_some() && d.adapter.as_deref().is_some_and(is_lighting_adapter)) {
+                let adapter = d.adapter.clone().unwrap_or_default();
+                let known = self.sessions.lock().map(|s| s.contains_key(&d.id)).unwrap_or(true);
+                if !known && let Some((target, power)) = self.active_target(&adapter) {
+                    if self.set_target(&d.id, target, Some(power)).is_ok() {
+                        restored += 1;
+                    }
+                }
+            }
+            if restored > 0 {
+                crate::shell::mark(&format!("lighting restored on {restored} device(s)"));
             }
         }
         self.recheck_all();
+    }
+
+    /// Connected lighting devices: (device id, adapter, name).
+    pub fn lighting_devices(&self) -> Vec<(String, String, String)> {
+        self.devices
+            .lock()
+            .map(|l| {
+                l.iter()
+                    .filter(|d| d.layout.is_some() && d.adapter.as_deref().is_some_and(is_lighting_adapter))
+                    .map(|d| (d.id.clone(), d.adapter.clone().unwrap_or_default(), d.name.clone()))
+                    .collect()
+            })
+            .unwrap_or_default()
+    }
+
+    /// Makes `id` the active profile of `adapter` and applies it to its connected devices (tray).
+    pub fn activate_and_apply(self: &Arc<Self>, adapter: &str, id: &str) -> Result<(), String> {
+        self.store.set_active(adapter, Some(id)).map_err(|e| e.to_string())?;
+        let prof = self.store.get(adapter, id).map_err(|e| e.to_string())?;
+        let (target, power) = target_of(&prof);
+        for (dev, a, _) in self.lighting_devices() {
+            if a == adapter {
+                self.set_target(&dev, target.clone(), Some(power))?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Stops all live lighting (devices go back to their own stored effect) until resumed (tray).
+    pub fn pause_all(self: &Arc<Self>) {
+        crate::shell::set_paused(true);
+        let me = self.clone();
+        std::thread::spawn(move || me.stop_all());
+    }
+
+    /// Applies every connected device's active profile again (tray).
+    pub fn resume_all(self: &Arc<Self>) {
+        crate::shell::set_paused(false);
+        for (dev, adapter, _) in self.lighting_devices() {
+            if let Some((target, power)) = self.active_target(&adapter) {
+                let _ = self.set_target(&dev, target, Some(power));
+            }
+        }
     }
 
     fn recheck_all(&self) {
