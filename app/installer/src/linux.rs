@@ -319,15 +319,22 @@ fn appimage(req: &Request, p: &Payload, rep: &Reporter, existing: Option<&Existi
         return Err(format!("{} cannot be written. Choose a folder in your home folder.", dir.display()));
     }
     rep.stage("Verifying and extracting files", "Unpacking and checking the AppImage", true);
+    let created = !dir.exists();
+    std::fs::create_dir_all(&dir).map_err(|e| format!("Could not create {}: {e}", dir.display()))?;
     let staging = dir.join(".PeripheralStudio.AppImage.new");
-    extract_one(p, APPIMAGE, &staging, rep).inspect_err(|_| {
-        let _ = std::fs::remove_file(&staging);
-    })?;
+    // Until the new AppImage is in place, a failure leaves the computer as it was.
+    let undo = |staging: &Path| {
+        let _ = std::fs::remove_file(staging);
+        if created {
+            let _ = std::fs::remove_dir(&dir);
+        }
+    };
+    extract_one(p, APPIMAGE, &staging, rep).inspect_err(|_| undo(&staging))?;
     if rep.cancelled() {
-        let _ = std::fs::remove_file(&staging);
+        undo(&staging);
         return Err(crate::report::CANCELLED.into());
     }
-    close_running(rep, existing.map(|e| e.location.as_str()))?;
+    close_running(rep, existing.map(|e| e.location.as_str())).inspect_err(|_| undo(&staging))?;
     rep.cancellable(false);
     // Replaced in one step: the old AppImage stays until the new one is complete.
     std::fs::rename(&staging, &target).map_err(|e| format!("Could not put the AppImage in place: {e}"))?;

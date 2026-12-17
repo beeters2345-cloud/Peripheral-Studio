@@ -187,7 +187,12 @@ fn login_item(silent: bool) -> Result<auto_launch::AutoLaunch, String> {
         exe.canonicalize().unwrap_or(exe).display().to_string()
     };
     #[cfg(windows)]
-    let path = exe.display().to_string();
+    let path = {
+        // Always the user's own Run key. The library's default tries the machine-wide key first,
+        // which succeeds whenever the app runs elevated and then starts it for every user.
+        b.set_windows_enable_mode(auto_launch::WindowsEnableMode::CurrentUser);
+        exe.display().to_string()
+    };
     b.set_app_path(&path);
     b.build().map_err(|e| e.to_string())
 }
