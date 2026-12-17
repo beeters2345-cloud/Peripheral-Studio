@@ -1,0 +1,420 @@
+# Builds the three public downloads and the packages installed copies update from:
+#
+#   PeripheralStudio-Setup.exe   Windows (stable)   Peripheral Studio's own installation wizard
+#   PeripheralStudio.deb         Linux (beta)       Debian, Ubuntu, Linux Mint; x64
+#   PeripheralStudio.dmg         macOS (beta)       one universal app (Apple silicon and Intel)
+#   update-*                     what installed copies download and verify (minisign); these go
+#                                to the `update-feed` release, never to the public downloads
+#
+# Called by release.yml (signed, for a draft release) and installer-e2e.yml (unsigned test builds).
+# Every package is installed, checked and removed on its own runner before upload.
+name: Build installers
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+      sign:
+        description: Sign the update packages with the project's update key (release builds only).
+        type: boolean
+        default: false
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY:
+        required: false
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD:
+        required: false
+      WINDOWS_CERTIFICATE:
+        required: false
+      WINDOWS_CERTIFICATE_PASSWORD:
+        required: false
+      APPLE_CERTIFICATE:
+        required: false
+      APPLE_CERTIFICATE_PASSWORD:
+        required: false
+      APPLE_SIGNING_IDENTITY:
+        required: false
+      APPLE_ID:
+        required: false
+      APPLE_PASSWORD:
+        required: false
+      APPLE_TEAM_ID:
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  TAURI_CLI: "@tauri-apps/cli@2.13.0"
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: corepack enable
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-about
+      - name: Install UI dependencies
+        working-directory: app
+        run: pnpm install --frozen-lockfile
+      - name: Third-party licences
+        shell: bash
+        run: |
+          mkdir -p app/src-tauri/licenses
+          cargo about generate --locked -c about.toml tools/release/about.hbs -o app/src-tauri/licenses/THIRD_PARTY_LICENSES.html
+      - name: Optional Authenticode certificate
+        id: cert
+        shell: pwsh
+        env:
+          CERT: ${{ secrets.WINDOWS_CERTIFICATE }}
+        run: |
+          if ($env:CERT) {
+            $p = Join-Path $env:RUNNER_TEMP "codesign.pfx"
+            [IO.File]::WriteAllBytes($p, [Convert]::FromBase64String($env:CERT))
+            "pfx=$p" >> $env:GITHUB_OUTPUT
+          } else { Write-Host "No WINDOWS_CERTIFICATE secret: executables stay unsigned (SmartScreen may warn)." }
+      - name: Build the app
+        working-directory: app
+        shell: bash
+        run: npx --yes "$TAURI_CLI" build --no-bundle --ci --config '{"build":{"beforeBuildCommand":"pnpm build"}}'
+      - name: Build PeripheralStudio-Setup.exe
+        shell: bash
+        env:
+          PFX: ${{ steps.cert.outputs.pfx }}
+          PFX_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          bash tools/release/windows-setup.sh "$VERSION" dist/PeripheralStudio-Setup.exe
+          # The same file is the update package: the updater starts it with /UPDATE.
+          cp dist/PeripheralStudio-Setup.exe dist/update-windows-x64-setup.exe
+      - name: Install, repair, update hand-off and uninstall
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $setup = (Resolve-Path dist/PeripheralStudio-Setup.exe).Path
+          $uninstKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Peripheral Studio"
+          $menuLnk = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Peripheral Studio\Peripheral Studio.lnk"
+          $deskLnk = Join-Path ([Environment]::GetFolderPath("Desktop")) "Peripheral Studio.lnk"
+          $shell = New-Object -ComObject WScript.Shell
+          function Run([string[]]$a, [string]$what) {
+            $log = Join-Path $env:RUNNER_TEMP "$($what -replace ' ','-').log"
+            $p = Start-Process $setup -ArgumentList ($a + @("--log", "`"$log`"")) -Wait -PassThru
+            Get-Content $log -ErrorAction SilentlyContinue
+            if ($p.ExitCode -ne 0) { throw "$what failed ($($p.ExitCode))" }
+          }
+          # 1. A fresh installation in a folder with spaces and non-ASCII characters.
+          $dir = Join-Path $env:LOCALAPPDATA "Peripheral Studio Tést"
+          Run @("--silent", "--dir", "`"$dir`"") "install"
+          foreach ($f in "peripheral-studio.exe", "uninstall.exe", "install-record.json", "LICENSE", "NOTICE") { if (-not (Test-Path "$dir\$f")) { throw "$f missing" } }
+          if (-not (Select-String -Path "$dir\peripheral-studio.exe" -Pattern "__TAURI_BUNDLE_TYPE_VAR_NSS" -SimpleMatch -Quiet)) { throw "the installed app is not marked as installed (it would not update itself)" }
+          $reg = Get-ItemProperty $uninstKey
+          if ($reg.DisplayVersion -ne $env:VERSION) { throw "registered version $($reg.DisplayVersion)" }
+          if ($reg.InstallLocation -ne $dir) { throw "registered location $($reg.InstallLocation)" }
+          if ($reg.UninstallString -ne "`"$dir\uninstall.exe`"") { throw "uninstaller $($reg.UninstallString)" }
+          foreach ($l in $menuLnk, $deskLnk) {
+            if (-not (Test-Path $l)) { throw "shortcut missing: $l" }
+            $t = $shell.CreateShortcut($l).TargetPath
+            if ($t -ne "$dir\peripheral-studio.exe") { throw "shortcut $l points to $t" }
+          }
+          $run = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -ErrorAction SilentlyContinue)."Peripheral Studio"
+          Write-Host "start-up entry: $run"
+          if ($run -notmatch [regex]::Escape("$dir\peripheral-studio.exe") -or $run -notmatch "--background") { throw "start-up entry wrong: $run" }
+          if (Test-Path "$dir\.setup-staging") { throw "staging folder left behind" }
+          # 2. Settings to keep, then a repair (same version) and the updater's silent hand-off.
+          $data = "$env:APPDATA\PeripheralStudio"
+          Set-Content -Encoding utf8 "$data\settings.json" '{"permitted":["keep-me"]}'
+          Run @("--silent") "repair"
+          Run @("/S", "/UPDATE") "silent update hand-off"
+          if ((Get-Content "$data\settings.json" -Raw) -notmatch "keep-me") { throw "settings changed" }
+          if ((Get-ItemProperty $uninstKey).InstallLocation -ne $dir) { throw "the update moved the installation" }
+          # 3. Change options: without the shortcuts and the start-up entry.
+          Run @("--silent", "--modify", "--no-desktop-shortcut", "--no-menu-shortcut", "--no-startup") "modify"
+          if ((Test-Path $deskLnk) -or (Test-Path $menuLnk)) { throw "shortcuts not removed by Change options" }
+          if ((Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -ErrorAction SilentlyContinue)."Peripheral Studio") { throw "start-up entry not removed by Change options" }
+          # 4. Uninstall the way Windows Settings does it: the uninstaller inside the folder.
+          Write-Host "uninstall: $((Get-ItemProperty $uninstKey).QuietUninstallString)"
+          $p = Start-Process "$dir\uninstall.exe" -ArgumentList "--silent", "--uninstall" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "uninstall failed ($($p.ExitCode))" }
+          Start-Sleep -Seconds 6
+          if (Test-Path $uninstKey) { throw "registration left behind" }
+          if (Test-Path $dir) { Get-ChildItem -Recurse $dir; throw "installation folder left behind" }
+          if ((Test-Path $deskLnk) -or (Test-Path $menuLnk)) { throw "shortcuts left behind" }
+          if ((Get-Content "$data\settings.json" -Raw) -notmatch "keep-me") { throw "settings were not kept" }
+          Write-Host "Windows: install, repair, silent update hand-off, change options and uninstall passed"
+      - name: Upgrade from the published 0.1.0 (the updater's hand-off)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $setup = (Resolve-Path dist/PeripheralStudio-Setup.exe).Path
+          $uninstKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Peripheral Studio"
+          $old = Join-Path $env:RUNNER_TEMP "PeripheralStudio-Setup-0.1.0.exe"
+          Invoke-WebRequest "https://github.com/${{ github.repository }}/releases/download/v0.1.0/PeripheralStudio-Setup-x64.exe" -OutFile $old
+          Start-Process $old -ArgumentList "/S" -Wait
+          $dir = "$env:LOCALAPPDATA\Peripheral Studio"
+          if ((Get-ItemProperty $uninstKey).DisplayVersion -ne "0.1.0") { throw "0.1.0 did not install" }
+          $data = "$env:APPDATA\PeripheralStudio"
+          New-Item -ItemType Directory -Force "$data\profiles\lighting\aula-f75" | Out-Null
+          Set-Content -Encoding utf8 "$data\settings.json" '{"permitted":["keep-me-too"]}'
+          Set-Content -Encoding utf8 "$data\profiles\lighting\aula-f75\upgrade.json" '{"id":"upgrade","name":"Upgrade profile"}'
+          $menu = Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Peripheral Studio\Peripheral Studio.lnk"
+          # Exactly what 0.1.0's updater runs for "Restart now": the passive window, then a relaunch.
+          $ulog = Join-Path $env:RUNNER_TEMP "update.log"
+          $p = Start-Process $setup -ArgumentList "/P", "/UPDATE", "--log", "`"$ulog`"", "/R", "/ARGS", "--background" -PassThru
+          $closed = $p.WaitForExit(180000)
+          Get-Content $ulog -ErrorAction SilentlyContinue
+          if (-not $closed) { throw "the update window did not finish and close by itself" }
+          if ($p.ExitCode -ne 0) { throw "update failed ($($p.ExitCode))" }
+          $reg = Get-ItemProperty $uninstKey
+          if ($reg.DisplayVersion -ne $env:VERSION) { throw "registered version after update: $($reg.DisplayVersion)" }
+          if ($reg.UninstallString -ne "`"$dir\uninstall.exe`"") { throw "the uninstaller is still 0.1.0's: $($reg.UninstallString)" }
+          $v = (Get-Item "$dir\peripheral-studio.exe").VersionInfo.ProductVersion
+          if ($v -notlike "$env:VERSION*") { throw "program version after update: $v" }
+          if ((Get-Content "$data\settings.json" -Raw) -notmatch "keep-me-too") { throw "settings lost" }
+          if (-not (Test-Path "$data\profiles\lighting\aula-f75\upgrade.json")) { throw "profile lost" }
+          if ($menu -and -not (Test-Path "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Peripheral Studio\Peripheral Studio.lnk")) { throw "Start menu shortcut lost" }
+          if (Test-Path "HKCU:\Software\Peripheral Studio contributors\Peripheral Studio") { throw "0.1.0's NSIS key left behind" }
+          Start-Sleep -Seconds 5
+          $running = @(Get-Process peripheral-studio -ErrorAction SilentlyContinue)
+          Write-Host "relaunched copies: $($running.Count)"
+          if ($running.Count -ne 1) { throw "Peripheral Studio was not started again after the update" }
+          Start-Process "$dir\peripheral-studio.exe" -ArgumentList "--quit" -Wait
+          Start-Sleep -Seconds 3
+          $p = Start-Process "$dir\uninstall.exe" -ArgumentList "/S" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "uninstall after upgrade failed" }
+          Start-Sleep -Seconds 6
+          if (Test-Path "$dir\peripheral-studio.exe") { throw "program left behind" }
+          if (Test-Path $uninstKey) { throw "registration left behind" }
+          Write-Host "Upgrade 0.1.0 -> $env:VERSION through the updater's hand-off: settings, profile and shortcuts kept, app restarted, then uninstalled"
+      - name: Screenshots of the installer window
+        # The real window on this runner's desktop: the first screen of a fresh installation,
+        # the maintenance screen of an installed copy, and the uninstaller.
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          New-Item -ItemType Directory -Force screenshots | Out-Null
+          function Snap([string]$exe, [string[]]$a, [string]$name) {
+            $p = if ($a) { Start-Process $exe -ArgumentList $a -PassThru } else { Start-Process $exe -PassThru }
+            Start-Sleep -Seconds 10
+            $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
+            $g = [Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
+            $bmp.Save("screenshots/$name.png", [Drawing.Imaging.ImageFormat]::Png)
+            $g.Dispose(); $bmp.Dispose()
+            Get-Process peripheral-studio-installer, uninstall -ErrorAction SilentlyContinue | Stop-Process -Force
+            Start-Sleep -Seconds 2
+          }
+          $setup = (Resolve-Path dist/PeripheralStudio-Setup.exe).Path
+          Snap $setup @() "1-welcome"
+          Start-Process $setup -ArgumentList "--silent" -Wait
+          Snap $setup @() "2-maintenance"
+          Snap "$env:LOCALAPPDATA\Peripheral Studio\uninstall.exe" @() "3-uninstall"
+          Start-Process "$env:LOCALAPPDATA\Peripheral Studio\uninstall.exe" -ArgumentList "/S" -Wait
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: installer-screenshots
+          path: screenshots/*
+          if-no-files-found: ignore
+      - name: Sign the update package
+        if: inputs.sign
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          test -n "$TAURI_SIGNING_PRIVATE_KEY" || { echo "::error::TAURI_SIGNING_PRIVATE_KEY is not set; refusing to release unsigned updates"; exit 1; }
+          npx --yes "$TAURI_CLI" signer sign --app-version "$VERSION" dist/update-windows-x64-setup.exe
+          node tools/release/release.mjs verify-file dist/update-windows-x64-setup.exe dist/update-windows-x64-setup.exe.sig
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers-windows
+          path: dist/*
+          if-no-files-found: error
+
+  linux:
+    # The oldest supported runner, so the program runs on older glibc (Mint 21, Ubuntu 22.04, Debian 12).
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf rpm
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: corepack enable
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-about
+      - name: Install UI dependencies
+        working-directory: app
+        run: pnpm install --frozen-lockfile
+      - name: Third-party licences
+        run: |
+          mkdir -p app/src-tauri/licenses
+          cargo about generate --locked -c about.toml tools/release/about.hbs -o app/src-tauri/licenses/THIRD_PARTY_LICENSES.html
+      - name: Build the packages
+        # The DEB is the public download. The AppImage and RPM are only built so copies of
+        # 0.1.0 installed that way keep receiving updates.
+        working-directory: app
+        run: |
+          npx --yes "$TAURI_CLI" build --bundles deb,appimage,rpm --ci --config '{"build":{"beforeBuildCommand":"pnpm build"},"bundle":{"resources":{"licenses/THIRD_PARTY_LICENSES.html":"THIRD_PARTY_LICENSES.html"}}}'
+      - name: Stage
+        run: |
+          set -e
+          mkdir -p dist
+          cp target/release/bundle/deb/*.deb dist/PeripheralStudio.deb
+          cp dist/PeripheralStudio.deb dist/update-linux-amd64.deb
+          cp target/release/bundle/appimage/*.AppImage dist/update-linux-x64.AppImage
+          cp target/release/bundle/rpm/*.rpm dist/update-linux-x86_64.rpm
+          dpkg-deb --info dist/PeripheralStudio.deb
+          dpkg-deb --contents dist/PeripheralStudio.deb | grep -q 70-peripheral-studio.rules
+      - name: Install and remove the DEB
+        run: |
+          set -e
+          pkg=$(dpkg-deb -f dist/PeripheralStudio.deb Package)
+          arch=$(dpkg-deb -f dist/PeripheralStudio.deb Architecture)
+          [ "$arch" = amd64 ] || { echo "architecture $arch"; exit 1; }
+          sudo apt-get install -y ./dist/PeripheralStudio.deb
+          dpkg -s "$pkg" | grep -q "Version: $VERSION"
+          bin=$(dpkg -L "$pkg" | grep -E '^/usr/bin/' | head -1)
+          test -x "$bin"
+          if ldd "$bin" | grep "not found"; then echo "missing libraries"; exit 1; fi
+          test -f /usr/lib/udev/rules.d/70-peripheral-studio.rules
+          ls /usr/share/applications | grep -qi peripheral
+          sudo apt-get remove -y "$pkg"
+          test ! -e "$bin"
+          test ! -e /usr/lib/udev/rules.d/70-peripheral-studio.rules
+          echo "Linux: $pkg $VERSION installed with APT (program, libraries, menu entry, device rule) and removed"
+      - name: Sign the update packages
+        if: inputs.sign
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          test -n "$TAURI_SIGNING_PRIVATE_KEY" || { echo "::error::TAURI_SIGNING_PRIVATE_KEY is not set; refusing to release unsigned updates"; exit 1; }
+          for f in dist/update-linux-*; do
+            npx --yes "$TAURI_CLI" signer sign --app-version "$VERSION" "$f"
+            node tools/release/release.mjs verify-file "$f" "$f.sig"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers-linux
+          path: dist/*
+          if-no-files-found: error
+
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: corepack enable
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-about
+      - name: Install UI dependencies
+        working-directory: app
+        run: pnpm install --frozen-lockfile
+      - name: Third-party licences
+        run: |
+          mkdir -p app/src-tauri/licenses
+          cargo about generate --locked -c about.toml tools/release/about.hbs -o app/src-tauri/licenses/THIRD_PARTY_LICENSES.html
+      - name: Optional Apple signing certificate
+        id: apple
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+        run: |
+          if [ -n "$APPLE_CERTIFICATE" ] && [ -n "$APPLE_SIGNING_IDENTITY" ]; then
+            kc="$RUNNER_TEMP/build.keychain-db"; pw=$(openssl rand -hex 16)
+            security create-keychain -p "$pw" "$kc"
+            security set-keychain-settings -lut 21600 "$kc"
+            security unlock-keychain -p "$pw" "$kc"
+            echo "$APPLE_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+            security import "$RUNNER_TEMP/cert.p12" -P "$APPLE_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$kc"
+            security set-key-partition-list -S apple-tool:,apple: -s -k "$pw" "$kc"
+            security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
+            echo "identity=$APPLE_SIGNING_IDENTITY" >> "$GITHUB_OUTPUT"
+          else
+            echo "identity=-" >> "$GITHUB_OUTPUT"
+            echo "No Apple Developer ID: the app is signed ad hoc and macOS asks the user to approve it (System Settings › Privacy & Security › Open Anyway)."
+          fi
+      - name: Build the universal app
+        working-directory: app
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ steps.apple.outputs.identity }}
+        run: |
+          npx --yes "$TAURI_CLI" build --target universal-apple-darwin --bundles app --ci --config "{\"build\":{\"beforeBuildCommand\":\"pnpm build\"},\"bundle\":{\"resources\":{\"licenses/THIRD_PARTY_LICENSES.html\":\"THIRD_PARTY_LICENSES.html\"},\"macOS\":{\"signingIdentity\":\"$APPLE_SIGNING_IDENTITY\"}}}"
+      - name: Build PeripheralStudio.dmg
+        env:
+          IDENTITY: ${{ steps.apple.outputs.identity }}
+          # Not named APPLE_*: Tauri's bundler notarises whenever those exist, even when empty.
+          NOTARY_ID: ${{ secrets.APPLE_ID }}
+          NOTARY_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          NOTARY_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -e
+          mkdir -p dist
+          app="target/universal-apple-darwin/release/bundle/macos/Peripheral Studio.app"
+          lipo -archs "$app/Contents/MacOS/"* | grep -q arm64
+          lipo -archs "$app/Contents/MacOS/"* | grep -q x86_64
+          codesign --verify --deep --strict "$app"
+          tar -czf dist/update-macos-universal.app.tar.gz -C "$(dirname "$app")" "Peripheral Studio.app"
+          # The usual Mac installation: the app beside a link to Applications, to drag across.
+          root="$RUNNER_TEMP/dmg"; rm -rf "$root"; mkdir -p "$root"
+          ditto "$app" "$root/Peripheral Studio.app"
+          ln -s /Applications "$root/Applications"
+          hdiutil create -volname "Peripheral Studio" -srcfolder "$root" -fs HFS+ -format UDZO -ov dist/PeripheralStudio.dmg
+          if [ "$IDENTITY" != "-" ] && [ -n "$NOTARY_ID" ] && [ -n "$NOTARY_PASSWORD" ] && [ -n "$NOTARY_TEAM" ]; then
+            codesign --sign "$IDENTITY" --timestamp dist/PeripheralStudio.dmg
+            xcrun notarytool submit dist/PeripheralStudio.dmg --apple-id "$NOTARY_ID" --password "$NOTARY_PASSWORD" --team-id "$NOTARY_TEAM" --wait
+            xcrun stapler staple dist/PeripheralStudio.dmg
+          fi
+      - name: Install from the DMG and remove
+        run: |
+          set -e
+          mnt=$(hdiutil attach -nobrowse -readonly dist/PeripheralStudio.dmg | tail -1 | cut -f3-)
+          test -L "$mnt/Applications"
+          ditto "$mnt/Peripheral Studio.app" "/Applications/Peripheral Studio.app"
+          hdiutil detach "$mnt"
+          v=$(defaults read "/Applications/Peripheral Studio.app/Contents/Info.plist" CFBundleShortVersionString)
+          [ "$v" = "$VERSION" ] || { echo "installed $v, expected $VERSION"; exit 1; }
+          codesign --verify --deep --strict "/Applications/Peripheral Studio.app"
+          lipo -archs "/Applications/Peripheral Studio.app/Contents/MacOS/"*
+          rm -rf "/Applications/Peripheral Studio.app"
+          echo "macOS: copied from the DMG into Applications ($v, universal), verified and removed"
+      - name: Sign the update package
+        if: inputs.sign
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          test -n "$TAURI_SIGNING_PRIVATE_KEY" || { echo "::error::TAURI_SIGNING_PRIVATE_KEY is not set; refusing to release unsigned updates"; exit 1; }
+          npx --yes "$TAURI_CLI" signer sign --app-version "$VERSION" dist/update-macos-universal.app.tar.gz
+          node tools/release/release.mjs verify-file dist/update-macos-universal.app.tar.gz dist/update-macos-universal.app.tar.gz.sig
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installers-macos
+          path: dist/*
+          if-no-files-found: error

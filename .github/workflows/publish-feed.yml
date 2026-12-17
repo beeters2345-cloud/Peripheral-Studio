@@ -1,6 +1,7 @@
-# Runs when a maintainer publishes a release. Verifies every package signature against the public
-# key in the tagged source, then updates the static update feed (stable.json or beta.json on the
-# `update-feed` release) that installed copies read. Drafts and failed builds never get here.
+# Runs when a maintainer publishes a release. Verifies every update package (uploaded to the
+# `update-feed` release with the draft) against the public key in the tagged source, then points the
+# feeds installed copies read (stable-<os>.json, beta-<os>.json, and stable.json / beta.json for
+# 0.1.0) at them. Drafts and failed builds never get here.
 name: Publish update feed
 
 on:
@@ -16,6 +17,8 @@ concurrency:
 
 jobs:
   feed:
+    # Version releases only (not the update-feed release itself).
+    if: startsWith(github.event.release.tag_name, 'v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -29,29 +32,54 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name }}
         run: |
+          v="${TAG#v}"
           mkdir dist
-          gh release download "$TAG" --dir dist --pattern 'latest.json' --pattern 'PeripheralStudio-Setup-x64.exe' --pattern 'PeripheralStudio-Linux-Beta-*'
-          node tools/release/release.mjs verify dist/latest.json dist
-          v=$(node -p "require('./dist/latest.json').version")
-          [ "v$v" = "$TAG" ] || { echo "::error::feed version $v does not match tag $TAG"; exit 1; }
+          # The signed packages and their metadata were put on the update-feed release with the draft.
+          gh release download update-feed --dir dist --pattern "release-$v.json" --pattern "update-$v-*"
+          node tools/release/release.mjs verify "dist/release-$v.json" dist
+          [ "$(node -p "require('./dist/release-$v.json').version")" = "$v" ] || { echo "::error::metadata version does not match $TAG"; exit 1; }
       - name: Update the feed
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
           PRERELEASE: ${{ github.event.release.prerelease }}
         run: |
-          if ! gh release view update-feed >/dev/null 2>&1; then
-            gh release create update-feed --prerelease --title "Update feed (used by the app, do not delete)" \
-              --notes "Static update metadata read by installed copies of Peripheral Studio. Written by the publish-feed workflow."
-          fi
+          v="${TAG#v}"
           mkdir -p cur
           gh release download update-feed --dir cur --pattern '*.json' || true
-          newer() { node -e 'const [a,b]=process.argv.slice(1);const p=v=>{const [m,pre]=v.split("-");return [...m.split(".").map(Number),pre?0:1,pre||""]};const x=p(a),y=p(b);for(let i=0;i<5;i++){if(x[i]>y[i])process.exit(0);if(x[i]<y[i])process.exit(1)}process.exit(1)' "$1" "$2"; }
-          v=$(node -p "require('./dist/latest.json').version")
+          # One feed per operating system, holding only the platforms this release ships, so a
+          # release without (say) a macOS build leaves macOS users on their working version.
+          # stable.json / beta.json keep serving 0.1.0, which reads only those two files.
+          node tools/release/release.mjs split "dist/release-$v.json" split
           upload=()
-          if [ "$PRERELEASE" != "true" ]; then
-            cp dist/latest.json stable.json; upload+=(stable.json)
-          fi
-          beta_cur=$(node -p "try{require('./cur/beta.json').version}catch{'0.0.0'}")
-          if newer "$v" "$beta_cur"; then cp dist/latest.json beta.json; upload+=(beta.json); fi
+          for f in split/*.json; do
+            name=$(basename "$f" .json)          # windows, linux, macos or legacy
+            for ch in stable beta; do
+              [ "$ch" = stable ] && [ "$PRERELEASE" = "true" ] && continue
+              out="$ch-$name.json"; [ "$name" = legacy ] && out="$ch.json"
+              cur=$(node -p "try{require('./cur/$out').version}catch{'0.0.0'}")
+              if [ "$ch" = stable ] || node tools/release/release.mjs newer "$v" "$cur"; then
+                cp "$f" "$out"; upload+=("$out")
+              fi
+            done
+          done
           if [ ${#upload[@]} -gt 0 ]; then gh release upload update-feed "${upload[@]}" --clobber; fi
           echo "published ${upload[*]} for $v"
+      - name: Remove update packages no feed uses any more
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          v="${TAG#v}"
+          rm -rf live && mkdir live
+          gh release download update-feed --dir live --pattern '*.json'
+          node tools/release/release.mjs referenced live/stable*.json live/beta*.json > keep.txt
+          cat keep.txt
+          # Only versioned packages older than this one: never a pending draft's, never a feed's.
+          gh release view update-feed --json assets -q '.assets[].name' | while read -r a; do
+            [[ "$a" =~ ^update-([0-9]+\.[0-9]+\.[0-9]+[^-]*(-[a-z]+\.[0-9]+)?)-(windows|linux|macos) ]] || continue
+            old="${BASH_REMATCH[1]}"
+            grep -qxF "$a" keep.txt && continue
+            grep -qxF "${a%.sig}" keep.txt && continue
+            if node tools/release/release.mjs newer "$v" "$old"; then echo "removing $a"; gh release delete-asset update-feed "$a" -y; fi
+          done

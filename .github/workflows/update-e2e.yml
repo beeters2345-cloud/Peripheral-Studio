@@ -10,12 +10,20 @@ name: Update end-to-end test
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - app/installer/**
+      - app/src/installer/**
+      - app/src-tauri/src/updates.rs
+      - tools/release/**
+      - .github/workflows/update-e2e.yml
   push:
     branches: [main]
     paths:
       - app/src-tauri/src/updates.rs
       - app/src-tauri/tauri.conf.json
-      - app/src-tauri/installer/**
+      - app/installer/**
+      - app/src/installer/**
       - .github/workflows/update-e2e.yml
       - tools/release/**
 
@@ -58,8 +66,8 @@ jobs:
             node tools/release/sync-version.mjs
             printf '\n## [%s] - e2e\n\n- End-to-end test build %s.\n' "$v" "$v" >> CHANGELOG.md
             cfg=$(node -e 'console.log(JSON.stringify({build:{beforeBuildCommand:"pnpm build"},plugins:{updater:{pubkey:process.env.E2E_PUB,dangerousInsecureTransportProtocol:true}}}))')
-            (cd app && npx --yes "$TAURI_CLI" build --bundles nsis --ci --features update-test --config "$cfg")
-            cp target/release/bundle/nsis/*_${v}_x64-setup.exe "e2e/setup-$v.exe"
+            (cd app && npx --yes "$TAURI_CLI" build --no-bundle --ci --features update-test --config "$cfg")
+            bash tools/release/windows-setup.sh "$v" "e2e/setup-$v.exe"
           done
           git checkout -- Cargo.toml app/package.json CHANGELOG.md
 
@@ -68,13 +76,15 @@ jobs:
         run: |
           set -e
           mkdir -p feed-good feed-bad
-          cp e2e/setup-0.0.2.exe feed-good/PeripheralStudio-Setup-x64.exe
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD="" npx --yes "$TAURI_CLI" signer sign -f "$RUNNER_TEMP/e2e.key" -p "" --app-version 0.0.2 feed-good/PeripheralStudio-Setup-x64.exe
-          node tools/release/release.mjs verify-file feed-good/PeripheralStudio-Setup-x64.exe feed-good/PeripheralStudio-Setup-x64.exe.sig "$E2E_PUB"
-          node tools/release/release.mjs manifest 0.0.2 feed-good "$PERIPHERAL_STUDIO_UPDATE_FEED" > feed-good/stable.json
+          # Named as on the update-feed release: update-<version>-windows-x64-setup.exe.
+          pkg=feed-good/update-0.0.2-windows-x64-setup.exe
+          cp e2e/setup-0.0.2.exe "$pkg"
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD="" npx --yes "$TAURI_CLI" signer sign -f "$RUNNER_TEMP/e2e.key" -p "" --app-version 0.0.2 "$pkg"
+          node tools/release/release.mjs verify-file "$pkg" "$pkg.sig" "$E2E_PUB"
+          node tools/release/release.mjs manifest 0.0.2 feed-good "$PERIPHERAL_STUDIO_UPDATE_FEED" > feed-good/stable-windows.json
           cp feed-good/* feed-bad/
-          printf 'tampered' >> feed-bad/PeripheralStudio-Setup-x64.exe
-          if node tools/release/release.mjs verify-file feed-bad/PeripheralStudio-Setup-x64.exe feed-bad/PeripheralStudio-Setup-x64.exe.sig "$E2E_PUB"; then echo "tampering not detected"; exit 1; fi
+          printf 'tampered' >> feed-bad/update-0.0.2-windows-x64-setup.exe
+          if node tools/release/release.mjs verify-file feed-bad/update-0.0.2-windows-x64-setup.exe feed-bad/update-0.0.2-windows-x64-setup.exe.sig "$E2E_PUB"; then echo "tampering not detected"; exit 1; fi
 
       - name: Install 0.0.1 and seed settings
         shell: pwsh

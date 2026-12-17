@@ -7,6 +7,22 @@ into its GitHub release notes and into the in-app "What's new" notice.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-17
+
+### Added
+- A new Windows installer, `PeripheralStudio-Setup.exe`, in Peripheral Studio's own design: welcome, installation folder, desktop and Start menu shortcuts, start with Windows, real progress (percentage, current step, elapsed time) and a finish screen with *Launch Peripheral Studio*. Run again, it updates, repairs, changes options or uninstalls. It is also what Windows Settings opens to uninstall.
+- Silent start at sign-in: no window, no taskbar button and no focus change. The device service and your lighting start first, and the interface is created only when you open it.
+- Closing the window keeps Peripheral Studio in the tray (can be turned off). The tray menu switches profiles, pauses and resumes lighting, checks for updates, opens Settings and exits.
+- A short first-launch guide, which can be skipped.
+- Settings › Start-up and tray, and a refresh button in Settings › Updates that really checks again.
+- A device database for Razer mice, Razer mousepads and AULA keyboards. Only the Razer Naga Pro, AULA F75 and the ASUS TUF A14 keyboard have been tested on real hardware; the others are built from public protocol documentation and are marked unverified.
+- macOS (beta) builds: one universal app for Apple silicon and Intel.
+
+### Changed
+- Each release has three downloads: `PeripheralStudio-Setup.exe` (Windows), `PeripheralStudio.deb` (Linux, beta) and `PeripheralStudio.dmg` (macOS, beta). Update packages and their metadata live on the separate `update-feed` release.
+- Updates are checked shortly after every start, including silent start-ups. Each operating system has its own update feed, so a release that leaves out a beta platform never affects that platform's users.
+- The portable ZIP, AppImage and RPM are no longer offered as downloads. Copies of 0.1.0 installed from the AppImage or RPM keep receiving updates.
+
 ## [0.1.0] - 2026-12-16
 
 First public preview. Windows is the primary platform; Linux builds are a beta.

@@ -6,10 +6,10 @@ import { useEffect, useState } from "react";
 import { hasBackend } from "../backend";
 
 export type Channel = "stable" | "beta";
-export type InstallKind = "installer" | "appimage" | "deb" | "rpm" | "portable" | "development";
+export type InstallKind = "installer" | "appimage" | "macapp" | "deb" | "rpm" | "portable" | "development";
 export type Phase = "idle" | "checking" | "up_to_date" | "available" | "downloading" | "verifying" | "ready" | "installing" | "error" | "disabled";
 
-export interface Prefs { channel: Channel; auto_check: boolean; auto_download: boolean; install_on_quit: boolean }
+export interface Prefs { channel: Channel; auto_check: boolean; auto_download: boolean; install_on_quit: boolean; notify_ready: boolean; show_notes: boolean }
 export interface HistoryEntry { from: string; to: string; at: number; outcome: "installed" | "failed"; detail: string }
 export interface Updated { from: string; to: string; notes: string }
 export interface Status {
@@ -66,13 +66,16 @@ export function useUpdateStatus(): [Snapshot | null, (s: Snapshot | null) => voi
     let live = true;
     let un: (() => void) | undefined;
     updates.state().then((s) => live && setSnap(s));
+    // A window that was hidden (its page asleep) catches up when it is shown again.
+    const onShow = () => document.visibilityState === "visible" && updates.state().then((s) => live && s && setSnap(s));
+    document.addEventListener("visibilitychange", onShow);
     listen<Status>("update-status", (e) => {
       if (!live) return;
       setSnap((prev) => (prev ? { ...prev, status: e.payload } : prev));
       // Stored fields (latest, staged, history) change with the phase: refresh them on transitions.
       if (["ready", "up_to_date", "error", "available", "idle"].includes(e.payload.phase)) updates.state().then((s) => live && s && setSnap(s));
     }).then((u) => (live ? (un = u) : u()));
-    return () => { live = false; un?.(); };
+    return () => { live = false; un?.(); document.removeEventListener("visibilitychange", onShow); };
   }, []);
   return [snap, setSnap];
 }
@@ -111,6 +114,7 @@ export const KIND_LABEL: Record<InstallKind, string> = {
   appimage: "AppImage",
   deb: "DEB package",
   rpm: "RPM package",
+  macapp: "macOS app",
   portable: "Portable",
   development: "Development build",
 };

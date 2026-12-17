@@ -5,6 +5,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { Card } from "../components/Blocks";
 import { Button, Segmented, Toggle } from "../components/Controls";
 import { Progress } from "../components/Activity";
+import { Refresh } from "../components/Icons";
 import { ago, clock, KIND_LABEL, mb, transfer, updates, useUpdateStatus, type Channel, type Prefs, type Snapshot, type Status, type Updated } from "./api";
 
 interface Ctx { snap: Snapshot | null; set: (s: Snapshot | null) => void; openNotes: (v?: string) => void }
@@ -128,12 +129,15 @@ export function UpdatesProvider({ ready, children }: { ready: boolean; children:
   const ctx = useMemo<Ctx>(() => ({ snap, set, openNotes: (v) => setNotesFor(v) }), [snap, set]);
   const s = snap?.status;
   const readyVersion = s?.phase === "ready" ? s.version : null;
-  const showReady = !!readyVersion && snap?.stored.dismissed !== readyVersion && hidden !== readyVersion && snap?.kind !== "portable";
+  const showReady = !!readyVersion && snap?.stored.prefs.notify_ready !== false && snap?.stored.dismissed !== readyVersion && hidden !== readyVersion && snap?.kind !== "portable";
+  const showNotes = snap?.stored.prefs.show_notes !== false;
   return (
     <UpdatesContext.Provider value={ctx}>
       {children}
       {showReady && <ReadyToast version={readyVersion!} onLater={() => { setHidden(readyVersion); updates.later(); }} onNotes={() => setNotesFor(readyVersion!)} />}
-      {updated && <UpdatedNotice u={updated} onClose={() => setUpdated(null)} onFull={() => { setUpdated(null); setNotesFor(undefined); }} />}
+      {updated && (showNotes
+        ? <UpdatedNotice u={updated} onClose={() => setUpdated(null)} onFull={() => { setUpdated(null); setNotesFor(undefined); }} />
+        : <UpdatedToast u={updated} onClose={() => setUpdated(null)} onNotes={() => { setUpdated(null); setNotesFor(updated.to); }} />)}
       {notesFor !== null && <ChangelogModal version={notesFor} onClose={() => setNotesFor(null)} />}
     </UpdatesContext.Provider>
   );
@@ -179,6 +183,20 @@ function UpdatedNotice({ u, onClose, onFull }: { u: Updated; onClose: () => void
   );
 }
 
+/** The quiet form of the "updated" confirmation (release notes after updating turned off). */
+function UpdatedToast({ u, onClose, onNotes }: { u: Updated; onClose: () => void; onNotes: () => void }) {
+  return (
+    <div className="toast upd-toast" role="status" aria-live="polite">
+      <div className="upd-toast-title">Peripheral Studio has been updated</div>
+      <p className="small">You're now running version {u.to}.</p>
+      <div className="modal-actions">
+        <Button onClick={onNotes}>What's new</Button>
+        <Button primary onClick={onClose}>Dismiss</Button>
+      </div>
+    </div>
+  );
+}
+
 /** Navigation bar indicator: only while downloading, verifying, installing or ready. */
 export function UpdateIndicator({ onOpen }: { onOpen: () => void }) {
   const { snap } = useUpdates();
@@ -217,7 +235,7 @@ export function UpdatesSettings() {
   const check = () => { setErr(null); updates.check().then(set).catch((e) => setErr(String(e?.message ?? e))); };
   const restart = () => { setErr(null); updates.restart().catch((e) => setErr(String(e?.message ?? e))); };
   const dev = snap.kind === "development";
-  const selfInstalls = ["installer", "appimage", "deb", "rpm"].includes(snap.kind);
+  const selfInstalls = ["installer", "appimage", "macapp", "deb", "rpm"].includes(snap.kind);
   const latest = stored.latest ?? (s.phase === "up_to_date" ? snap.current : null);
 
   let state = "Not checked yet.";
@@ -226,13 +244,35 @@ export function UpdatesSettings() {
   else if (s.phase === "up_to_date") state = s.message ?? "Peripheral Studio is up to date.";
   else if (s.phase === "available") state = selfInstalls
     ? `Version ${s.version} is available.${p.auto_download ? "" : " Automatic download is off."}`
-    : `Version ${s.version} is available. ${snap.kind === "portable" ? "Portable copies never change themselves: download the new portable ZIP from the Releases page." : ""}`;
-  else if (s.phase === "ready") state = `Version ${s.version} is downloaded, verified and ready. Restart to finish updating${p.install_on_quit && (snap.kind === "installer" || snap.kind === "appimage") ? ", or it installs when you quit from the tray" : ""}.`;
+    : `Version ${s.version} is available. ${snap.kind === "portable" ? "Portable copies never change themselves: install PeripheralStudio-Setup.exe from the Releases page to get automatic updates." : ""}`;
+  else if (s.phase === "ready") state = `Version ${s.version} is downloaded, verified and ready. Restart to finish updating${p.install_on_quit && (snap.kind === "installer" || snap.kind === "appimage" || snap.kind === "macapp") ? ", or it installs when you quit from the tray" : ""}.`;
   else if (s.phase === "error") state = s.error ?? "The last update attempt failed.";
+  const offline = s.phase === "error" && /No connection|Could not reach/.test(s.error ?? "");
+  const last = stored.history[0];
+  const justInstalled = !busy(s) && s.phase !== "error" && s.phase !== "ready" && last?.outcome === "installed" && last.to === snap.current && Date.now() / 1000 - last.at < 86400;
+  const heading = dev ? null
+    : s.phase === "checking" ? "Checking for updates"
+    : s.phase === "downloading" ? "Downloading update"
+    : s.phase === "verifying" ? "Verifying update"
+    : s.phase === "installing" ? "Preparing installation"
+    : s.phase === "ready" ? "Ready to restart"
+    : s.phase === "available" ? "Update available"
+    : offline ? "Internet unavailable"
+    : s.phase === "error" ? "Update failed"
+    : justInstalled ? "Installation successful"
+    : s.phase === "up_to_date" ? "You're up to date"
+    : null;
 
   return (
     <div className="stack">
-      <Card title="Updates" extra={<Button onClick={check} disabled={dev || busy(s)}>Check for Updates</Button>}>
+      <Card title="Updates" extra={
+        <div className="row">
+          <button className="iconbtn" aria-label="Check again now" title="Check again now (asks GitHub, not a cached answer)" onClick={check} disabled={dev || busy(s)}>
+            <Refresh className={s.phase === "checking" ? "spin" : undefined} />
+          </button>
+          <Button onClick={check} disabled={dev || busy(s)}>Check for Updates</Button>
+        </div>
+      }>
         <dl className="kv">
           <dt>Installed version</dt><dd>{snap.current}</dd>
           <dt>Latest available</dt><dd>{latest ?? "Unknown until the first check"}</dd>
@@ -242,6 +282,8 @@ export function UpdatesSettings() {
           <dt>Last successful check</dt><dd>{ago(stored.last_success)}</dd>
         </dl>
         <div className="upd-state">
+          {heading && <div className="upd-sub">{heading}</div>}
+          {justInstalled && <p className="small">Updated from {last.from} to {last.to} {ago(last.at).toLowerCase()}.</p>}
           {busy(s) ? <UpdateProgress s={s} /> : <p className={`small${s.phase === "error" ? " upd-err" : ""}`}>{state}</p>}
           {s.phase === "error" && s.retry_at && <p className="muted small">Next automatic attempt {new Date(s.retry_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.</p>}
           {err && <p className="small upd-err">{err}</p>}
@@ -265,7 +307,7 @@ export function UpdatesSettings() {
           <div className="setting-text"><span className="flabel">Download automatically</span><span className="fnote">{selfInstalls ? "Downloads and verifies new versions at low priority. Nothing is installed until you restart or quit." : "Not available for this installation type."}</span></div>
           <Toggle checked={p.auto_download && selfInstalls} disabled={dev || !selfInstalls} onChange={(v) => save({ auto_download: v })} />
         </div>
-        {(snap.kind === "installer" || snap.kind === "appimage") && (
+        {(snap.kind === "installer" || snap.kind === "appimage" || snap.kind === "macapp") && (
           <div className="setting-row">
             <div className="setting-text"><span className="flabel">Finish updating when I quit</span><span className="fnote">After you choose Later, a ready update installs when you quit from the tray menu.</span></div>
             <Toggle checked={p.install_on_quit} disabled={dev} onChange={(v) => save({ install_on_quit: v })} />
@@ -277,6 +319,14 @@ export function UpdatesSettings() {
             <span className="fnote">Beta releases arrive earlier and may have problems. Switching back to Stable never downgrades: you stay on your version until a newer stable release is published.</span>
           </div>
           <Segmented items={CHANNELS} value={p.channel} onChange={(c) => (c === "beta" && p.channel !== "beta" ? setConfirmBeta(true) : save({ channel: c }))} />
+        </div>
+        <div className="setting-row">
+          <div className="setting-text"><span className="flabel">Tell me when an update is ready</span><span className="fnote">A small notice in the window. The tray menu always offers "Restart to update" once one is ready.</span></div>
+          <Toggle checked={p.notify_ready !== false} disabled={dev} onChange={(v) => save({ notify_ready: v })} />
+        </div>
+        <div className="setting-row">
+          <div className="setting-text"><span className="flabel">Show what's new after updating</span><span className="fnote">The release notes, the first time you open the window after an update. Off: a short confirmation only.</span></div>
+          <Toggle checked={p.show_notes !== false} disabled={dev} onChange={(v) => save({ show_notes: v })} />
         </div>
         {stored.paused_version && <p className="small upd-err">Automatic installs are paused because version {stored.paused_version} did not finish starting. Check for updates to try a newer version.</p>}
       </Card>

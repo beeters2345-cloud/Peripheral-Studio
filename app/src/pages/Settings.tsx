@@ -7,6 +7,7 @@ import { api, type Settings as AppSettings } from "../lighting/api";
 import { invoke } from "@tauri-apps/api/core";
 import { hasBackend, listDevices, type AppInfo } from "../backend";
 import { UpdatesSettings } from "../updates/UpdateUI";
+import { shell, type ShellPrefs, type ShellState } from "../shell";
 
 export type SettingsTab = "general" | "updates" | "hardware" | "about";
 export const SETTINGS_TABS: { id: SettingsTab; label: string }[] = [
@@ -104,22 +105,40 @@ const MOTION: { id: MotionSetting; label: string; title: string }[] = [
   { id: "off", label: "Off", title: "No interface animation" },
 ];
 
-function StartupRow() {
-  const [on, setOn] = useState<boolean | null>(null);
+/** Start-up and tray: the login entry, a silent start, the close button and automatic restoring. */
+function StartupCard() {
+  const [st, setSt] = useState<ShellState | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
     if (!hasBackend()) return;
-    invoke<boolean>("autostart_get").then(setOn).catch((e) => setErr(String(e?.message ?? e)));
+    shell.state().then(setSt).catch((e) => setErr(String(e?.message ?? e)));
   }, []);
-  const set = (v: boolean) => invoke<boolean>("autostart_set", { on: v }).then(setOn).catch((e) => setErr(String(e?.message ?? e)));
-  return (
+  const fail = (e: unknown) => setErr(String((e as Error)?.message ?? e));
+  const save = (next: Partial<ShellPrefs>) => st && shell.setPrefs({ ...st.prefs, ...next }).then((s) => { setErr(null); setSt(s); }).catch(fail);
+  const login = (v: boolean) => shell.setLogin(v).then((on) => { setErr(null); setSt((s) => s && { ...s, login: on }); }).catch(fail);
+  const p = st?.prefs;
+  const row = (label: string, note: string, checked: boolean, onChange: (v: boolean) => void, disabled = false) => (
     <div className="setting-row">
-      <div className="setting-text">
-        <span className="flabel">Launch at startup</span>
-        <span className="fnote">{err ?? "Starts hidden in the tray when you sign in, so your lighting is restored without opening a window."}</span>
-      </div>
-      <Toggle checked={!!on} disabled={on === null} onChange={set} />
+      <div className="setting-text"><span className="flabel">{label}</span><span className="fnote">{note}</span></div>
+      <Toggle checked={checked} disabled={!st || disabled} onChange={onChange} />
     </div>
+  );
+  return (
+    <Card title="Start-up and tray">
+      {row("Launch Peripheral Studio when I sign in",
+        st?.portable ? "This is a portable copy: it is started from its own folder, so move it before turning this on." : "Your lighting is restored as soon as you sign in.",
+        !!st?.login, login)}
+      {row("Start silently in the background",
+        "No window, splash screen or taskbar button at sign-in: Peripheral Studio waits in the tray until you open it.",
+        p?.start_silently ?? true, (v) => save({ start_silently: v }), !st?.login)}
+      {row("Keep running in the tray when the window is closed",
+        "Lighting keeps running. Exit Peripheral Studio from the tray menu. Off: the close button exits and devices return to their own lighting.",
+        p?.close_to_tray ?? true, (v) => save({ close_to_tray: v }))}
+      {row("Restore my lighting automatically",
+        "Applies each device's active profile when Peripheral Studio starts and when the device reconnects or wakes.",
+        p?.restore_lighting ?? true, (v) => save({ restore_lighting: v }))}
+      {err && <p className="small upd-err">{err}</p>}
+    </Card>
   );
 }
 
@@ -154,9 +173,8 @@ export function Settings({ tab }: { tab: SettingsTab }) {
   if (tab === "general") {
     return (
       <div className="stack">
+        <StartupCard />
         <Card title="Application">
-          <FeatureRow f={{ id: "app.tray", page: "general", label: "Keep running in the tray when the window is closed", support: "software", note: "Always on: closing the window hides it. Use Quit in the tray menu to exit." }} />
-          <StartupRow />
           <FeatureRow f={{ id: "app.language", page: "general", label: "Language", support: "not_implemented", note: "English only for now." }} />
         </Card>
         <InterfaceCard />
@@ -172,7 +190,7 @@ export function Settings({ tab }: { tab: SettingsTab }) {
     <div className="stack">
       <Card title="Peripheral Studio">
         <dl className="kv">
-          <dt>Version</dt><dd>{info?.version ?? "Unknown (no backend)"}{info?.beta_platform ? " (Linux beta)" : ""}</dd>
+          <dt>Version</dt><dd>{info?.version ?? "Unknown (no backend)"}{info?.beta_platform ? ` (${info.platform === "macos" ? "macOS" : "Linux"} beta)` : ""}</dd>
           {info?.data_dir && <><dt>Settings folder</dt><dd>{info.data_dir}</dd></>}
           {info?.extension_api != null && <><dt>Extensions</dt><dd>Extension API {info.extension_api}. Community extensions are planned; installed ones are kept in {info.extensions_dir} across updates. Extensions never run code in this version.</dd></>}
           {info?.migration_error && <><dt>Settings upgrade</dt><dd className="upd-err">{info.migration_error}</dd></>}

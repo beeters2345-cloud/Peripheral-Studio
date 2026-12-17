@@ -9,16 +9,18 @@ members = [
     "crates/ps-capture",
     "crates/ps-extensions",
     "crates/ps-devices",
+    "crates/ps-payload",
     "crates/adapters/razer-chroma",
     "crates/adapters/aula-f75",
     "crates/adapters/razer-naga-pro",
     "crates/adapters/asus-tuf-a14",
     "app/src-tauri",
     "app/launcher",
+    "app/installer",
 ]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 license = "Apache-2.0"
 authors = ["Mustafa Munawar"]
@@ -33,6 +35,7 @@ ps-profiles = { path = "crates/ps-profiles" }
 ps-capture = { path = "crates/ps-capture" }
 ps-extensions = { path = "crates/ps-extensions" }
 ps-devices = { path = "crates/ps-devices" }
+ps-payload = { path = "crates/ps-payload" }
 razer-chroma = { path = "crates/adapters/razer-chroma" }
 aula-f75 = { path = "crates/adapters/aula-f75" }
 razer-naga-pro = { path = "crates/adapters/razer-naga-pro" }

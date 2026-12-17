@@ -45,7 +45,7 @@ export function TabStrip({ tabs, active, devices, onSelect, beta }: {
           </button>
         );
       })}
-      {beta && <span className="beta-badge" title="Linux support is a beta: some features are unavailable and device support is not yet verified on hardware">Beta</span>}
+      {beta && <span className="beta-badge" title="Support for this operating system is a beta: some features are unavailable and device support is not yet verified on hardware">Beta</span>}
       <div className="drag" data-tauri-drag-region />
       <div className="winctl">
         <button aria-label="Minimize" onClick={() => win.minimize()}><Minimize /></button>

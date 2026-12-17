@@ -4,7 +4,7 @@
 //! compiled into the app (`plugins.updater.pubkey` in tauri.conf.json), and the signature must
 //! name the announced version, so neither a tampered feed nor an older signed package is accepted.
 //! Feeds are static JSON files attached to the `update-feed` release of the repository
-//! (`stable.json`, `beta.json`), written by the release workflow only after a maintainer publishes
+//! (`stable-<os>.json`, `beta-<os>.json`; `stable.json` / `beta.json` for 0.1.0), written by the release workflow only after a maintainer publishes
 //! a release, so a failed or draft build never reaches users.
 //!
 //! Flow: check (shortly after start-up, every six hours, on request, and with backoff after a
@@ -60,6 +60,8 @@ pub enum InstallKind {
     /// Linux DEB / RPM: installed through the system package manager, which asks for permission.
     Deb,
     Rpm,
+    /// macOS app bundle: replaces itself in place (beta platform).
+    Macapp,
     /// Portable ZIP: never modified; new versions are announced with a download link.
     Portable,
     /// A development build: no update checks at all.
@@ -80,6 +82,7 @@ impl InstallKind {
             Some(BundleType::AppImage) => Self::Appimage,
             Some(BundleType::Deb) => Self::Deb,
             Some(BundleType::Rpm) => Self::Rpm,
+            Some(BundleType::App) if cfg!(target_os = "macos") => Self::Macapp,
             // A raw executable outside an installer (e.g. unzipped): treat as portable.
             _ if cfg!(windows) => Self::Portable,
             _ => Self::Development,
@@ -87,11 +90,11 @@ impl InstallKind {
     }
     /// May the package be downloaded and installed by the app itself?
     pub fn self_installs(self) -> bool {
-        matches!(self, Self::Installer | Self::Appimage | Self::Deb | Self::Rpm)
+        matches!(self, Self::Installer | Self::Appimage | Self::Macapp | Self::Deb | Self::Rpm)
     }
     /// May it be installed without a further question (no system password prompt)?
     pub fn silent_install(self) -> bool {
-        matches!(self, Self::Installer | Self::Appimage)
+        matches!(self, Self::Installer | Self::Appimage | Self::Macapp)
     }
 }
 
@@ -103,11 +106,44 @@ pub struct Prefs {
     pub auto_download: bool,
     /// Finish a staged update when the app is quit from the tray.
     pub install_on_quit: bool,
+    /// Show the "update ready" notice in the window (the tray always says so).
+    pub notify_ready: bool,
+    /// Show what changed the first time the window opens after an update.
+    pub show_notes: bool,
 }
 
 impl Default for Prefs {
     fn default() -> Self {
-        Self { channel: Channel::Stable, auto_check: true, auto_download: true, install_on_quit: true }
+        Self { channel: Channel::Stable, auto_check: true, auto_download: true, install_on_quit: true, notify_ready: true, show_notes: true }
+    }
+}
+
+/// Applies the update choices made in the installer to `updates.json` (before the app starts).
+pub fn apply_install_prefs(ip: &crate::shell::InstallPrefs) {
+    let file = ps_profiles::paths::data_root().join("updates.json");
+    let mut stored: Stored = std::fs::read(&file).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+    let p = &mut stored.prefs;
+    if let Some(v) = ip.auto_check {
+        p.auto_check = v;
+    }
+    if let Some(v) = ip.auto_download {
+        p.auto_download = v;
+    }
+    if let Some(v) = ip.notify_ready {
+        p.notify_ready = v;
+    }
+    if let Some(v) = ip.show_notes {
+        p.show_notes = v;
+    }
+    if let Some(v) = ip.prereleases {
+        p.channel = if v { Channel::Beta } else { Channel::Stable };
+    }
+    if let Some(d) = file.parent() {
+        let _ = std::fs::create_dir_all(d);
+    }
+    let tmp = file.with_extension("json.tmp");
+    if serde_json::to_vec_pretty(&stored).ok().is_some_and(|b| std::fs::write(&tmp, b).is_ok()) {
+        let _ = std::fs::rename(&tmp, &file);
     }
 }
 
@@ -246,12 +282,18 @@ pub fn newer(a: &str, b: &str) -> bool {
 }
 
 /// The feed URLs for a channel, in order of preference. Beta users also see stable releases
-/// (the newest of both wins); stable users never see a pre-release.
+/// (the newest of both wins); stable users never see a pre-release. Each operating system has
+/// its own feed (`stable-windows.json`, `beta-linux.json`, ...), so a release that only ships
+/// some platforms never points the others at a version that does not exist for them.
 pub fn feeds(channel: Channel) -> Vec<String> {
+    feeds_for(channel, std::env::consts::OS)
+}
+
+fn feeds_for(channel: Channel, os: &str) -> Vec<String> {
     let base = feed_base();
     match channel {
-        Channel::Stable => vec![format!("{base}/stable.json")],
-        Channel::Beta => vec![format!("{base}/beta.json"), format!("{base}/stable.json")],
+        Channel::Stable => vec![format!("{base}/stable-{os}.json")],
+        Channel::Beta => vec![format!("{base}/beta-{os}.json"), format!("{base}/stable-{os}.json")],
     }
 }
 
@@ -377,12 +419,22 @@ impl Updates {
     }
 
     fn set_status(&self, f: impl FnOnce(&mut Status)) {
-        let snap = {
+        let (snap, phase_changed) = {
             let mut s = self.status.lock().expect("update status");
+            let before = s.phase.clone();
             f(&mut s);
-            s.clone()
+            (s.clone(), s.phase != before)
         };
         let _ = self.app.emit("update-status", snap);
+        if phase_changed {
+            // The tray offers "Restart to update" once a package is ready.
+            crate::shell::refresh_tray(&self.app);
+        }
+    }
+
+    /// Whether this copy checks for updates at all (not in development builds).
+    pub fn checks_enabled(&self) -> bool {
+        self.kind != InstallKind::Development
     }
 
     fn phase(&self, phase: Phase, version: Option<String>) {
@@ -871,11 +923,12 @@ mod tests {
 
     #[test]
     fn channels_never_mix_unless_chosen() {
-        let s = feeds(Channel::Stable);
+        let s = feeds_for(Channel::Stable, "windows");
         assert_eq!(s.len(), 1);
-        assert!(s[0].ends_with("/stable.json") && s[0].starts_with("https://github.com/"));
-        let b = feeds(Channel::Beta);
-        assert!(b.iter().any(|u| u.ends_with("/beta.json")) && b.iter().any(|u| u.ends_with("/stable.json")));
+        assert!(s[0].ends_with("/stable-windows.json") && s[0].starts_with("https://github.com/"));
+        let b = feeds_for(Channel::Beta, "linux");
+        assert!(b.iter().any(|u| u.ends_with("/beta-linux.json")) && b.iter().any(|u| u.ends_with("/stable-linux.json")));
+        assert!(feeds(Channel::Stable)[0].ends_with(&format!("-{}.json", std::env::consts::OS)));
     }
 
     #[test]
@@ -908,6 +961,7 @@ mod tests {
     fn install_kinds() {
         assert!(InstallKind::Installer.self_installs() && InstallKind::Installer.silent_install());
         assert!(InstallKind::Appimage.silent_install());
+        assert!(InstallKind::Macapp.self_installs() && InstallKind::Macapp.silent_install());
         assert!(InstallKind::Deb.self_installs() && !InstallKind::Deb.silent_install(), "deb asks the system for permission");
         assert!(!InstallKind::Portable.self_installs(), "portable copies are never modified");
         assert!(!InstallKind::Development.self_installs());

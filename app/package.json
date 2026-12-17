@@ -1,14 +1,16 @@
 {
   "name": "peripheral-studio-ui",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "test": "node --test tests/layout.test.mjs",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "build:installer": "tsc --noEmit && vite build --config vite.installer.config.ts",
+    "dev:installer": "vite --config vite.installer.config.ts"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",

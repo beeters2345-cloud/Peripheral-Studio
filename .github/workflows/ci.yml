@@ -62,6 +62,10 @@ jobs:
         working-directory: app
         run: pnpm exec vite build
 
+      - name: Build installer UI
+        working-directory: app
+        run: pnpm exec vite build --config vite.installer.config.ts
+
       - name: Rust tests
         run: cargo test --workspace --locked
 
