@@ -344,9 +344,11 @@ jobs:
       - name: Build PeripheralStudio.dmg
         env:
           IDENTITY: ${{ steps.apple.outputs.identity }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          # Not named APPLE_*: Tauri's bundler notarises whenever those exist, even when empty.
+          # The DMG is notarised below, once, only when every value is configured.
+          NOTARY_ID: ${{ secrets.APPLE_ID }}
+          NOTARY_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          NOTARY_TEAM: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -e
           (cd app/installer && npx --yes "$TAURI_CLI" build --target universal-apple-darwin --bundles app --ci)
@@ -362,9 +364,9 @@ jobs:
           fi
           codesign --verify --deep --strict "$inst"
           hdiutil create -volname "Peripheral Studio" -srcfolder "$root" -fs HFS+ -format UDZO -ov dist/PeripheralStudio.dmg
-          if [ "$IDENTITY" != "-" ] && [ -n "$APPLE_ID" ]; then
+          if [ "$IDENTITY" != "-" ] && [ -n "$NOTARY_ID" ] && [ -n "$NOTARY_PASSWORD" ] && [ -n "$NOTARY_TEAM" ]; then
             codesign --sign "$IDENTITY" --timestamp dist/PeripheralStudio.dmg
-            xcrun notarytool submit dist/PeripheralStudio.dmg --apple-id "$APPLE_ID" --password "$APPLE_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait
+            xcrun notarytool submit dist/PeripheralStudio.dmg --apple-id "$NOTARY_ID" --password "$NOTARY_PASSWORD" --team-id "$NOTARY_TEAM" --wait
             xcrun stapler staple dist/PeripheralStudio.dmg
           fi
       - name: Silent installation test
