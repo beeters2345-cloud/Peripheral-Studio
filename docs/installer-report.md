@@ -71,7 +71,15 @@ Local build (Windows only; this computer cannot build Linux or macOS packages):
 
 Checked locally without installing anything: `PeripheralStudio.exe --silent --method portable` unpacked into a temporary folder whose name has a space and an accented letter. Every file passed its SHA-256 check, the program was byte-identical to the build, `data/install-prefs.json` held the portable choices, and nothing was written to the registry. The folder was then deleted. Neither the installer window nor the installed program was started on this PC.
 
-The Linux `.run` and macOS `.dmg` are built only by `build-installers.yml` on GitHub's Linux and macOS runners. Nothing has been pushed yet, so those workflows have not run.
+The Linux `.run` and macOS `.dmg` cannot be built on Windows. All three were built by GitHub Actions ([installer test run](https://github.com/beeters2345-cloud/Peripheral-Studio/actions/runs/50105102571), unsigned, version 0.1.0 from this branch) and downloaded to `dist-installers/ci/`:
+
+| File | Size | SHA-256 |
+|---|---|---|
+| `windows/PeripheralStudio.exe` | 24.4 MB | `9b0b4240e29b59835ddac7edfd84b901e9158425d8c427b4e76263f4ec3de410` |
+| `linux/PeripheralStudio.run` | 179.9 MB | `9c62d2a1be50990c8d8027776b581996f22897af2503fbf0bb930419db2c74a4` |
+| `macos/PeripheralStudio.dmg` | 19.4 MB | `3e114796e1f7ba47ac04876c9146341475bb4eaf8de233f518dcdb235964fbbd` |
+
+The `update-*` files next to them are the packages automatic updates use.
 
 ## Silent start-up and background behaviour
 
@@ -82,22 +90,30 @@ The Linux `.run` and macOS `.dmg` are built only by `build-installers.yml` on Gi
 
 ## Measured performance
 
-The measurements are produced by `installer-e2e.yml` on a clean `windows-latest` runner:
+Measured by `installer-e2e.yml` on a clean `windows-latest` GitHub runner, from the installed copy started with `--background` ([run 50105102571](https://github.com/beeters2345-cloud/Peripheral-Studio/actions/runs/50105102571); the previous run gave the same picture). No devices are attached to runners.
 
-- start-up marks from the process start;
-- CPU averaged over 60 s in the background;
-- memory;
-- the number of WebView2 processes in the background;
-- the time to open the window from the tray process;
-- how many copies run after a second start.
+| Measurement | Result |
+|---|---|
+| Core started (from process start) | 9 ms |
+| Tray ready | 38 ms |
+| First device scan finished | 280 ms |
+| Idle CPU in the background, 60 s average | 0.08 % of all cores |
+| Memory in the background (working set / private) | 26.6 MB / 7.5 MB |
+| WebView2 processes in the background | 0 |
+| Windows a person could see during the background start | 0 |
+| Opening the window the very first time on a fresh machine | 16.2 s, of which 16.1 s inside WebView2's first start (it creates its profile) |
+| Opening it in a new background copy once WebView2 has run before | 0.50 s (0.47 s creating the window and web view) |
+| Opening it again after closing to the tray | 56 ms |
+| Memory with the window open (main process; WebView2 runs in its own processes) | 41.1 MB |
+| Copies running after a second start | 1 (the second start hands over and exits) |
 
-**They have not been collected yet, because the workflow has not run (nothing has been pushed).** No numbers are given here until it runs.
+How to read the first-open figure: a brand-new virtual machine has never run WebView2, so its first start builds a profile from a cold disk. On a PC in normal use WebView2 is already warm (Edge, Teams, Widgets and others use it), which is the 0.5 s case. Peripheral Studio does not pre-create the web view in the background on purpose: that would cost about 15 MB more memory and several WebView2 processes all day, to save half a second when you open it.
 
-Not measured on purpose:
+Not measured:
 
 - **On this computer:** starting the new build here would have handed over to your running copy, taken focus and touched your devices.
-- **GPU:** GitHub runners have no GPU.
-- **Lighting-restore time:** runners have no peripherals attached.
+- **GPU:** runners have no GPU.
+- **Time to restore lighting:** runners have no peripherals attached. The back end restores lighting as soon as the first device scan (280 ms) finds a device.
 
 ## Tests
 
@@ -111,24 +127,28 @@ Not measured on purpose:
 | `release.mjs` feed splitting and pre-release version ordering | Checked by hand with representative inputs |
 | `.run` builder | Built in Git Bash, extracted, payload byte-identical |
 | Installer screens | Viewed in the browser preview (development stand-in data, clearly marked, never part of a build): welcome, installation type, preferences, progress with details, done, maintenance, Linux welcome |
-| Silent install, repair, uninstall and portable on Windows; AppImage install and uninstall on Linux; DMG install and uninstall on macOS | **Written** into `build-installers.yml`. **Not run yet** (needs a push). |
-| Background start-up measurements | **Written** into `installer-e2e.yml`. **Not run yet**. |
+| Windows (windows-latest): silent Custom install into a folder with a space and an accent, registry entry and version, Start menu shortcut, per-user login entry with `--background`, repair, uninstall keeping settings, portable extraction without registry entries | **Passed** |
+| Linux (Ubuntu 22.04): silent AppImage install into a new folder with a space and an accent, menu entry, login entry with `--background`, uninstall keeping settings | **Passed** |
+| macOS (macos-latest): DMG mounted, silent install into Applications with the right version, uninstall | **Passed** |
+| Background start (Windows): no visible window, no WebView2, one copy after a second start, close to tray hides instead of exiting, `--quit` exits | **Passed** (figures above) |
+| CI on the branch (Rust tests on Windows and Linux, type check, lint, installer UI build) | **Passed** |
 
 ## Status
 
 | Item | Implemented | Compiled | Automatically tested | Manually verified |
 |---|---|---|---|---|
-| Windows installer (all screens, methods, maintenance) | Yes | Yes (local build) | Unit tests; silent CI test pending | Screens in preview only. The installer was not run on this PC, because it would change your installation. |
-| Linux `.run` installer | Yes | Not on this PC (needs Linux) | Pending CI | No |
-| macOS DMG installer | Yes | Not on this PC (needs macOS) | Pending CI | No |
-| Silent background start, tray menu, close to tray | Yes | Yes | Launch-argument tests; CI measurement pending | No: your running copy was not restarted |
+| Windows installer (all screens, methods, maintenance) | Yes | Yes (local and CI) | Unit tests; silent install, repair, uninstall and portable on CI | Screens in preview only. The installer was not run on this PC, because it would change your installation. |
+| Linux `.run` installer | Yes | Yes (CI, Ubuntu 22.04) | Silent AppImage install and uninstall on CI. DEB and RPM installs are not run (CI has no password prompt). | No |
+| macOS DMG installer | Yes | Yes (CI, universal) | Silent install and uninstall on CI | No |
+| Silent background start, tray menu, close to tray | Yes | Yes | Launch-argument tests; background start, single instance, close to tray and `--quit` on CI | No: your running copy was not restarted |
 | First-launch guide | Yes | Yes | Type check | Preview only |
 | Updates: check at every start, refresh, states, per-system feeds, macOS | Yes | Yes (Windows) | Unit tests; update e2e adjusted for the new file names | No |
 | Release workflows | Yes | YAML parses | Pending first run | No |
 
 ## Remaining limitations
 
-- **Linux and macOS have never been compiled.** Linux, macOS and their installers have not yet been compiled by this work; the first CI run will show any platform-specific errors.
+- **Nothing has been tried on a real Linux desktop or Mac.** The Linux and macOS installers pass their silent tests on GitHub's machines, but the installer window itself, a real password prompt and real peripherals have not been tried on either.
+- **The Linux `.run` is large (180 MB).** It carries the AppImage, the DEB, the RPM and its own window, which needs WebKitGTK inside an AppImage. Splitting it per distribution would make it smaller, but you would have to pick the right file to download.
 - **The Windows installer is not code-signed.** SmartScreen warns until a certificate is added: free through the SignPath Foundation, or a paid certificate.
 - **macOS builds are signed ad hoc and not notarised.** Users approve the app once in System Settings. Notarisation needs a paid Apple Developer membership.
 - **Linux needs one manual step.** A downloaded `.run` must be allowed to run (Properties › Permissions, or `sh PeripheralStudio.run`). Browsers do not keep the executable bit, so this cannot be avoided.
@@ -144,3 +164,13 @@ Not measured on purpose:
 | Update signing key (minisign) | Already in place (GitHub secrets). Not regenerated. |
 | Windows code signing | Optional and not set up: `WINDOWS_CERTIFICATE` and `WINDOWS_CERTIFICATE_PASSWORD`. |
 | macOS signing and notarisation | Optional and not set up: `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID`. |
+
+## Problems the GitHub runs found, and their fixes
+
+| Found | Fix |
+|---|---|
+| The login entry went into the machine-wide Run key whenever the app ran elevated, so it started for every user | Always the current user's Run key |
+| The Linux AppImage install failed when its folder did not exist yet | The folder is created, and removed again if the install stops |
+| GitHub retired the `macos-14` runners | `macos-latest` |
+| Tauri's bundler tries to notarise whenever `APPLE_ID` exists, even empty, which failed unsigned builds | Notarisation values are passed under other names, and used only when all are configured |
+| The startup test counted the toolkit's invisible message window as a window | The test counts only windows a person could see, and lists every window of the process |
