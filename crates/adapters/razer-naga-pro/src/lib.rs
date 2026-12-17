@@ -73,6 +73,7 @@ pub fn layout() -> Layout {
             z("logo", "Logo", 57.0, 160.0, 36.0, 36.0, protocol::LED_LOGO as u16),
             z("side", "Side panel (12-button plate)", 8.0, 94.0, 18.0, 72.0, protocol::LED_SIDE as u16),
         ],
+        art: None,
     }
 }
 
@@ -164,6 +165,8 @@ impl Adapter for NagaPro {
             capabilities: capabilities(connection),
             layout: Some(layout()),
             lighting: Some(LightingModel::ZoneRgb),
+            definition: Some("razer-naga-pro".into()),
+            alternatives: Vec::new(),
         }
     }
 }

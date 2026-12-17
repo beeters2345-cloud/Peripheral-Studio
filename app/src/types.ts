@@ -36,7 +36,8 @@ export interface KeyPos {
   w: number;
   h: number;
   led: number | null;
-  shape: "key" | "knob" | "zone" | "round";
+  /** key / knob / round on keyboards; zone, rect, ellipse, led (dot) or strip on mice and mousepads. */
+  shape: "key" | "knob" | "zone" | "round" | "rect" | "ellipse" | "led" | "strip" | "ring";
 }
 
 export interface Layout {
@@ -44,6 +45,27 @@ export interface Layout {
   height: number;
   led_slots: number;
   keys: KeyPos[];
+  /** Model drawing for definition-driven devices (mm for mice and mousepads, key units for keyboards). */
+  art?: Art | null;
+}
+
+export interface ArtPart {
+  kind: "button" | "wheel" | "knob" | "screen" | "indicator" | "cable" | "line" | string;
+  label?: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  r?: number;
+  path?: string | null;
+}
+
+export interface Art {
+  kind: "keyboard" | "mouse" | "mousepad";
+  outline: string;
+  parts: ArtPart[];
+  /** "reference" = checked against dimensions and photos; "approximate" = family outline at the documented size. */
+  accuracy: "reference" | "approximate" | string;
 }
 
 export interface DeviceInfo {
@@ -51,7 +73,7 @@ export interface DeviceInfo {
   adapter: string | null;
   name: string;
   vendor: string;
-  kind: "keyboard" | "mouse" | "receiver" | "other";
+  kind: "keyboard" | "mouse" | "mousepad" | "receiver" | "other";
   connection: "wired" | "receiver" | "bluetooth";
   vid: number;
   pid: number;
@@ -65,6 +87,10 @@ export interface DeviceInfo {
   capabilities: { pages: Page[]; features: Feature[] };
   layout: Layout | null;
   lighting?: import("./lighting/api").LightingModel | null;
+  /** Device-database entry (crates/ps-devices) the device was matched to. */
+  definition?: string | null;
+  /** Other models the same USB ids match: the device page asks which one it is. */
+  alternatives?: string[];
 }
 
 export const SUPPORT_LABEL: Record<Support, string> = {
@@ -91,5 +117,15 @@ export const IDENTITY_LABEL: Record<Identity["state"], string> = {
   deferred: "Check pending (read-only)",
   mismatch: "Unsupported variant (read-only)",
 };
+
+/** Models run by a dedicated, hardware-tested adapter. Every other database model is driven by
+ *  a shared protocol and has not been tested on the device. */
+const TESTED_ADAPTERS = ["aula-f75", "razer-naga-pro", "asus-tuf-a14"];
+
+/** The identity line for a device: a confirmed identity on an untested model is not "Verified". */
+export function identityLabel(d: DeviceInfo): string {
+  if (d.identity.state === "confirmed" && d.adapter && !TESTED_ADAPTERS.includes(d.adapter)) return "Connected · model not yet tested";
+  return IDENTITY_LABEL[d.identity.state];
+}
 
 export const hex4 = (n: number) => n.toString(16).toUpperCase().padStart(4, "0");

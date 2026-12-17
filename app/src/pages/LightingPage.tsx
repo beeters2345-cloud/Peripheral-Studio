@@ -1,6 +1,7 @@
 // LIGHTING page in the Synapse 4 layout: the keyboard on top, then BRIGHTNESS, COLOR CALIBRATION
 // and SWITCH OFF LIGHTING on the left and EFFECTS (Quick Effects | Advanced Effects) on the right. Every change
 // shows on the keyboard at once; there is no Save button.
+import { deviceNoun } from "../devices/DeviceCanvas";
 import { useMemo, useRef, useState } from "react";
 import { Card } from "../components/Blocks";
 import { ColorDropdown } from "../components/ColorPicker";
@@ -27,7 +28,7 @@ export function SyncBar({ toggle = true }: { toggle?: boolean }) {
   let text: string;
   if (!L.backend) text = "Preview only: the Peripheral Studio core is not running.";
   else if (!L.canSend.ok) text = L.canSend.reason;
-  else if (!st) text = `Waiting for the ${L.device.kind === "mouse" ? "mouse" : "keyboard"}…`;
+  else if (!st) text = `Waiting for the ${deviceNoun(L.device)}…`;
   else {
     text = st.message;
     tone = st.state === "error" ? "warn" : st.state === "pending" ? "busy" : st.state === "preview_only" ? "idle" : "ok";
@@ -38,7 +39,7 @@ export function SyncBar({ toggle = true }: { toggle?: boolean }) {
       <span className="synctext" role="status">{text}</span>
       {L.pendingSave && <span className="muted small">Saving profile…</span>}
       {toggle && <Toggle checked={L.hardwareOutput} disabled={!L.backend} onChange={(on) => L.setHardwareOutput(on)}
-        label={`Sync with ${L.device.kind === "mouse" ? "mouse" : "keyboard"}`} />}
+        label={`Sync with ${deviceNoun(L.device)}`} />}
     </div>
   );
 }

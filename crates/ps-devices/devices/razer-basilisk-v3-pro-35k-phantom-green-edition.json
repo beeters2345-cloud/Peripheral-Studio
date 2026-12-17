@@ -1,0 +1,315 @@
+{
+ "id": "razer-basilisk-v3-pro-35k-phantom-green-edition",
+ "vendor": "Razer",
+ "model": "Basilisk V3 Pro 35K Phantom Green Edition",
+ "family": "Basilisk",
+ "kind": "mouse",
+ "usb": [
+  {
+   "vid": "1532",
+   "pid": "00D6",
+   "connection": "wired"
+  },
+  {
+   "vid": "1532",
+   "pid": "00D7",
+   "connection": "receiver"
+  },
+  {
+   "vid": "1532",
+   "pid": "00D8",
+   "connection": "bluetooth",
+   "revision": "Bluetooth (listed under Razer's USB vendor id; some systems report 068E)"
+  }
+ ],
+ "protocol": {
+  "family": "razer",
+  "transaction_id": "0x1F",
+  "frame": "extended",
+  "rows": 1,
+  "cols": 12,
+  "max_dpi": 35000,
+  "polling": [
+   125,
+   500,
+   1000
+  ],
+  "battery": true,
+  "control": [
+   0,
+   1,
+   2
+  ],
+  "reply_wait_us": 31000
+ },
+ "status": "partial",
+ "features": {
+  "lighting": {
+   "status": "unverified",
+   "note": "Software-rendered effects streamed as volatile frames, as on the verified Naga Pro."
+  },
+  "zones": {
+   "status": "unverified",
+   "note": "12 independently addressable LEDs in 2 zone(s)."
+  },
+  "dpi": {
+   "status": "unverified",
+   "note": "100 to 35000 DPI."
+  },
+  "dpi_stages": {
+   "status": "not_implemented"
+  },
+  "polling": {
+   "status": "unverified",
+   "note": "125 Hz, 500 Hz, 1000 Hz."
+  },
+  "battery": {
+   "status": "unverified",
+   "note": "Battery level and charging state (read only)."
+  },
+  "remap": {
+   "status": "not_implemented"
+  },
+  "macros": {
+   "status": "not_implemented"
+  }
+ },
+ "size": [
+  75.4,
+  130
+ ],
+ "art": {
+  "kind": "mouse",
+  "outline": "M37.7 0.4C47.7 0.4 61.8 1.8 67.7 9.1C73.6 16.4 72.0 32.7 73.1 44.2C74.2 55.7 75.1 66.3 74.3 78.0C73.4 89.7 74.0 105.8 67.9 114.4C61.8 123.0 47.5 129.2 37.7 129.6C27.9 130.0 15.1 125.2 9.0 117.0C3.0 108.8 1.9 92.3 1.1 80.6C0.4 68.9 3.4 58.7 4.5 46.8C5.6 34.9 2.2 16.8 7.7 9.1C13.2 1.4 27.7 0.4 37.7 0.4Z",
+  "parts": [
+   {
+    "kind": "line",
+    "label": "Button split",
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "r": 0,
+    "path": "M37.7 1V46.8"
+   },
+   {
+    "kind": "line",
+    "label": "Button edge",
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "r": 0,
+    "path": "M7.5 54.6Q37.7 44.2 67.9 54.6"
+   },
+   {
+    "kind": "button",
+    "label": "DPI stage up",
+    "x": 34.2,
+    "y": 37.8,
+    "w": 7,
+    "h": 5,
+    "r": 1.5
+   },
+   {
+    "kind": "button",
+    "label": "DPI stage down",
+    "x": 34.2,
+    "y": 45.6,
+    "w": 7,
+    "h": 5,
+    "r": 1.5
+   },
+   {
+    "kind": "button",
+    "label": "Scroll mode toggle",
+    "x": 34.2,
+    "y": 49.5,
+    "w": 7,
+    "h": 5,
+    "r": 1.5
+   },
+   {
+    "kind": "wheel",
+    "label": "Scroll wheel",
+    "x": 34.2,
+    "y": 18.5,
+    "w": 7,
+    "h": 15,
+    "r": 3.5
+   },
+   {
+    "kind": "button",
+    "label": "Side forward (mouse 5)",
+    "x": 1.2,
+    "y": 35.0,
+    "w": 3,
+    "h": 8,
+    "r": 1.2
+   },
+   {
+    "kind": "button",
+    "label": "Side back (mouse 4)",
+    "x": 1.2,
+    "y": 58.4,
+    "w": 3,
+    "h": 8,
+    "r": 1.2
+   },
+   {
+    "kind": "button",
+    "label": "Sniper / clutch (removable paddle)",
+    "x": 1.2,
+    "y": 24.6,
+    "w": 3,
+    "h": 8,
+    "r": 1.2
+   }
+  ],
+  "accuracy": "approximate"
+ },
+ "zones": [
+  {
+   "id": "wheel",
+   "label": "Scroll wheel",
+   "led": 0,
+   "x": 34.7,
+   "y": 19.5,
+   "w": 6,
+   "h": 13,
+   "shape": "rect"
+  },
+  {
+   "id": "led-strip-1",
+   "label": "Underglow 1",
+   "led": 1,
+   "x": 0.5,
+   "y": 61.0,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-2",
+   "label": "Underglow 2",
+   "led": 2,
+   "x": 1.0,
+   "y": 77.8,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-3",
+   "label": "Underglow 3",
+   "led": 3,
+   "x": 1.5,
+   "y": 94.7,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-4",
+   "label": "Underglow 4",
+   "led": 4,
+   "x": 8.1,
+   "y": 109.0,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-5",
+   "label": "Underglow 5",
+   "led": 5,
+   "x": 19.4,
+   "y": 121.5,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-6",
+   "label": "Underglow 6",
+   "led": 6,
+   "x": 35.7,
+   "y": 122.8,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-7",
+   "label": "Underglow 7",
+   "led": 7,
+   "x": 52.0,
+   "y": 121.5,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-8",
+   "label": "Underglow 8",
+   "led": 8,
+   "x": 63.3,
+   "y": 109.0,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-9",
+   "label": "Underglow 9",
+   "led": 9,
+   "x": 69.9,
+   "y": 94.7,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-10",
+   "label": "Underglow 10",
+   "led": 10,
+   "x": 70.4,
+   "y": 77.8,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-11",
+   "label": "Underglow 11",
+   "led": 11,
+   "x": 70.9,
+   "y": 61.0,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  }
+ ],
+ "limitations": [
+  "OpenRazer and OpenRGB disagree on this model's LED count (12 or 13); Peripheral Studio follows OpenRGB's zone list. Check every zone with Identify lighting zones.",
+  "The position and running direction of the individual LEDs are estimated from photos: check them with Identify lighting zones.",
+  "Lighting and settings over Bluetooth are untested.",
+  "Button remapping and macros are not implemented yet."
+ ],
+ "sources": [
+  "openrazer driver/razermouse_driver.c: USB_DEVICE_ID_RAZER_BASILISK_V3_PRO_35K_PHANTOM_GREEN_EDITION_WIRED (razer_attr_* switch cases, probe)",
+  "openrazer daemon/openrazer_daemon/hardware/mouse.py: class RazerBasiliskV3Pro35KPhantomGreenEditionWired",
+  "OpenRGB Controllers/RazerController/RazerDevices.cpp: basilisk_v3_pro_35k_pg_wired_device (RAZER_BASILISK_V3_PRO_35K_PG_WIRED_PID)",
+  "OpenRGB RazerControllerDetect.cpp: REGISTER_HID_DETECTOR for RAZER_BASILISK_V3_PRO_35K_PG_WIRED_PID",
+  "openrazer driver/razermouse_driver.c: USB_DEVICE_ID_RAZER_BASILISK_V3_PRO_35K_PHANTOM_GREEN_EDITION_WIRELESS (razer_attr_* switch cases, probe)",
+  "openrazer daemon/openrazer_daemon/hardware/mouse.py: class RazerBasiliskV3Pro35KPhantomGreenEditionWireless",
+  "OpenRGB Controllers/RazerController/RazerDevices.cpp: basilisk_v3_pro_35k_pg_wireless_device (RAZER_BASILISK_V3_PRO_35K_PG_WIRELESS_PID)",
+  "OpenRGB RazerControllerDetect.cpp: REGISTER_HID_DETECTOR for RAZER_BASILISK_V3_PRO_35K_PG_WIRELESS_PID",
+  "OpenRGB Controllers/RazerController/RazerDevices.cpp: basilisk_v3_pro_35k_pg_bluetooth_device (RAZER_BASILISK_V3_PRO_35K_PG_BLUETOOTH_PID)",
+  "https://www.mousespecs.org/razer-basilisk-v3-pro",
+  "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp",
+  "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py",
+  "research/devices/razer-protocol.md"
+ ],
+ "generated": "Generated by tools/devices/gen_razer.py"
+}

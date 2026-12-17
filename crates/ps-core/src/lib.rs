@@ -21,6 +21,7 @@ pub enum Connection {
 pub enum DeviceKind {
     Keyboard,
     Mouse,
+    Mousepad,
     Receiver,
     Other,
 }
@@ -166,6 +167,44 @@ pub struct Layout {
     /// Number of LED slots in the device's colour tables (may exceed the number of keys).
     pub led_slots: u16,
     pub keys: Vec<KeyPos>,
+    /// Model drawing (outline and unlit details) for definition-driven devices; `None` for the
+    /// devices with a hand-drawn canvas (F75, Naga Pro, ASUS keyboard).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub art: Option<Art>,
+}
+
+/// An original, simplified drawing of a device in the same units as its [`Layout`]
+/// (millimetres for mice and mousepads, key units for keyboards).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Art {
+    /// `keyboard`, `mouse` or `mousepad`.
+    pub kind: String,
+    /// Body outline as an SVG path in layout units.
+    pub outline: String,
+    /// Unlit details: buttons, scroll wheel, knob, screen, cable, indicators.
+    #[serde(default)]
+    pub parts: Vec<ArtPart>,
+    /// How the drawing was made: `reference` (checked against dimensions and photos) or
+    /// `approximate` (family outline scaled to the documented size).
+    pub accuracy: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ArtPart {
+    /// `button`, `wheel`, `knob`, `screen`, `indicator`, `cable`, `line`.
+    pub kind: String,
+    #[serde(default)]
+    pub label: String,
+    pub x: f32,
+    pub y: f32,
+    pub w: f32,
+    pub h: f32,
+    /// Corner radius (rectangles) in layout units.
+    #[serde(default)]
+    pub r: f32,
+    /// Free-form SVG path for `line` parts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
 }
 
 impl Layout {
@@ -206,6 +245,12 @@ pub struct DeviceInfo {
     /// What the lighting hardware can show; `None` for devices without lighting support.
     #[serde(default)]
     pub lighting: Option<LightingModel>,
+    /// Device-database entry this device was matched to (`ps-devices`), if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub definition: Option<String>,
+    /// Other database entries the USB ids also match: the UI offers a model choice.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub alternatives: Vec<String>,
 }
 
 /// What a device's lighting hardware can physically show. The UI and the output path adapt to it:
@@ -249,11 +294,20 @@ pub struct ProbeContext {
     /// devices: Naga Pro lighting, ASUS keyboard). Without it they are recognised but never
     /// sent anything, not even a read-only probe.
     pub permitted: Vec<String>,
+    /// Models the owner chose for devices whose USB ids several products share:
+    /// (`VVVV:PPPP`, definition id).
+    pub chosen: Vec<(String, String)>,
 }
 
 impl ProbeContext {
     pub fn permitted(&self, adapter: &str) -> bool {
         self.permitted.iter().any(|a| a == adapter)
+    }
+
+    /// The model the owner chose for these ids, if any.
+    pub fn chosen(&self, vid: u16, pid: u16) -> Option<&str> {
+        let key = format!("{vid:04X}:{pid:04X}");
+        self.chosen.iter().find(|(k, _)| *k == key).map(|(_, d)| d.as_str())
     }
 
     pub fn running(&self, exe: &str) -> bool {
@@ -267,6 +321,11 @@ pub trait Adapter: Send + Sync {
     fn id(&self) -> &'static str;
     /// Whether this adapter handles collections with these USB ids.
     fn claims(&self, vid: u16, pid: u16) -> bool;
+    /// Whether this adapter handles this collection. Defaults to the USB ids; adapters for ids
+    /// shared between products also check the product string here.
+    fn claims_collection(&self, c: &Collection) -> bool {
+        self.claims(c.vid, c.pid)
+    }
     /// Describes one physical device from all of its collections.
     fn describe(&self, physical_id: &str, collections: &[Collection], ctx: &ProbeContext) -> DeviceInfo;
 }
@@ -281,6 +340,8 @@ pub enum Error {
     Unconfirmed,
     #[error("unexpected reply: {0}")]
     Reply(String),
+    #[error("not supported: {0}")]
+    Unsupported(String),
 }
 
 pub type Result<T> = std::result::Result<T, Error>;

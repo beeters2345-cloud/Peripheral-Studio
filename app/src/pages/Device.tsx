@@ -5,6 +5,7 @@ import { DeviceArt } from "../devices/Illustrations";
 import { ProfileBar } from "../lighting/ProfileBar";
 import { LightingPage } from "./LightingPage";
 import { StudioPage } from "./StudioPage";
+import { ModelChooser, PerformanceCard } from "../devices/PerformanceCard";
 import { CONNECTION_LABEL, hex4, type DeviceInfo } from "../types";
 
 /** Groups shown as cards on each page, in Synapse's order. Features not listed fall into "Other". */
@@ -54,7 +55,10 @@ export function DevicePage({ device, page, onPage }: { device: DeviceInfo; page:
   const editor = device.layout && page === "lighting";
   const features = device.capabilities.features.filter((f) => f.page === page);
   const groups = GROUPS[page] ?? [{ title: page, prefix: [""] }];
-  const showArt = !editor && (page === "customize" || page === "lighting");
+  const showArt = !editor && (page === "customize" || page === "lighting" || page === "about");
+  // Database-driven Razer mice read and set DPI and polling here (the Naga Pro and F75 have their
+  // own adapters, whose performance controls are not built yet).
+  const dbMouse = !!device.definition && device.definition === device.adapter && device.vendor === "Razer" && device.adapter !== "razer-naga-pro";
   return (
     <>
       {device.identity.state !== "confirmed" && (
@@ -71,6 +75,8 @@ export function DevicePage({ device, page, onPage }: { device: DeviceInfo; page:
           </Notice>
         </div>
       )}
+      {(device.alternatives?.length ?? 0) > 0 && <div className="stack"><ModelChooser device={device} /></div>}
+      {page === "performance" && dbMouse && device.identity.state === "confirmed" && <div className="stack"><PerformanceCard device={device} /></div>}
       {showArt && (
         <div className="illustration"><DeviceArt device={device} size="page" /></div>
       )}

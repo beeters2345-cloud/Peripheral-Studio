@@ -1,6 +1,7 @@
 // Where a device stands, step by step: detected → authorised → connected → synchronised →
 // responding (or a communication failure), from the core's own record of what the device
 // acknowledged. Steps that need the owner carry the one action that completes them.
+import { deviceNoun } from "../devices/DeviceCanvas";
 import { useEffect, useState } from "react";
 import { Card } from "../components/Blocks";
 import { api, type Diagnostics, type DiagStep } from "./api";
@@ -11,7 +12,7 @@ const MARK: Record<DiagStep["state"], string> = { ok: "✓", wait: "…", action
 export function ConnectionCard() {
   const L = useLighting();
   const [diag, setDiag] = useState<Diagnostics | null>(null);
-  const noun = L.device.kind === "mouse" ? "mouse" : "keyboard";
+  const noun = deviceNoun(L.device);
 
   useEffect(() => {
     if (!L.backend) return;

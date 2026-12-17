@@ -8,6 +8,8 @@ members = [
     "crates/ps-profiles",
     "crates/ps-capture",
     "crates/ps-extensions",
+    "crates/ps-devices",
+    "crates/adapters/razer-chroma",
     "crates/adapters/aula-f75",
     "crates/adapters/razer-naga-pro",
     "crates/adapters/asus-tuf-a14",
@@ -30,6 +32,8 @@ ps-rgb = { path = "crates/ps-rgb" }
 ps-profiles = { path = "crates/ps-profiles" }
 ps-capture = { path = "crates/ps-capture" }
 ps-extensions = { path = "crates/ps-extensions" }
+ps-devices = { path = "crates/ps-devices" }
+razer-chroma = { path = "crates/adapters/razer-chroma" }
 aula-f75 = { path = "crates/adapters/aula-f75" }
 razer-naga-pro = { path = "crates/adapters/razer-naga-pro" }
 asus-tuf-a14 = { path = "crates/adapters/asus-tuf-a14" }

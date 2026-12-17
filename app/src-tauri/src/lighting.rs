@@ -156,6 +156,23 @@ pub struct Settings {
     /// Caps Lock indicator drawn over streamed lighting on the F75.
     #[serde(default)]
     pub caps_indicator: CapsIndicator,
+    /// Models the owner picked for devices whose USB ids several products share
+    /// (`VVVV:PPPP` → device-database id).
+    #[serde(default)]
+    pub chosen_models: std::collections::BTreeMap<String, String>,
+}
+
+/// Sensitivity, polling and battery of a database-driven mouse (read from the device).
+#[derive(Debug, Clone, Serialize)]
+pub struct Performance {
+    pub dpi: Option<(u16, u16)>,
+    pub max_dpi: u32,
+    pub polling: Option<u32>,
+    pub rates: Vec<u32>,
+    pub battery: Option<u8>,
+    pub charging: Option<bool>,
+    /// What could not be read, in plain words.
+    pub errors: Vec<String>,
 }
 
 /// The F75's Caps Lock key lights up in its firmware effects. While Peripheral Studio streams live
@@ -227,6 +244,17 @@ pub const LIGHTING_ADAPTERS: &[&str] = &["aula-f75", razer_naga_pro::ADAPTER, as
 /// Adapters whose hardware contact needs the owner's explicit permission first.
 pub const PERMISSION_ADAPTERS: &[&str] = &[razer_naga_pro::ADAPTER, asus_tuf_a14::ADAPTER];
 
+/// Whether this adapter (or device-database model) gets lighting output and calibration.
+pub fn is_lighting_adapter(a: &str) -> bool {
+    LIGHTING_ADAPTERS.contains(&a) || ps_devices::get(a).is_some_and(|d| razer_chroma::lighting_model(d).is_some())
+}
+
+/// Whether the first hardware contact with this adapter (or model) needs the owner's permission.
+/// Every database model Peripheral Studio can control does.
+pub fn needs_permission(a: &str) -> bool {
+    PERMISSION_ADAPTERS.contains(&a) || (razer_chroma::is_model(a) && ps_devices::get(a).is_some_and(|d| d.controllable()))
+}
+
 enum Msg {
     Target(Target),
     Power(Power),
@@ -267,6 +295,8 @@ struct Session {
 /// An open device without firmware effects.
 enum Soft {
     Naga(razer_naga_pro::Naga<FeatureChannel>),
+    /// Any Razer mouse or mousepad driven from the device database.
+    Razer(razer_chroma::Razer<FeatureChannel>),
     Asus(asus_tuf_a14::Backlight<asus_tuf_a14::acpi::SystemAcpi>),
 }
 
@@ -305,6 +335,7 @@ impl Lighting {
         let store = ProfileStore::new(ProfileStore::default_root());
         let settings: Settings = settings;
         ps_discovery::set_permitted(settings.permitted.clone());
+        ps_discovery::set_chosen(settings.chosen_models.iter().map(|(k, v)| (k.clone(), v.clone())).collect());
         Arc::new(Self {
             app,
             devices,
@@ -327,7 +358,7 @@ impl Lighting {
     // ---- calibration ------------------------------------------------------------------------
 
     pub fn calibration_state(&self, adapter: &str) -> Result<CalibrationState, String> {
-        if !LIGHTING_ADAPTERS.contains(&adapter) {
+        if !is_lighting_adapter(adapter) {
             return Err("Calibration is not available for this device.".into());
         }
         let mut m = self.calibration.lock().map_err(|_| "calibration lock")?;
@@ -343,7 +374,7 @@ impl Lighting {
 
     /// Stores the presets and applies the active one to every connected keyboard of the model.
     pub fn save_calibration(&self, adapter: &str, state: CalibrationState) -> Result<CalibrationState, String> {
-        if !LIGHTING_ADAPTERS.contains(&adapter) {
+        if !is_lighting_adapter(adapter) {
             return Err("Calibration is not available for this device.".into());
         }
         let saved = self.store.save_calibration(adapter, state).map_err(|e| e.to_string())?;
@@ -375,7 +406,7 @@ impl Lighting {
     // ---- adaptive hardware compensation -----------------------------------------------------
 
     pub fn adaptive_state(&self, adapter: &str) -> Result<AdaptiveState, String> {
-        if !LIGHTING_ADAPTERS.contains(&adapter) {
+        if !is_lighting_adapter(adapter) {
             return Err("Adaptive calibration is not available for this device.".into());
         }
         let mut m = self.adaptive.lock().map_err(|_| "adaptive lock")?;
@@ -391,7 +422,7 @@ impl Lighting {
 
     /// Stores the profiles and applies the active one to every connected device of the model.
     pub fn save_adaptive(&self, adapter: &str, state: AdaptiveState) -> Result<AdaptiveState, String> {
-        if !LIGHTING_ADAPTERS.contains(&adapter) {
+        if !is_lighting_adapter(adapter) {
             return Err("Adaptive calibration is not available for this device.".into());
         }
         let saved = self.store.save_adaptive(adapter, state).map_err(|e| e.to_string())?;
@@ -471,7 +502,7 @@ impl Lighting {
             s.hardware_output.insert(adapter.to_string(), on);
             // Switching Sync on is the owner's explicit consent for this device: it also grants
             // the hardware permission, so one switch activates it (Settings shows the same switch).
-            if on && PERMISSION_ADAPTERS.contains(&adapter) && !s.permitted.iter().any(|a| a == adapter) {
+            if on && needs_permission(adapter) && !s.permitted.iter().any(|a| a == adapter) {
                 s.permitted.push(adapter.to_string());
             }
             ps_discovery::set_permitted(s.permitted.clone());
@@ -488,7 +519,7 @@ impl Lighting {
     /// Records the owner's permission for the first hardware contact with a Stage 4 device (or
     /// withdraws it). Discovery then runs the read-only identity check; output still needs sync.
     pub fn set_permitted(&self, adapter: &str, on: bool) -> Result<Settings, String> {
-        if !PERMISSION_ADAPTERS.contains(&adapter) {
+        if !needs_permission(adapter) {
             return Err("This device needs no separate permission.".into());
         }
         let s = self.update_settings(|s| {
@@ -502,6 +533,86 @@ impl Lighting {
         ps_discovery::set_permitted(s.permitted.clone());
         self.recheck_all();
         Ok(s)
+    }
+
+    /// Records which model a device with shared USB ids is (`None` forgets the choice).
+    pub fn set_model(&self, vid: u16, pid: u16, definition: Option<String>) -> Result<Settings, String> {
+        let key = format!("{vid:04X}:{pid:04X}");
+        if let Some(d) = &definition {
+            let def = ps_devices::get(d).ok_or("Unknown model.")?;
+            if def.matches(vid, pid).is_none() {
+                return Err("That model does not use these USB ids.".into());
+            }
+        }
+        let s = self.update_settings(|s| match definition {
+            Some(d) => {
+                s.chosen_models.insert(key, d);
+            }
+            None => {
+                s.chosen_models.remove(&key);
+            }
+        })?;
+        ps_discovery::set_chosen(s.chosen_models.iter().map(|(k, v)| (k.clone(), v.clone())).collect());
+        self.recheck_all();
+        Ok(s)
+    }
+
+    // ---- performance (database Razer mice) -------------------------------------------------
+
+    fn razer_open(&self, device: &str) -> Result<(razer_chroma::Razer<FeatureChannel>, &'static ps_devices::Definition), String> {
+        let d = self.device(device)?;
+        let a = d.adapter.clone().unwrap_or_default();
+        if !razer_chroma::is_model(&a) {
+            return Err("Sensitivity and polling are not available for this device.".into());
+        }
+        // Reads and explicit setting changes need permission and a confirmed identity, not Sync.
+        self.check_access(&d, false)?;
+        let def = ps_devices::get(&a).ok_or("unknown model")?;
+        let cols: Vec<_> = ps_hid::snapshot().map_err(|e| e.to_string())?.into_iter().filter(|c| c.physical_id == d.id).collect();
+        let (r, _) = razer_chroma::open_verified(def, d.connection, &cols).map_err(|e| e.to_string())?;
+        Ok((r, def))
+    }
+
+    /// Reads DPI, polling rate and battery. Read-only.
+    pub fn performance(&self, device: &str) -> Result<Performance, String> {
+        let (mut r, def) = self.razer_open(device)?;
+        let p = def.razer().expect("razer model").clone();
+        let _bus = razer_chroma::BUS.lock();
+        let mut errors = Vec::new();
+        let dpi = if p.max_dpi > 0 { r.dpi().map_err(|e| errors.push(format!("DPI: {e}"))).ok() } else { None };
+        let polling = if p.polling.is_empty() { None } else { r.polling().map_err(|e| errors.push(format!("Polling rate: {e}"))).ok() };
+        let (battery, charging) = if p.battery {
+            match r.battery() {
+                Ok((b, c)) => (Some(b), Some(c)),
+                Err(e) => {
+                    errors.push(format!("Battery: {e}"));
+                    (None, None)
+                }
+            }
+        } else {
+            (None, None)
+        };
+        Ok(Performance { dpi, max_dpi: p.max_dpi, polling, rates: p.polling.clone(), battery, charging, errors })
+    }
+
+    /// Sets the DPI on the owner's explicit request (validated against the sensor's range).
+    pub fn set_dpi(&self, device: &str, x: u16, y: u16) -> Result<Performance, String> {
+        {
+            let (mut r, _) = self.razer_open(device)?;
+            let _bus = razer_chroma::BUS.lock();
+            r.set_dpi(x, y).map_err(|e| e.to_string())?;
+        }
+        self.performance(device)
+    }
+
+    /// Sets the polling rate on the owner's explicit request (only rates the model offers).
+    pub fn set_polling(&self, device: &str, hz: u32) -> Result<Performance, String> {
+        {
+            let (mut r, _) = self.razer_open(device)?;
+            let _bus = razer_chroma::BUS.lock();
+            r.set_polling(hz).map_err(|e| e.to_string())?;
+        }
+        self.performance(device)
     }
 
     pub fn set_side_plate(&self, plate: razer_naga_pro::SidePlate) -> Result<Settings, String> {
@@ -535,7 +646,11 @@ impl Lighting {
     /// Gate shared by every read or write on the device.
     fn check_access(&self, d: &DeviceInfo, writing: bool) -> Result<(), String> {
         let adapter = d.adapter.as_deref().unwrap_or("");
-        let what = if d.kind == ps_core::DeviceKind::Mouse { "mouse" } else { "keyboard" };
+        let what = match d.kind {
+            ps_core::DeviceKind::Mouse => "mouse",
+            ps_core::DeviceKind::Mousepad => "mousepad",
+            _ => "keyboard",
+        };
         match adapter {
             "aula-f75" if d.connection != ps_core::Connection::Wired => {
                 return Err("Lighting control is available for the AULA F75 over the cable only.".into());
@@ -544,7 +659,10 @@ impl Lighting {
             a if a == razer_naga_pro::ADAPTER && d.connection == ps_core::Connection::Bluetooth => {
                 return Err("Lighting over Bluetooth is not supported on this mouse. Use the cable or the HyperSpeed receiver.".into());
             }
-            a if PERMISSION_ADAPTERS.contains(&a) => {
+            a if razer_chroma::is_model(a) && d.connection == ps_core::Connection::Bluetooth => {
+                return Err(format!("Control over Bluetooth is untested for this {what}. Use the cable or the HyperSpeed receiver."));
+            }
+            a if needs_permission(a) => {
                 if !self.settings().permitted.iter().any(|p| p == a) {
                     return Err(format!("Turn on Sync with {what} to let Peripheral Studio control it. Until then changes show in the preview only."));
                 }
@@ -728,7 +846,7 @@ impl Lighting {
             }
         }
         // A newly connected device gets its active profile straight away.
-        for d in list.iter().filter(|d| d.layout.is_some() && d.adapter.as_deref().is_some_and(|a| LIGHTING_ADAPTERS.contains(&a))) {
+        for d in list.iter().filter(|d| d.layout.is_some() && d.adapter.as_deref().is_some_and(is_lighting_adapter)) {
             let adapter = d.adapter.clone().unwrap_or_default();
             let known = self.sessions.lock().map(|s| s.contains_key(&d.id)).unwrap_or(true);
             if !known && let Some((target, power)) = self.active_target(&adapter) {
@@ -834,7 +952,13 @@ impl Lighting {
         // frame it shows is exactly one interval further on (rendering at 30 fps for a mouse that
         // takes one frame per 46 ms made the animation advance unevenly: visible as stutter).
         // The Naga takes one every 23 ms over the cable, 46 ms over the receiver.
-        let frame_time = if adapter == razer_naga_pro::ADAPTER { razer_naga_pro::frame_interval(d.connection) } else { FRAME_TIME };
+        let frame_time = if adapter == razer_naga_pro::ADAPTER {
+            razer_naga_pro::frame_interval(d.connection)
+        } else if let Some(p) = ps_devices::get(&adapter).and_then(|def| def.razer()) {
+            razer_chroma::Timing::for_params(p, d.connection).frame_interval
+        } else {
+            FRAME_TIME
+        };
         let mut period_stats = Timing::new("render period", &device);
         let mut work_stats = Timing::new("render work", &device);
         let mut last_tick = Instant::now();
@@ -1185,7 +1309,7 @@ impl Lighting {
                 std::thread::sleep(Duration::from_millis(5));
                 continue;
             };
-            let naga = matches!(handle, Some(Soft::Naga(_)));
+            let naga = matches!(handle, Some(Soft::Naga(_) | Soft::Razer(_)));
             if naga && seq == sent_seq {
                 // Already sent: wait for the next rendered frame (the controller renders one every
                 // 46 ms, still ones too, so the mouse's once-a-second keepalive still happens).
@@ -1231,6 +1355,33 @@ impl Lighting {
                             Ok(())
                         }
                         // Not yet 46 ms since the last frame: keep this one and send it when due.
+                        Ok(_) => Ok(()),
+                        Err(e) => Err(e.to_string()),
+                    }
+                }
+                Soft::Razer(r) => {
+                    let mut c = vec![[0u8; 3]; r.leds()];
+                    for (i, px) in frame.iter().take(c.len()).enumerate() {
+                        c[i] = [px.r, px.g, px.b];
+                    }
+                    let _bus = razer_chroma::BUS.lock();
+                    let t0 = Instant::now();
+                    match r.frame(&c) {
+                        Ok(razer_chroma::FrameResult::Sent) => {
+                            tx_stats.add(t0.elapsed());
+                            if let Some(l) = last_send {
+                                gap_stats.add(t0 - l);
+                            }
+                            last_send = Some(t0);
+                            sent_seq = seq;
+                            self.confirm(&device);
+                            self.report(&device, SyncState::Streaming, "Live: the device acknowledges every frame.");
+                            Ok(())
+                        }
+                        Ok(razer_chroma::FrameResult::Unchanged) => {
+                            sent_seq = seq;
+                            Ok(())
+                        }
                         Ok(_) => Ok(()),
                         Err(e) => Err(e.to_string()),
                     }
@@ -1316,7 +1467,7 @@ impl Lighting {
                 self.report(&device, SyncState::Error, &format!("Lighting interrupted: {e}. The device keeps its last lighting. Retrying."));
                 retry_at = Some(Instant::now() + RETRY_AFTER);
             }
-            std::thread::sleep(Duration::from_millis(if matches!(handle, Some(Soft::Naga(_))) { 1 } else { 10 }));
+            std::thread::sleep(Duration::from_millis(if matches!(handle, Some(Soft::Naga(_) | Soft::Razer(_))) { 1 } else { 10 }));
         }
     }
 
@@ -1329,6 +1480,12 @@ impl Lighting {
                 let (mut n, _) = razer_naga_pro::open_verified(&cols).map_err(|e| e.to_string())?;
                 n.set_frame_interval(razer_naga_pro::frame_interval(d.connection));
                 Ok(Soft::Naga(n))
+            }
+            Some(a) if razer_chroma::is_model(a) => {
+                let def = ps_devices::get(a).ok_or("unknown model")?;
+                let cols: Vec<_> = ps_hid::snapshot().map_err(|e| e.to_string())?.into_iter().filter(|c| c.physical_id == d.id).collect();
+                let (r, _) = razer_chroma::open_verified(def, d.connection, &cols).map_err(|e| e.to_string())?;
+                Ok(Soft::Razer(r))
             }
             Some(a) if a == asus_tuf_a14::ADAPTER => {
                 let acpi = asus_tuf_a14::acpi::SystemAcpi::open().map_err(|e| e.to_string())?;
@@ -1361,8 +1518,12 @@ impl Lighting {
         let d = self.device(device)?;
         let adapter = d.adapter.clone().unwrap_or_default();
         let settings = self.settings();
-        let gated = PERMISSION_ADAPTERS.contains(&adapter.as_str());
-        let what = if d.kind == ps_core::DeviceKind::Mouse { "mouse" } else { "keyboard" };
+        let gated = needs_permission(&adapter);
+        let what = match d.kind {
+            ps_core::DeviceKind::Mouse => "mouse",
+            ps_core::DeviceKind::Mousepad => "mousepad",
+            _ => "keyboard",
+        };
         let step = |id, label, state, detail: String| DiagStep { id, label, state, detail };
         let mut steps = Vec::new();
         steps.push(step("detected", "Detected", "ok", format!("{} ({:?}).", d.name, d.connection)));

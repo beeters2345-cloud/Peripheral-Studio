@@ -4,6 +4,7 @@
 // shows it in the preview and, when sync is on, on the keyboard: firmware effects are written
 // after a short debounce, Studio scenes are streamed), and the active profile is saved on this
 // computer shortly after the last change.
+import { deviceNoun } from "../devices/DeviceCanvas";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { hasBackend } from "../backend";
 import type { DeviceInfo } from "../types";
@@ -377,7 +378,7 @@ export function LightingProvider({ device, children }: { device: DeviceInfo; chi
   }, [adapter, reloadProfiles, load, fail]);
 
   // ---- device -------------------------------------------------------------------------------
-  const noun = device.kind === "mouse" ? "mouse" : "keyboard";
+  const noun = deviceNoun(device);
   const canSend = useMemo(() => {
     if (!backend) return { ok: false, reason: "The Peripheral Studio core is not running." };
     if (!software && device.connection !== "wired") return { ok: false, reason: "Connect the keyboard with the cable. Lighting over the receiver or Bluetooth is not verified." };

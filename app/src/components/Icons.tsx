@@ -21,6 +21,9 @@ export const KeyboardIcon = ({ size, ...p }: P) => (
 export const MouseIcon = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}><path d="M7 9a5 5 0 0 1 10 0v6a5 5 0 0 1-10 0z" /><path d="M12 4v5" /></svg>
 );
+export const MousepadIcon = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M17 6v2" /></svg>
+);
 export const ChevronLeft = ({ size, ...p }: P) => <svg {...base(size)} {...p}><path d="M15 5l-7 7 7 7" /></svg>;
 export const ChevronRight = ({ size, ...p }: P) => <svg {...base(size)} {...p}><path d="M9 5l7 7-7 7" /></svg>;
 export const ChevronDown = ({ size, ...p }: P) => <svg {...base(size)} {...p}><path d="M6 9l6 6 6-6" /></svg>;

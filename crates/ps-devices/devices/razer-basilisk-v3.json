@@ -1,0 +1,282 @@
+{
+ "id": "razer-basilisk-v3",
+ "vendor": "Razer",
+ "model": "Basilisk V3",
+ "family": "Basilisk",
+ "kind": "mouse",
+ "usb": [
+  {
+   "vid": "1532",
+   "pid": "0099",
+   "connection": "wired"
+  }
+ ],
+ "protocol": {
+  "family": "razer",
+  "transaction_id": "0x1F",
+  "frame": "extended",
+  "rows": 1,
+  "cols": 11,
+  "max_dpi": 26000,
+  "polling": [
+   125,
+   500,
+   1000
+  ],
+  "battery": false,
+  "control": [
+   3,
+   12,
+   1
+  ]
+ },
+ "status": "implemented_unverified",
+ "features": {
+  "lighting": {
+   "status": "unverified",
+   "note": "Software-rendered effects streamed as volatile frames, as on the verified Naga Pro."
+  },
+  "zones": {
+   "status": "unverified",
+   "note": "11 independently addressable LEDs in 3 zone(s)."
+  },
+  "dpi": {
+   "status": "unverified",
+   "note": "100 to 26000 DPI."
+  },
+  "dpi_stages": {
+   "status": "not_implemented"
+  },
+  "polling": {
+   "status": "unverified",
+   "note": "125 Hz, 500 Hz, 1000 Hz."
+  },
+  "remap": {
+   "status": "not_implemented"
+  },
+  "macros": {
+   "status": "not_implemented"
+  }
+ },
+ "size": [
+  75,
+  130
+ ],
+ "art": {
+  "kind": "mouse",
+  "outline": "M37.5 0.4C47.5 0.4 61.6 1.8 67.5 9.1C73.4 16.4 71.7 32.7 72.8 44.2C73.8 55.7 74.8 66.3 73.9 78.0C73.0 89.7 73.6 105.8 67.5 114.4C61.4 123.0 47.2 129.2 37.5 129.6C27.8 130.0 15.1 125.2 9.0 117.0C2.9 108.8 1.9 92.3 1.1 80.6C0.4 68.9 3.4 58.7 4.5 46.8C5.6 34.9 2.0 16.8 7.5 9.1C13.0 1.4 27.5 0.4 37.5 0.4Z",
+  "parts": [
+   {
+    "kind": "line",
+    "label": "Button split",
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "r": 0,
+    "path": "M37.5 1V46.8"
+   },
+   {
+    "kind": "line",
+    "label": "Button edge",
+    "x": 0,
+    "y": 0,
+    "w": 0,
+    "h": 0,
+    "r": 0,
+    "path": "M7.5 54.6Q37.5 44.2 67.5 54.6"
+   },
+   {
+    "kind": "button",
+    "label": "DPI stage up",
+    "x": 34.0,
+    "y": 37.8,
+    "w": 7,
+    "h": 5,
+    "r": 1.5
+   },
+   {
+    "kind": "button",
+    "label": "DPI stage down",
+    "x": 34.0,
+    "y": 45.6,
+    "w": 7,
+    "h": 5,
+    "r": 1.5
+   },
+   {
+    "kind": "button",
+    "label": "Scroll mode toggle",
+    "x": 34.0,
+    "y": 49.5,
+    "w": 7,
+    "h": 5,
+    "r": 1.5
+   },
+   {
+    "kind": "wheel",
+    "label": "Scroll wheel",
+    "x": 34.0,
+    "y": 18.5,
+    "w": 7,
+    "h": 15,
+    "r": 3.5
+   },
+   {
+    "kind": "button",
+    "label": "Side forward (mouse 5)",
+    "x": 1.2,
+    "y": 35.0,
+    "w": 3,
+    "h": 8,
+    "r": 1.2
+   },
+   {
+    "kind": "button",
+    "label": "Side back (mouse 4)",
+    "x": 1.2,
+    "y": 58.4,
+    "w": 3,
+    "h": 8,
+    "r": 1.2
+   },
+   {
+    "kind": "button",
+    "label": "Sniper / clutch (removable paddle)",
+    "x": 1.2,
+    "y": 24.6,
+    "w": 3,
+    "h": 8,
+    "r": 1.2
+   }
+  ],
+  "accuracy": "approximate"
+ },
+ "zones": [
+  {
+   "id": "logo",
+   "label": "Logo",
+   "led": 0,
+   "x": 30.5,
+   "y": 97.0,
+   "w": 14,
+   "h": 14,
+   "shape": "ellipse"
+  },
+  {
+   "id": "wheel",
+   "label": "Scroll wheel",
+   "led": 1,
+   "x": 34.5,
+   "y": 19.5,
+   "w": 6,
+   "h": 13,
+   "shape": "rect"
+  },
+  {
+   "id": "led-strip-1",
+   "label": "Underglow 1",
+   "led": 2,
+   "x": 0.6,
+   "y": 62.9,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-2",
+   "label": "Underglow 2",
+   "led": 3,
+   "x": 1.2,
+   "y": 83.4,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-3",
+   "label": "Underglow 3",
+   "led": 4,
+   "x": 3.0,
+   "y": 103.4,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-4",
+   "label": "Underglow 4",
+   "led": 5,
+   "x": 16.8,
+   "y": 118.7,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-5",
+   "label": "Underglow 5",
+   "led": 6,
+   "x": 35.5,
+   "y": 122.8,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-6",
+   "label": "Underglow 6",
+   "led": 7,
+   "x": 54.2,
+   "y": 118.7,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-7",
+   "label": "Underglow 7",
+   "led": 8,
+   "x": 68.0,
+   "y": 103.4,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-8",
+   "label": "Underglow 8",
+   "led": 9,
+   "x": 69.8,
+   "y": 83.4,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  },
+  {
+   "id": "led-strip-9",
+   "label": "Underglow 9",
+   "led": 10,
+   "x": 70.4,
+   "y": 62.9,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  }
+ ],
+ "limitations": [
+  "The position and running direction of the individual LEDs are estimated from photos: check them with Identify lighting zones.",
+  "Button remapping and macros are not implemented yet."
+ ],
+ "sources": [
+  "openrazer driver/razermouse_driver.c: USB_DEVICE_ID_RAZER_BASILISK_V3 (razer_attr_* switch cases, probe)",
+  "openrazer daemon/openrazer_daemon/hardware/mouse.py: class RazerBasiliskV3",
+  "OpenRGB Controllers/RazerController/RazerDevices.cpp: basilisk_v3_device (RAZER_BASILISK_V3_PID)",
+  "OpenRGB RazerControllerDetect.cpp: REGISTER_HID_DETECTOR for RAZER_BASILISK_V3_PID",
+  "https://www.mousespecs.org/razer-basilisk-v3",
+  "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp",
+  "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py",
+  "research/devices/razer-protocol.md"
+ ],
+ "generated": "Generated by tools/devices/gen_razer.py"
+}

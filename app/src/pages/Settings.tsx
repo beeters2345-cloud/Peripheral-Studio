@@ -5,7 +5,7 @@ import { Segmented, Toggle } from "../components/Controls";
 import { motionMode, setMotion, useMotionSetting, type MotionSetting } from "../motion";
 import { api, type Settings as AppSettings } from "../lighting/api";
 import { invoke } from "@tauri-apps/api/core";
-import { hasBackend, type AppInfo } from "../backend";
+import { hasBackend, listDevices, type AppInfo } from "../backend";
 import { UpdatesSettings } from "../updates/UpdateUI";
 
 export type SettingsTab = "general" | "updates" | "hardware" | "about";
@@ -37,6 +37,26 @@ function HardwareTests() {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { api.settings().then(setSettings).catch((e) => setError(String(e?.message ?? e))); }, []);
   const permitted = settings?.permitted ?? [];
+  // Models from the device database that use the shared Razer protocol: the connected ones, and
+  // any allowed earlier (so the permission can be withdrawn while the device is unplugged).
+  const [models, setModels] = useState<{ adapter: string; name: string; connected: boolean }[]>([]);
+  useEffect(() => {
+    if (!hasBackend()) return;
+    Promise.all([listDevices(), invoke<{ id: string; vendor: string; model: string }[]>("device_database")])
+      .then(([devices, db]) => {
+        const shared = (a: string | null | undefined): a is string => !!a && !GATED.some((g) => g.adapter === a) && db.some((d) => d.id === a);
+        const seen = new Map<string, { adapter: string; name: string; connected: boolean }>();
+        for (const d of devices) {
+          if (shared(d.adapter) && d.definition === d.adapter && d.vendor === "Razer") seen.set(d.adapter, { adapter: d.adapter, name: d.name, connected: true });
+        }
+        for (const a of settings?.permitted ?? []) {
+          const d = db.find((x) => x.id === a);
+          if (d && shared(a) && !seen.has(a)) seen.set(a, { adapter: a, name: `${d.vendor} ${d.model}`, connected: false });
+        }
+        setModels([...seen.values()]);
+      })
+      .catch(() => setModels([]));
+  }, [settings?.permitted]);
   const set = (adapter: string, on: boolean) =>
     api.setPermission(adapter, on).then(setSettings).catch((e) => setError(String(e?.message ?? e)));
   return (
@@ -56,6 +76,19 @@ function HardwareTests() {
               <dt>Status</dt><dd>{on ? "Allowed and synchronised. The device's Lighting page shows whether it is responding." : "Not allowed. Nothing is sent to the device."}</dd>
               <dt>Identity check</dt><dd>{g.sends}</dd>
               <dt>Lighting output</dt><dd>{g.output}</dd>
+            </dl>
+          </Card>
+        );
+      })}
+      {models.map((m) => {
+        const on = permitted.includes(m.adapter);
+        return (
+          <Card key={m.adapter} title={m.name} extra={<Toggle checked={on} disabled={!settings} onChange={(v) => set(m.adapter, v)} label={on ? "Allowed" : "Not allowed"} />}>
+            <dl className="kv">
+              <dt>Status</dt><dd>{on ? "Allowed and synchronised." : "Not allowed. Nothing is sent to the device."}{m.connected ? "" : " Not connected now."}</dd>
+              <dt>Tested</dt><dd>Not yet tested on this model. It uses the shared Razer protocol, built from documented commands.</dd>
+              <dt>Identity check</dt><dd>Reads the firmware version (a read-only query) before anything else is sent.</dd>
+              <dt>Output</dt><dd>Live lighting frames, which are not stored in the device. Sensitivity and polling rate change only when you press Apply on its Performance page.</dd>
             </dl>
           </Card>
         );

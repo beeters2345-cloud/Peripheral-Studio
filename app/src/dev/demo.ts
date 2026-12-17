@@ -7,6 +7,7 @@ import { mockIPC, mockWindows } from "@tauri-apps/api/mocks";
 import type { DeviceInfo, KeyPos, Layout } from "../types";
 import asusLayout from "./asus-layout.json";
 import { layoutProbe } from "./layoutProbe";
+import generated from "./devices.generated.json";
 
 type Row = [string, string, number, number, number][];
 const ROWS: Row[] = [
@@ -78,11 +79,36 @@ const hexv = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
+/** A simulated device built from a device-database entry (`?demo=db:razer-cobra-pro`, or
+ *  `db:*` for every model). Development only: it is labelled as simulated and never reaches
+ *  hardware. */
+function fromDatabase(id: string, n: number): DeviceInfo | null {
+  const g = (generated as Any[]).find((x) => x.id === id);
+  if (!g || !g.layout) return null;
+  const controllable = g.status !== "detection_only" && g.status !== "unsupported";
+  const lit = controllable && g.features?.lighting?.status !== undefined && ["verified", "unverified"].includes(g.features.lighting.status) && g.layout.keys.length > 0;
+  const pages = g.kind === "keyboard" && !lit ? [{ id: "about", label: "OVERVIEW" }]
+    : [...(lit ? [{ id: "lighting", label: "LIGHTING" }, { id: "studio", label: "CHROMA STUDIO" }] : []),
+      ...(g.features?.dpi || g.features?.polling ? [{ id: "performance", label: "PERFORMANCE" }] : []),
+      ...(lit ? [{ id: "calibration", label: "CALIBRATION" }] : []), ...(!lit && !(g.features?.dpi || g.features?.polling) ? [{ id: "about", label: "OVERVIEW" }] : [])];
+  return {
+    id: `sim-${n}-${id}`, adapter: id, name: `${g.vendor} ${g.model}`, vendor: g.vendor, kind: g.kind, connection: g.connections?.[0] ?? "wired",
+    vid: parseInt(g.vid ?? "0", 16), pid: parseInt(g.pid ?? "0", 16), firmware: null,
+    identity: controllable ? { state: "confirmed", detail: "Simulated device (development only)" } : { state: "ids_only", detail: `Simulated detection-only device. ${g.limitations?.[0] ?? ""}` },
+    battery: g.features?.battery ? 76 : null, interfaces: 1, conflicts: [],
+    capabilities: { pages, features: Object.entries(g.features ?? {}).map(([k, f]: [string, Any]) => ({ id: `${k === "dpi" || k === "polling" || k === "dpi_stages" ? "performance" : k === "battery" ? "power" : "lighting"}.${k}`, page: k === "dpi" || k === "polling" ? "performance" : "lighting", label: k, support: f.status === "unverified" ? "not_verified" : f.status === "verified" ? "hardware" : f.status === "unsupported" ? "physically_unsupported" : "not_implemented", note: f.note ?? null })) },
+    layout: g.layout, lighting: lit ? { kind: "zone_rgb" } : null, definition: id, alternatives: [],
+  } as DeviceInfo;
+}
+
 function pickDevices(): DeviceInfo[] {
   const q = new URLSearchParams(location.search).get("demo") ?? "";
   const want = q.split(",").map((x) => x.trim()).filter(Boolean);
   const all: [string, DeviceInfo][] = [["f75", DEVICE], ["naga", NAGA], ["asus", ASUS]];
-  return all.filter(([k]) => !want.length || want.includes(k)).map(([, d]) => d);
+  const picked = all.filter(([k]) => !want.length || want.includes(k)).map(([, d]) => d);
+  const db = want.filter((w) => w.startsWith("db:")).map((w) => w.slice(3));
+  const ids = db.includes("*") ? (generated as Any[]).filter((x) => x.layout).map((x) => x.id) : db;
+  return [...picked.filter(() => !db.length || want.some((w) => !w.startsWith("db:"))), ...ids.map(fromDatabase).filter((d): d is DeviceInfo => !!d)];
 }
 
 export function installDemo() {
@@ -250,6 +276,15 @@ export function installDemo() {
     }, 1200);
   };
 
+  const perf: Record<string, Any> = {};
+  const perfOf = (device: string) => {
+    const d = devices.find((x) => x.id === device);
+    const g = (generated as Any[]).find((x) => x.id === d?.adapter);
+    perf[device] ??= { dpi: [1600, 1600], polling: 1000 };
+    const rates = g?.features?.polling?.note ? (g.features.polling.note.match(/\d+(?= Hz)/g) ?? []).map(Number) : [];
+    const max = Number(g?.features?.dpi?.note?.match(/to (\d+)/)?.[1] ?? 0);
+    return { dpi: max ? perf[device].dpi : null, max_dpi: max, polling: rates.length ? perf[device].polling : null, rates, battery: g?.features?.battery ? 76 : null, charging: g?.features?.battery ? false : null, errors: [] };
+  };
   mockIPC((cmd, args: Any) => {
     switch (cmd) {
       case "update_state": return upd;
@@ -284,7 +319,7 @@ export function installDemo() {
         const gated = a !== "aula-f75";
         const auth = !gated || settings.permitted.includes(a);
         const sync = !!settings.hardware_output[a];
-        const noun = d?.kind === "mouse" ? "mouse" : "keyboard";
+        const noun = d?.kind === "mouse" || d?.kind === "mousepad" ? d.kind : "keyboard";
         return {
           device: args.device, confirmed: auth && sync ? 42 : 0,
           notices: a === "asus-tuf-a14" ? ["G-Helper is running. It can also change the backlight level (for example on battery or after sleep); Peripheral Studio keeps a level it sets, like an Fn-key change."] : [],
@@ -299,6 +334,11 @@ export function installDemo() {
         };
       }
       case "naga_side_plate_set": settings = { ...settings, naga_side_plate: args.plate }; return settings;
+      case "device_model_set": settings = { ...settings, chosen_models: { ...(settings.chosen_models ?? {}), [`${args.vid}:${args.pid}`]: args.definition } }; return settings;
+      case "device_database": return (generated as Any[]).map((g) => ({ id: g.id, vendor: g.vendor, model: g.model, kind: g.kind, status: g.status, limitations: g.limitations }));
+      case "device_performance": return new Promise((r) => setTimeout(() => r(perfOf(args.device)), 300));
+      case "device_dpi_set": perf[args.device] = { ...(perf[args.device] ?? { polling: 1000 }), dpi: [args.x, args.y] }; return new Promise((r) => setTimeout(() => r(perfOf(args.device)), 300));
+      case "device_polling_set": perf[args.device] = { ...(perf[args.device] ?? { dpi: [1600, 1600] }), polling: args.hz }; return new Promise((r) => setTimeout(() => r(perfOf(args.device)), 300));
       case "profiles_list": return { profiles: profiles[args.adapter] ?? [], active: active[args.adapter] ?? null };
       case "profile_save": {
         const p = { ...args.profile, id: args.profile.id || `p${Date.now().toString(36)}` };

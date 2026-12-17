@@ -66,3 +66,4 @@ backups/
 
 # Generated during release builds
 /app/src-tauri/licenses/
+/build-hardware/

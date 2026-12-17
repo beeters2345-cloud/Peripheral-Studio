@@ -1,0 +1,376 @@
+//! Peripheral Studio's device database.
+//!
+//! Every supported (or researched) product is one JSON file in `devices/`, embedded at build
+//! time and parsed once, on first use. Discovery looks devices up by USB ids; the UI draws them
+//! from the layout built here; the compatibility table in `docs/` is generated from the same data,
+//! so the documentation cannot drift from what the app does.
+
+pub mod docs;
+pub mod schema;
+
+use std::collections::{BTreeSet, HashMap};
+use std::sync::OnceLock;
+
+use ps_core::{Art, Capabilities, Collection, Connection, DeviceInfo, Identity, KeyPos, Layout, Support, feature, page};
+pub use schema::*;
+
+include!(concat!(env!("OUT_DIR"), "/files.rs"));
+
+struct Db {
+    defs: Vec<Definition>,
+    by_ids: HashMap<(u16, u16), Vec<usize>>,
+}
+
+fn db() -> &'static Db {
+    static DB: OnceLock<Db> = OnceLock::new();
+    DB.get_or_init(|| {
+        let mut defs = Vec::with_capacity(FILES.len());
+        for (name, text) in FILES {
+            match parse(text) {
+                Ok(d) => defs.push(d),
+                // Invalid built-in files fail the test suite; at run time they are skipped.
+                Err(e) => log_error(&format!("device definition {name} is invalid: {e}")),
+            }
+        }
+        defs.sort_by(|a, b| a.id.cmp(&b.id));
+        let mut by_ids: HashMap<(u16, u16), Vec<usize>> = HashMap::new();
+        for (i, d) in defs.iter().enumerate() {
+            for u in &d.usb {
+                if let Some(k) = u.ids() {
+                    by_ids.entry(k).or_default().push(i);
+                }
+            }
+        }
+        Db { defs, by_ids }
+    })
+}
+
+fn log_error(msg: &str) {
+    eprintln!("{msg}");
+}
+
+/// Every built-in definition, sorted by id.
+pub fn all() -> &'static [Definition] {
+    &db().defs
+}
+
+pub fn get(id: &str) -> Option<&'static Definition> {
+    all().iter().find(|d| d.id == id)
+}
+
+/// Definitions whose USB ids match. Usually one; several means the ids are shared and the user
+/// picks the model (or a read-only probe tells them apart).
+pub fn lookup(vid: u16, pid: u16) -> Vec<&'static Definition> {
+    let db = db();
+    db.by_ids.get(&(vid, pid)).map(|v| v.iter().map(|&i| &db.defs[i]).collect()).unwrap_or_default()
+}
+
+/// Definitions matching the ids and the USB product string. Several means the user is asked.
+pub fn lookup_product(vid: u16, pid: u16, product: &str) -> Vec<&'static Definition> {
+    lookup(vid, pid).into_iter().filter(|d| d.matches_product(vid, pid, product)).collect()
+}
+
+/// The definition with this AULA model id (see `Definition::model_ids`).
+pub fn by_model_id(id: u16) -> Option<&'static Definition> {
+    all().iter().find(|d| d.has_model_id(id))
+}
+
+/// Parses and validates one definition (built-in or from an extension).
+pub fn parse(text: &str) -> Result<Definition, String> {
+    let d: Definition = serde_json::from_str(text).map_err(|e| e.to_string())?;
+    let problems = validate(&d);
+    if problems.is_empty() { Ok(d) } else { Err(problems.join("; ")) }
+}
+
+/// Checks a definition from outside the app (a future community extension) with stricter rules
+/// than the built-in ones. It may describe a device and its drawing, and it may use the shared
+/// Razer protocol family with documented parameters, but it can never:
+/// * claim `verified` (only the maintainers set that, after testing on the device);
+/// * attach itself to a dedicated adapter (`protocol.adapter`), which is executable code;
+/// * reuse an id or USB ids that a built-in definition already owns, unless both are marked shared.
+///
+/// A definition that passes still gets no hardware access: the owner must allow each model in
+/// Settings, exactly as for built-in unverified models.
+pub fn parse_external(text: &str) -> Result<Definition, String> {
+    let d = parse(text)?;
+    let mut p = Vec::new();
+    if d.status == Status::Verified || d.features.values().any(|f| f.status == FeatureStatus::Verified) {
+        p.push("community definitions cannot claim verified support".to_string());
+    }
+    if matches!(d.protocol, Protocol::Adapter { .. }) {
+        p.push("community definitions cannot use a dedicated adapter".to_string());
+    }
+    if get(&d.id).is_some() {
+        p.push(format!("id {:?} is a built-in definition", d.id));
+    }
+    for u in &d.usb {
+        let (Ok(v), Ok(pid)) = (u16::from_str_radix(&u.vid, 16), u16::from_str_radix(&u.pid, 16)) else { continue };
+        for b in lookup(v, pid) {
+            if !(u.generic && b.usb.iter().any(|x| x.generic && x.vid.eq_ignore_ascii_case(&u.vid) && x.pid.eq_ignore_ascii_case(&u.pid))) {
+                p.push(format!("USB ids {}:{} belong to the built-in {}", u.vid, u.pid, b.id));
+            }
+        }
+    }
+    if p.is_empty() { Ok(d) } else { Err(p.join("; ")) }
+}
+
+/// Every rule a definition must follow. Returns the problems found (empty = valid).
+pub fn validate(d: &Definition) -> Vec<String> {
+    let mut p = Vec::new();
+    let id_ok = !d.id.is_empty() && d.id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
+    if !id_ok {
+        p.push(format!("id {:?} must be lower-case letters, digits and dashes", d.id));
+    }
+    if d.usb.is_empty() {
+        p.push("at least one USB id is required".into());
+    }
+    for u in &d.usb {
+        if u.vid.len() != 4 || u.pid.len() != 4 || u.ids().is_none() {
+            p.push(format!("USB id {}:{} must be two four-digit hex numbers", u.vid, u.pid));
+        }
+    }
+    let mut seen = BTreeSet::new();
+    for u in &d.usb {
+        if !seen.insert((u.vid.to_ascii_uppercase(), u.pid.to_ascii_uppercase())) {
+            p.push(format!("USB id {}:{} is listed twice", u.vid, u.pid));
+        }
+    }
+    if let Protocol::Razer(r) = &d.protocol {
+        for t in std::iter::once(&r.transaction_id).chain(&r.alt_transaction_id).chain(r.tid_overrides.values()) {
+            if parse_hex(t).is_none() {
+                p.push(format!("transaction id {t:?} is not a hex byte"));
+            }
+        }
+        for k in r.tid_overrides.keys() {
+            if !["firmware", "battery", "dpi", "polling", "lighting"].contains(&k.as_str()) {
+                p.push(format!("unknown command group {k:?} in tid_overrides"));
+            }
+        }
+        if r.frame == RazerFrame::StandardOneRow && r.rows != 1 {
+            p.push("a one-row frame has exactly one row".into());
+        }
+        if !r.polling.iter().all(|hz| [125, 250, 500, 1000, 2000, 4000, 8000].contains(hz)) {
+            p.push(format!("polling rates {:?} include one no Razer command encodes", r.polling));
+        }
+        if r.frame != RazerFrame::None && r.cols == 0 {
+            p.push("a Razer custom frame needs cols > 0".into());
+        }
+        let slots = u16::from(r.rows) * u16::from(r.cols);
+        for z in &d.zones {
+            if r.frame != RazerFrame::None && z.led >= slots {
+                p.push(format!("zone {} uses LED {} outside the {}×{} frame", z.id, z.led, r.rows, r.cols));
+            }
+        }
+    }
+    if matches!(d.kind, Kind::Mouse | Kind::Mousepad) {
+        match (&d.art, d.size) {
+            (Some(a), Some([w, h])) => {
+                if a.outline.trim().is_empty() {
+                    p.push("the drawing needs an outline".into());
+                }
+                for z in &d.zones {
+                    if z.x < -0.5 || z.y < -0.5 || z.x + z.w > w + 0.5 || z.y + z.h > h + 0.5 {
+                        p.push(format!("zone {} lies outside the {w}×{h} mm drawing", z.id));
+                    }
+                }
+            }
+            // A dedicated adapter draws its own device.
+            _ if matches!(d.protocol, Protocol::Adapter { .. }) => {}
+            _ => p.push("mice and mousepads need `size` [w, h] in mm and `art`".into()),
+        }
+    }
+    if d.kind == Kind::Keyboard && d.keyboards.is_empty() && d.controllable() && !matches!(d.protocol, Protocol::Adapter { .. }) {
+        p.push("controllable keyboards need at least one layout".into());
+    }
+    for m in &d.model_ids {
+        if m.len() != 4 || u16::from_str_radix(m, 16).is_err() {
+            p.push(format!("model id {m:?} must be four hex digits"));
+        }
+    }
+    let mut zone_ids = BTreeSet::new();
+    let mut leds = BTreeSet::new();
+    for z in &d.zones {
+        if !zone_ids.insert(&z.id) {
+            p.push(format!("zone id {} is used twice", z.id));
+        }
+        if !leds.insert(z.led) {
+            p.push(format!("LED {} is assigned to two zones", z.led));
+        }
+    }
+    for k in &d.keyboards {
+        if let Err(e) = keyboard_keys(k) {
+            p.push(format!("layout {}: {e}", k.variant));
+        }
+    }
+    let controllable = d.controllable();
+    if !controllable && d.features.values().any(|f| matches!(f.status, FeatureStatus::Verified | FeatureStatus::Unverified)) {
+        p.push("a detection-only or unsupported device cannot list working features".into());
+    }
+    if d.status == Status::Verified && !d.features.values().any(|f| f.status == FeatureStatus::Verified) {
+        p.push("a verified device needs at least one verified feature".into());
+    }
+    if d.sources.is_empty() {
+        p.push("list the sources of the facts".into());
+    }
+    p
+}
+
+pub fn parse_hex(s: &str) -> Option<u8> {
+    u8::from_str_radix(s.trim_start_matches("0x").trim_start_matches("0X"), 16).ok()
+}
+
+/// The drawing and LED map for a mouse or mousepad, in millimetres.
+pub fn zone_layout(d: &Definition) -> Option<Layout> {
+    let [w, h] = d.size?;
+    let art = d.art.clone()?;
+    let slots = match d.razer() {
+        Some(r) if r.frame != RazerFrame::None => u16::from(r.rows) * u16::from(r.cols),
+        _ => d.zones.iter().map(|z| z.led + 1).max().unwrap_or(0),
+    };
+    let keys = d
+        .zones
+        .iter()
+        .map(|z| KeyPos { id: z.id.clone(), label: z.label.clone(), x: z.x, y: z.y, w: z.w, h: z.h, led: Some(z.led), shape: z.shape.clone() })
+        .collect();
+    Some(Layout { width: w, height: h, led_slots: slots, keys, art: Some(art) })
+}
+
+/// The keyboard drawing for one physical variant, in key units. LED slots follow the key order
+/// (row by row) unless the protocol maps them otherwise.
+pub fn keyboard_layout(d: &Definition, variant: Option<&str>) -> Option<Layout> {
+    let k = match variant {
+        Some(v) => d.keyboards.iter().find(|k| k.variant == v)?,
+        None => d.keyboards.first()?,
+    };
+    let keys = keyboard_keys(k).ok()?;
+    let width = keys.iter().map(|k| k.x + k.w).chain(k.extras.iter().map(|e| e.x + e.w)).fold(0.0, f32::max);
+    let height = keys.iter().map(|k| k.y + k.h).chain(k.extras.iter().map(|e| e.y + e.h)).fold(0.0, f32::max);
+    let slots = keys.iter().filter_map(|k| k.led).map(|l| l + 1).max().unwrap_or(0);
+    let m = k.margin;
+    let outline = rounded_rect(-m, -m, width + 2.0 * m, height + 2.0 * m, k.radius);
+    let art = Art { kind: "keyboard".into(), outline, parts: k.extras.clone(), accuracy: accuracy(d) };
+    Some(Layout { width, height, led_slots: slots, keys, art: Some(art) })
+}
+
+fn accuracy(d: &Definition) -> String {
+    d.art.as_ref().map(|a| a.accuracy.clone()).unwrap_or_else(|| "reference".into())
+}
+
+/// Expands the rows of a keyboard layout into keys.
+pub fn keyboard_keys(k: &KeyboardLayout) -> Result<Vec<KeyPos>, String> {
+    let mut out = Vec::new();
+    let mut ids = BTreeSet::new();
+    let mut led = 0u16;
+    for row in &k.rows {
+        let mut x = row.x;
+        for t in &row.keys {
+            // "Label", "Label:w" or "Label:w:h" (h in rows, for keys like a numpad Enter).
+            let mut parts = t.splitn(3, ':');
+            let label = parts.next().unwrap_or("");
+            let w = match parts.next() {
+                Some(w) => w.parse::<f32>().map_err(|_| format!("bad width in {t:?}"))?,
+                None => 1.0,
+            };
+            let h = match parts.next() {
+                Some(h) => h.parse::<f32>().map_err(|_| format!("bad height in {t:?}"))?,
+                None => row.h,
+            };
+            if !(0.0..=10.0).contains(&w) {
+                return Err(format!("width {w} in {t:?} is out of range"));
+            }
+            if label.is_empty() {
+                x += w; // gap
+                continue;
+            }
+            let mut id = label.to_string();
+            let mut n = 2;
+            while !ids.insert(id.clone()) {
+                id = format!("{label}#{n}");
+                n += 1;
+            }
+            out.push(KeyPos { id, label: label.to_string(), x, y: row.y, w, h, led: Some(led), shape: "key".into() });
+            led += 1;
+            x += w;
+        }
+    }
+    // No two keys may overlap.
+    for (i, a) in out.iter().enumerate() {
+        for b in &out[i + 1..] {
+            let ox = a.x.max(b.x) < (a.x + a.w).min(b.x + b.w) - 0.01;
+            let oy = a.y.max(b.y) < (a.y + a.h).min(b.y + b.h) - 0.01;
+            if ox && oy {
+                return Err(format!("keys {} and {} overlap", a.id, b.id));
+            }
+        }
+    }
+    Ok(out)
+}
+
+fn rounded_rect(x: f32, y: f32, w: f32, h: f32, r: f32) -> String {
+    let r = r.min(w / 2.0).min(h / 2.0).max(0.0);
+    format!(
+        "M{} {}h{}a{r} {r} 0 0 1 {r} {r}v{}a{r} {r} 0 0 1 -{r} {r}h-{}a{r} {r} 0 0 1 -{r} -{r}v-{}a{r} {r} 0 0 1 {r} -{r}z",
+        x + r,
+        y,
+        w - 2.0 * r,
+        h - 2.0 * r,
+        w - 2.0 * r,
+        h - 2.0 * r
+    )
+}
+
+/// The layout a definition draws (keyboard: its first variant).
+pub fn layout(d: &Definition) -> Option<Layout> {
+    match d.kind {
+        Kind::Keyboard => keyboard_layout(d, None),
+        _ => zone_layout(d),
+    }
+}
+
+/// Counts by status, for the compatibility summary.
+pub fn counts() -> Vec<(Status, usize)> {
+    let mut c: Vec<(Status, usize)> = Vec::new();
+    for s in [Status::Verified, Status::ImplementedUnverified, Status::Partial, Status::DetectionOnly, Status::Unsupported] {
+        c.push((s, all().iter().filter(|d| d.status == s).count()));
+    }
+    c
+}
+
+/// A detection-only device: drawing and explanation, no lighting, nothing sent.
+pub fn detection_info(def: &Definition, physical_id: &str, c: &Collection, interfaces: usize, connection: Connection, alternatives: Vec<String>) -> DeviceInfo {
+    let why = def.limitations.first().cloned().unwrap_or_else(|| "Not enough reliable protocol information to control it safely.".into());
+    DeviceInfo {
+        id: physical_id.to_string(),
+        adapter: Some(def.id.clone()),
+        name: format!("{} {}", def.vendor, def.model),
+        vendor: def.vendor.clone(),
+        kind: def.kind.core(),
+        connection,
+        vid: c.vid,
+        pid: c.pid,
+        firmware: None,
+        identity: Identity::IdsOnly(format!("Recognised as the {} {} (detection only). {why} Nothing is sent to it.", def.vendor, def.model)),
+        battery: None,
+        interfaces,
+        conflicts: Vec::new(),
+        notices: Vec::new(),
+        capabilities: Capabilities {
+            pages: vec![page("about", "OVERVIEW")],
+            features: vec![feature(
+                "lighting.live",
+                "lighting",
+                "Lighting",
+                Support::NotImplemented,
+                def.features.get("lighting").and_then(|f| f.note.as_deref()),
+            )],
+        },
+        layout: layout(def),
+        lighting: None,
+        definition: Some(def.id.clone()),
+        alternatives,
+    }
+}
+
+
+#[cfg(test)]
+mod tests;

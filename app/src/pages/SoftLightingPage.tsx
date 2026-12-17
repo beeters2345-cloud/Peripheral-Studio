@@ -6,7 +6,7 @@
 // that make sense on one white zone can be chosen.
 import { Card } from "../components/Blocks";
 import { BubbleSlider, Check, PillSwitch, Segmented, Toggle } from "../components/Controls";
-import { DeviceCanvas, isMouse } from "../devices/DeviceCanvas";
+import { DeviceCanvas, deviceNoun, isMouse, isNaga } from "../devices/DeviceCanvas";
 import {
   api, defaultEffect, EFFECT_TYPES, effectLabel, effectTypesFor, LEVEL_NAMES, monoSupport,
   type Effect, type EffectType, type HardwareLighting, type SidePlate,
@@ -89,9 +89,9 @@ export function SoftLightingPage({ onOpenStudio }: { onOpenStudio: () => void })
           </Card>
 
           {mono ? <BrightnessResponseCard /> : <CalibrationCard />}
-          {mouse && <AdaptiveCard />}
+          {mouse && !mono && <AdaptiveCard />}
 
-          {mouse && (
+          {isNaga(L.device) && (
             <Card title="Side plate" help="The Naga Pro has swappable side plates. Only the 12-button plate has lighting, and the mouse does not report which plate is fitted, so choose it here.">
               <PillSwitch items={PLATES} value={plate} onChange={(p) => L.setSidePlate(p)} />
               <p className="card-desc">{plate === "twelve" ? "The side panel is lit." : "This plate has no lighting: the side zone stays off and is not sent any colour."}</p>
@@ -126,13 +126,15 @@ export function SoftLightingPage({ onOpenStudio }: { onOpenStudio: () => void })
         </div>
 
         <div className="cardcol">
-          <Card title="Effects" help={`Quick Effects are single effects; Advanced Effects are your Chroma Studio layers. Peripheral Studio renders both and sends them to the ${mouse ? "mouse" : "keyboard"} while it runs; nothing is stored in the device.`}>
+          <Card title="Effects" help={`Quick Effects are single effects; Advanced Effects are your Chroma Studio layers. Peripheral Studio renders both and sends them to the ${deviceNoun(L.device)} while it runs; nothing is stored in the device.`}>
             <PillSwitch items={[{ id: "hardware", label: "Quick Effects" }, { id: "studio", label: "Advanced Effects" }]} value={L.source} onChange={L.setSource} />
             {!studio ? (
               <>
                 <p className="card-desc">{mono
                   ? "Effects for the white backlight. Effects that need colours or separate keys cannot be shown on this keyboard."
-                  : "Effects for the scroll wheel, logo and side panel, rendered by Peripheral Studio."}</p>
+                  : isNaga(L.device)
+                    ? "Effects for the scroll wheel, logo and side panel, rendered by Peripheral Studio."
+                    : `Effects for every lighting zone of the ${deviceNoun(L.device)}, rendered by Peripheral Studio across its physical layout.`}</p>
                 <div className="fx-grid" role="radiogroup" aria-label="Quick effect">
                   {EFFECT_TYPES.filter((e) => e.type !== "paint").map((e) => {
                     const ok = offered.some((o) => o.type === e.type);

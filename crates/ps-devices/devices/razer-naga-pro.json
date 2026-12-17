@@ -1,0 +1,29 @@
+{
+  "id": "razer-naga-pro",
+  "vendor": "Razer",
+  "model": "Naga Pro",
+  "family": "Naga",
+  "kind": "mouse",
+  "usb": [
+    { "vid": "1532", "pid": "008F", "connection": "wired" },
+    { "vid": "1532", "pid": "0090", "connection": "receiver" }
+  ],
+  "protocol": { "family": "adapter", "adapter": "razer-naga-pro" },
+  "status": "verified",
+  "features": {
+    "lighting": { "status": "verified", "note": "Software-rendered effects streamed as volatile frames over the cable; verified by eye." },
+    "zones": { "status": "verified", "note": "Scroll wheel, logo and side panel (12-button plate)." },
+    "calibration": { "status": "unverified", "note": "Per-zone adaptive calibration for the side panel." },
+    "receiver": { "status": "unverified", "note": "Lighting over the HyperSpeed receiver follows OpenRazer; not tested yet." },
+    "battery": { "status": "unverified" },
+    "dpi": { "status": "not_implemented", "note": "Captured from Synapse; not exposed yet." },
+    "polling": { "status": "not_implemented" },
+    "remap": { "status": "not_implemented" },
+    "side_plate_detection": { "status": "unsupported", "note": "The mouse reports no verified way to tell which plate is fitted: choose it on the Lighting page." }
+  },
+  "limitations": [
+    "Only the 12-button side plate is lit; the 2- and 6-button plates have no lighting.",
+    "No lighting over Bluetooth."
+  ],
+  "sources": ["research/razer-naga-pro.md", "Razer Synapse traffic captured with USBPcap (2026-12-11)"]
+}

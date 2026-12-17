@@ -1,0 +1,2836 @@
+[
+  {
+    "name": "Razer Naga Pro",
+    "kind": "mouse",
+    "length_mm": 119,
+    "width_mm": 74.5,
+    "height_mm": 43,
+    "width_front_mm": 62,
+    "handedness": "right",
+    "shape_notes": "Ergonomic right-handed MMO shape, wide and tall. Left side is a magnetic swappable side plate covering most of the thumb flank (roughly x 0.20-0.65 of length, y 0.20-0.85 of height in side view); a thumb groove runs below it. Right side has a ring/pinky flare. Hump roughly 0.60-0.65 of length from the front (estimated). Flat front, rounded back. Bottom: profile button, sensor, 3-way power switch (off / Bluetooth / 2.4 GHz). 19+1 programmable buttons with the 12-button plate = L, R, wheel click, tilt L, tilt R, 2 top buttons, 12 side, +1 bottom profile button. Plates: 12-button (MMO), 6-button (battle royale/MOBA, two rows of three, confirmed by Tom's Hardware), 2-button (FPS/general). Side buttons numbered like a phone keypad: 1-2-3 across the top row, 1 at the front (estimated from photos; verify). Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down, tilt left/right)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "dpi_up",
+        "label": "DPI stage up",
+        "position": "top: x=0.50, y=0.31 (behind wheel)"
+      },
+      {
+        "id": "dpi_down",
+        "label": "DPI stage down",
+        "position": "top: x=0.50, y=0.37 (behind wheel)"
+      },
+      {
+        "id": "profile",
+        "label": "Profile / custom button",
+        "position": "bottom (underside), not visible from top"
+      },
+      {
+        "id": "side_1",
+        "label": "Side 1 (12-button plate)",
+        "position": "side (left), 12-button plate: x=0.30, y=0.28; row 1 of 4, column 1 of 3 (column 1 = front)"
+      },
+      {
+        "id": "side_2",
+        "label": "Side 2 (12-button plate)",
+        "position": "side (left), 12-button plate: x=0.42, y=0.28; row 1 of 4, column 2 of 3 (column 1 = front)"
+      },
+      {
+        "id": "side_3",
+        "label": "Side 3 (12-button plate)",
+        "position": "side (left), 12-button plate: x=0.54, y=0.28; row 1 of 4, column 3 of 3 (column 1 = front)"
+      },
+      {
+        "id": "side_4",
+        "label": "Side 4 (12-button plate)",
+        "position": "side (left), 12-button plate: x=0.30, y=0.43; row 2 of 4, column 1 of 3 (column 1 = front)"
+      },
+      {
+        "id": "side_5",
+        "label": "Side 5 (12-button plate)",
+        "position": "side (left), 12-button plate: x=0.42, y=0.43; row 2 of 4, column 2 of 3 (column 1 = front)"
+      },
+      {
+        "id": "side_6",
+        "label": "Side 6 (12-button plate)",
+        "position": "side (left), 12-button plate: x=0.54, y=0.43; row 2 of 4, column 3 of 3 (column 1 = front)"
+      },
+      {
+        "id": "side_7",
+        "label": "Side 7 (12-button plate)",
+        "position": "side (left), 12-button plate: x=0.30, y=0.58; row 3 of 4, column 1 of 3 (column 1 = front)"
+      },
+      {
+        "id": "side_8",
+        "label": "Side 8 (12-button plate)",
+        "position": "side (left), 12-button plate: x=0.42, y=0.58; row 3 of 4, column 2 of 3 (column 1 = front)"
+      },
+      {
+        "id": "side_9",
+        "label": "Side 9 (12-button plate)",
+        "position": "side (left), 12-button plate: x=0.54, y=0.58; row 3 of 4, column 3 of 3 (column 1 = front)"
+      },
+      {
+        "id": "side_10",
+        "label": "Side 10 (12-button plate)",
+        "position": "side (left), 12-button plate: x=0.30, y=0.73; row 4 of 4, column 1 of 3 (column 1 = front)"
+      },
+      {
+        "id": "side_11",
+        "label": "Side 11 (12-button plate)",
+        "position": "side (left), 12-button plate: x=0.42, y=0.73; row 4 of 4, column 2 of 3 (column 1 = front)"
+      },
+      {
+        "id": "side_12",
+        "label": "Side 12 (12-button plate)",
+        "position": "side (left), 12-button plate: x=0.54, y=0.73; row 4 of 4, column 3 of 3 (column 1 = front)"
+      },
+      {
+        "id": "side6_1",
+        "label": "Side 1 (6-button plate)",
+        "position": "side (left), 6-button plate: x=0.30, y=0.38; 2 rows x 3 columns, larger keys"
+      },
+      {
+        "id": "side6_2",
+        "label": "Side 2 (6-button plate)",
+        "position": "side (left), 6-button plate: x=0.44, y=0.38; 2 rows x 3 columns, larger keys"
+      },
+      {
+        "id": "side6_3",
+        "label": "Side 3 (6-button plate)",
+        "position": "side (left), 6-button plate: x=0.58, y=0.38; 2 rows x 3 columns, larger keys"
+      },
+      {
+        "id": "side6_4",
+        "label": "Side 4 (6-button plate)",
+        "position": "side (left), 6-button plate: x=0.30, y=0.62; 2 rows x 3 columns, larger keys"
+      },
+      {
+        "id": "side6_5",
+        "label": "Side 5 (6-button plate)",
+        "position": "side (left), 6-button plate: x=0.44, y=0.62; 2 rows x 3 columns, larger keys"
+      },
+      {
+        "id": "side6_6",
+        "label": "Side 6 (6-button plate)",
+        "position": "side (left), 6-button plate: x=0.58, y=0.62; 2 rows x 3 columns, larger keys"
+      },
+      {
+        "id": "side2_1",
+        "label": "Side forward (2-button plate)",
+        "position": "side (left), 2-button plate: x=0.36, y=0.33; two keys side by side front/back along the upper part of the plate, like standard thumb buttons"
+      },
+      {
+        "id": "side2_2",
+        "label": "Side back (2-button plate)",
+        "position": "side (left), 2-button plate: x=0.54, y=0.33"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "Scroll Wheel",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.20 (wheel)",
+        "order_notes": "OpenRGB matrix column 0; verified on owner's device as LED 0"
+      },
+      {
+        "zone": "Logo",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.80 (palm logo)",
+        "order_notes": "OpenRGB column 1; verified as LED 1"
+      },
+      {
+        "zone": "Numpad",
+        "led_count": 1,
+        "position": "side (left): whole side plate backlight (the key numbers); only the 12-button plate is lit, the 2- and 6-button plates have no RGB",
+        "order_notes": "OpenRGB column 2; verified as LED 2. One colour for the whole plate, not per key"
+      }
+    ],
+    "sources": [
+      "https://www.razer.com/ca-en/gaming-mice/razer-naga-pro",
+      "https://mysupport.razer.com/app/answers/detail/a_id/3241",
+      "https://www.tomshardware.com/reviews/razer-naga-pro-wireless-mmo-mouse",
+      "https://www.pcgamer.com/au/razer-naga-pro-review-wireless-gaming-mouse",
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "high for dimensions (Razer: 119 x 74.5 x 43 mm, 117 g), button count and lighting zones; medium for plate grids (12 = 3 cols x 4 rows, 6 = 2 rows x 3); coordinates and key numbering direction estimated"
+  },
+  {
+    "name": "Razer Naga V2 Pro",
+    "kind": "mouse",
+    "length_mm": 119.5,
+    "width_mm": 75.5,
+    "height_mm": 43.5,
+    "width_front_mm": null,
+    "handedness": "right",
+    "shape_notes": "Same body as the Naga Pro, with the HyperScroll Pro wheel (free-spin/tactile modes) and a scroll-mode button behind the wheel. Same three magnetic plates (2, 6, 12 buttons, same grids as Naga Pro). 134 g. Wireless charging puck compatible. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down, tilt left/right)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "dpi_up",
+        "label": "DPI stage up",
+        "position": "top: x=0.50, y=0.31 (behind wheel)"
+      },
+      {
+        "id": "dpi_down",
+        "label": "DPI stage down",
+        "position": "top: x=0.50, y=0.37 (behind wheel)"
+      },
+      {
+        "id": "scroll_mode",
+        "label": "HyperScroll mode toggle",
+        "position": "top: x=0.50, y=0.42 (behind DPI buttons, estimated)"
+      },
+      {
+        "id": "profile",
+        "label": "Profile / custom button",
+        "position": "bottom (underside), not visible from top"
+      },
+      {
+        "id": "side_plate",
+        "label": "Side plate: 12 (3 cols x 4 rows), 6 (2 x 3) or 2 buttons",
+        "position": "side (left): same positions as Naga Pro"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "Logo",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.80 (palm logo)",
+        "order_notes": ""
+      },
+      {
+        "zone": "Numpad",
+        "led_count": 1,
+        "position": "side (left): 12-button plate backlight",
+        "order_notes": "OpenRGB lists Logo + Numpad (1x2); OpenRazer reports a 1x3 matrix. Whether the wheel is lit is unverified"
+      }
+    ],
+    "sources": [
+      "https://www.razer.com/mena-en/gaming-mice/razer-naga-v2-pro",
+      "https://www.mousespecs.org/razer-naga-v2-pro",
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "medium (dimensions from Razer/mousespecs; lighting zone count disagrees between OpenRGB 2 and OpenRazer 3)"
+  },
+  {
+    "name": "Razer Naga V2 HyperSpeed",
+    "kind": "mouse",
+    "length_mm": 119.5,
+    "width_mm": 75,
+    "height_mm": 43.5,
+    "width_front_mm": null,
+    "handedness": "right",
+    "shape_notes": "Naga Pro-family body with a fixed 12-button side panel (3 cols x 4 rows). AA battery. ~95 g without battery. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down, tilt left/right)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "dpi_up",
+        "label": "DPI stage up",
+        "position": "top: x=0.50, y=0.31 (behind wheel)"
+      },
+      {
+        "id": "dpi_down",
+        "label": "DPI stage down",
+        "position": "top: x=0.50, y=0.37 (behind wheel)"
+      },
+      {
+        "id": "side_grid",
+        "label": "Side 1-12 (fixed 3 cols x 4 rows)",
+        "position": "side (left): same grid as Naga Pro 12-button plate"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "none",
+        "led_count": 0,
+        "position": "no lighting of any kind",
+        "order_notes": ""
+      }
+    ],
+    "sources": [
+      "https://www.mousespecs.org/razer-naga-v2-hyperspeed",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "medium; no RGB: OpenRazer exposes no lighting methods and mousespecs lists LED: No"
+  },
+  {
+    "name": "Razer Naga Trinity",
+    "kind": "mouse",
+    "length_mm": 119,
+    "width_mm": 74,
+    "height_mm": 43,
+    "width_front_mm": null,
+    "handedness": "right",
+    "shape_notes": "Predecessor of the Naga Pro, wired, 120 g. Three swappable plates: 2-button, 7-button ring (7 buttons arranged in a circle), 12-button (3 x 4). mousespecs lists width 68 mm; Razer/retailers list 74 mm. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down, tilt left/right)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "dpi_up",
+        "label": "DPI stage up",
+        "position": "top: x=0.50, y=0.31 (behind wheel)"
+      },
+      {
+        "id": "dpi_down",
+        "label": "DPI stage down",
+        "position": "top: x=0.50, y=0.37 (behind wheel)"
+      },
+      {
+        "id": "side_plate",
+        "label": "Side plate: 2, 7 (ring) or 12 (3 x 4)",
+        "position": "side (left): plate area x 0.20-0.65, y 0.20-0.85"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "Scroll Wheel",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.20 (wheel)",
+        "order_notes": ""
+      },
+      {
+        "zone": "Logo",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.80 (palm logo)",
+        "order_notes": ""
+      },
+      {
+        "zone": "Numpad",
+        "led_count": 1,
+        "position": "side (left): side plate backlight",
+        "order_notes": "OpenRGB order: Scroll Wheel, Logo, Numpad"
+      }
+    ],
+    "sources": [
+      "https://ee.co.uk/add-to-plan/razer-naga-trinity",
+      "https://www.mousespecs.org/razer-naga-trinity",
+      "https://www.rtings.com/mouse/reviews/razer/naga-trinity",
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "name": "Razer Naga X",
+    "kind": "mouse",
+    "length_mm": 119,
+    "width_mm": 74.5,
+    "height_mm": 43,
+    "width_front_mm": null,
+    "handedness": "right",
+    "shape_notes": "Lightweight (85 g per Razer) Naga with a fixed 12-button side panel (3 x 4). Tom's Hardware gives the same dimensions as the Trinity (4.69 x 2.93 x 1.69 in). Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "dpi_up",
+        "label": "DPI stage up",
+        "position": "top: x=0.50, y=0.31 (behind wheel)"
+      },
+      {
+        "id": "dpi_down",
+        "label": "DPI stage down",
+        "position": "top: x=0.50, y=0.37 (behind wheel)"
+      },
+      {
+        "id": "side_grid",
+        "label": "Side 1-12 (3 cols x 4 rows)",
+        "position": "side (left)"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "Scroll Wheel",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.20 (wheel)",
+        "order_notes": ""
+      },
+      {
+        "zone": "Side panel",
+        "led_count": 1,
+        "position": "side (left): 12-button panel backlight",
+        "order_notes": "OpenRazer: scroll + 'left' (side panel) effects; no logo zone. Not in OpenRGB"
+      }
+    ],
+    "sources": [
+      "https://www.tomshardware.com/reviews/razer-naga-x",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "name": "Razer Naga Left-Handed Edition",
+    "kind": "mouse",
+    "length_mm": 119,
+    "width_mm": 74,
+    "height_mm": 43,
+    "width_front_mm": null,
+    "handedness": "left",
+    "shape_notes": "Mirror image of the Naga Trinity shape; fixed 12-button panel (3 x 4) on the RIGHT side; no swappable plates. Dimensions estimated as Trinity mirror. Mirror the x coordinates for the top view. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "dpi_up",
+        "label": "DPI stage up",
+        "position": "top: x=0.50, y=0.31 (behind wheel)"
+      },
+      {
+        "id": "dpi_down",
+        "label": "DPI stage down",
+        "position": "top: x=0.50, y=0.37 (behind wheel)"
+      },
+      {
+        "id": "side_grid",
+        "label": "Side 1-12 (3 cols x 4 rows)",
+        "position": "side (right)"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "Logo",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.80 (palm logo)",
+        "order_notes": ""
+      },
+      {
+        "zone": "Scroll Wheel",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.20 (wheel)",
+        "order_notes": ""
+      },
+      {
+        "zone": "Numpad",
+        "led_count": 1,
+        "position": "side (right): side panel backlight",
+        "order_notes": "OpenRGB order: Logo, Scroll Wheel, Numpad"
+      }
+    ],
+    "sources": [
+      "https://www.razer.com/gaming-mice/razer-naga-left-handed-edition",
+      "https://www.tomshardware.com/news/razer-naga-left-handed-edition-mouse-gaming",
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "low for dimensions (estimated as Trinity mirror); high for lighting zones"
+  },
+  {
+    "name": "Razer Cobra Pro",
+    "kind": "mouse",
+    "length_mm": 119.6,
+    "width_mm": 62.5,
+    "height_mm": 37.5,
+    "width_front_mm": 57,
+    "handedness": "right",
+    "shape_notes": "Symmetrical (ambidextrous-looking) small shell, but side buttons only on the left, so treat as right-handed. Hump near the middle, about 0.55 of length from the front (estimated). Low profile, slightly narrower front. 77 g. Bottom: profile button and power/mode switch. Razer lists 10 customizable controls (L, R, wheel click, wheel up, wheel down, 2 side, DPI, bottom profile button, and one more counted by Razer). mousespecs lists height 38.1 mm. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.36, y=0.30"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.52, y=0.30"
+      },
+      {
+        "id": "dpi",
+        "label": "DPI cycle",
+        "position": "top: x=0.50, y=0.33 (behind wheel)"
+      },
+      {
+        "id": "profile",
+        "label": "Profile / custom button",
+        "position": "bottom (underside), not visible from top"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "Logo",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.80 (palm logo)",
+        "order_notes": "OpenRGB matrix column 0"
+      },
+      {
+        "zone": "Scroll Wheel",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.20",
+        "order_notes": "OpenRGB column 1"
+      },
+      {
+        "zone": "Underglow",
+        "led_count": 9,
+        "position": "light strip along the bottom edge of the shell, wrapping the rear half: estimated LED positions (top view) left side (0.02,0.45),(0.02,0.62),(0.05,0.78); rear (0.20,0.93),(0.50,0.99),(0.80,0.93); right side (0.95,0.78),(0.98,0.62),(0.98,0.45)",
+        "order_notes": "OpenRGB columns 2-10 (9 LEDs; its comment header says '11 LED' but that is the device total: 1 logo + 1 wheel + 9 underglow = Razer's '11 individually programmable LEDs'). Physical run direction (left-to-right or right-to-left) is NOT verified"
+      }
+    ],
+    "sources": [
+      "https://www.razer.com/gaming-mice/razer-cobra-pro",
+      "https://www.razer.com/gaming-mice/razer-cobra-pro/specs",
+      "https://www.mousespecs.org/razer-cobra-pro",
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "high for zone counts (11 total = logo + wheel + 9 underglow); medium for dimensions; underglow LED positions and order estimated"
+  },
+  {
+    "name": "Razer Cobra",
+    "kind": "mouse",
+    "length_mm": 119.6,
+    "width_mm": 62.5,
+    "height_mm": 37.5,
+    "width_front_mm": null,
+    "handedness": "right",
+    "shape_notes": "Same shell as the Cobra Pro, wired, 58 g. Side buttons only on the left. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.36, y=0.30"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.52, y=0.30"
+      },
+      {
+        "id": "dpi",
+        "label": "DPI cycle",
+        "position": "top: x=0.50, y=0.33 (behind wheel)"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "Underglow",
+        "led_count": 1,
+        "position": "gradient underglow strip along the bottom edge around the rear half (single zone)",
+        "order_notes": "OpenRGB names this one LED 'Logo' (1x1); Razer's FAQ says the Cobra has a single-zone gradient underglow"
+      }
+    ],
+    "sources": [
+      "https://www.razer.com/gaming-mice/razer-cobra",
+      "https://www.mousespecs.org/razer-cobra",
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "name": "Razer DeathAdder V2",
+    "kind": "mouse",
+    "length_mm": 127,
+    "width_mm": 61.7,
+    "height_mm": 42.7,
+    "width_front_mm": null,
+    "handedness": "right",
+    "shape_notes": "Classic DeathAdder ergonomic right-handed shape: right side slopes down, left side has a thumb groove, hump about 0.60-0.65 of length from the front, wide back. Razer's stated width is the grip width near the front; max width at the back is larger (about 70 mm, estimated). 82 g. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.38, y=0.35"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.55, y=0.35"
+      },
+      {
+        "id": "dpi_up",
+        "label": "DPI stage up",
+        "position": "top: x=0.50, y=0.31 (behind wheel)"
+      },
+      {
+        "id": "dpi_down",
+        "label": "DPI stage down",
+        "position": "top: x=0.50, y=0.37 (behind wheel)"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "Scroll Wheel",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.20",
+        "order_notes": "OpenRGB column 0"
+      },
+      {
+        "zone": "Logo",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.80",
+        "order_notes": "OpenRGB column 1"
+      }
+    ],
+    "sources": [
+      "https://www.mousespecs.org/razer-deathadder-v2",
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "name": "Razer DeathAdder V2 Pro",
+    "kind": "mouse",
+    "length_mm": 127,
+    "width_mm": 61.7,
+    "height_mm": 42.7,
+    "width_front_mm": null,
+    "handedness": "right",
+    "shape_notes": "Classic DeathAdder ergonomic right-handed shape: right side slopes down, left side has a thumb groove, hump about 0.60-0.65 of length from the front, wide back. Razer's stated width is the grip width near the front; max width at the back is larger (about 70 mm, estimated). Wireless, 88 g. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.38, y=0.35"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.55, y=0.35"
+      },
+      {
+        "id": "dpi_up",
+        "label": "DPI stage up",
+        "position": "top: x=0.50, y=0.31 (behind wheel)"
+      },
+      {
+        "id": "dpi_down",
+        "label": "DPI stage down",
+        "position": "top: x=0.50, y=0.37 (behind wheel)"
+      },
+      {
+        "id": "profile",
+        "label": "Profile / custom button",
+        "position": "bottom (underside), not visible from top"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "Logo",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.80",
+        "order_notes": "Only lit zone (OpenRGB and OpenRazer: 1x1)"
+      }
+    ],
+    "sources": [
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "name": "Razer DeathAdder V2 Mini",
+    "kind": "mouse",
+    "length_mm": 114.2,
+    "width_mm": 56,
+    "height_mm": 38.6,
+    "width_front_mm": null,
+    "handedness": "right",
+    "shape_notes": "Scaled-down DeathAdder shape, 62 g. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.38, y=0.35"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.55, y=0.35"
+      },
+      {
+        "id": "dpi",
+        "label": "DPI cycle",
+        "position": "top: x=0.50, y=0.33 (behind wheel)"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "Logo",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.80",
+        "order_notes": "single zone"
+      }
+    ],
+    "sources": [
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "medium (dimensions from Razer spec memory, not re-fetched)"
+  },
+  {
+    "name": "Razer DeathAdder V3",
+    "kind": "mouse",
+    "length_mm": 128,
+    "width_mm": 68,
+    "height_mm": 44,
+    "width_front_mm": null,
+    "handedness": "right",
+    "shape_notes": "Reworked DeathAdder ergonomic shape, sleeker and lighter. 59 g wired. Two side buttons on the left; no DPI button on top (DPI button on the bottom). mousespecs lists 121 x 64 x 41 for V3/V3 HyperSpeed, which disagrees with Razer's 128 x 68 x 44 (used here). Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.38, y=0.35"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.55, y=0.35"
+      },
+      {
+        "id": "dpi_bottom",
+        "label": "DPI cycle",
+        "position": "bottom (underside)"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "none",
+        "led_count": 0,
+        "position": "no lighting of any kind",
+        "order_notes": ""
+      }
+    ],
+    "sources": [
+      "https://www.mousespecs.org/razer-deathadder-v3",
+      "https://www.mousespecs.org/razer-deathadder-v3-pro",
+      "https://www.mousespecs.org/razer-deathadder-v3-hyperspeed",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "medium; no RGB confirmed (OpenRazer exposes no lighting methods; mousespecs LED: No)"
+  },
+  {
+    "name": "Razer DeathAdder V3 Pro",
+    "kind": "mouse",
+    "length_mm": 128,
+    "width_mm": 68,
+    "height_mm": 44,
+    "width_front_mm": null,
+    "handedness": "right",
+    "shape_notes": "Reworked DeathAdder ergonomic shape, sleeker and lighter. 63 g wireless. Two side buttons on the left; no DPI button on top (DPI button on the bottom). mousespecs lists 121 x 64 x 41 for V3/V3 HyperSpeed, which disagrees with Razer's 128 x 68 x 44 (used here). Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.38, y=0.35"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.55, y=0.35"
+      },
+      {
+        "id": "dpi_bottom",
+        "label": "DPI cycle",
+        "position": "bottom (underside)"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "none",
+        "led_count": 0,
+        "position": "no lighting of any kind",
+        "order_notes": ""
+      }
+    ],
+    "sources": [
+      "https://www.mousespecs.org/razer-deathadder-v3",
+      "https://www.mousespecs.org/razer-deathadder-v3-pro",
+      "https://www.mousespecs.org/razer-deathadder-v3-hyperspeed",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "medium; no RGB confirmed (OpenRazer exposes no lighting methods; mousespecs LED: No)"
+  },
+  {
+    "name": "Razer DeathAdder V3 HyperSpeed",
+    "kind": "mouse",
+    "length_mm": 128,
+    "width_mm": 68,
+    "height_mm": 44,
+    "width_front_mm": null,
+    "handedness": "right",
+    "shape_notes": "Reworked DeathAdder ergonomic shape, sleeker and lighter. 55 g wireless. Two side buttons on the left; no DPI button on top (DPI button on the bottom). mousespecs lists 121 x 64 x 41 for V3/V3 HyperSpeed, which disagrees with Razer's 128 x 68 x 44 (used here). Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.38, y=0.35"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.55, y=0.35"
+      },
+      {
+        "id": "dpi_bottom",
+        "label": "DPI cycle",
+        "position": "bottom (underside)"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "none",
+        "led_count": 0,
+        "position": "no lighting of any kind",
+        "order_notes": ""
+      }
+    ],
+    "sources": [
+      "https://www.mousespecs.org/razer-deathadder-v3",
+      "https://www.mousespecs.org/razer-deathadder-v3-pro",
+      "https://www.mousespecs.org/razer-deathadder-v3-hyperspeed",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "medium; no RGB confirmed (OpenRazer exposes no lighting methods; mousespecs LED: No)"
+  },
+  {
+    "name": "Razer DeathAdder Essential",
+    "kind": "mouse",
+    "length_mm": 127,
+    "width_mm": 61.7,
+    "height_mm": 42.7,
+    "width_front_mm": null,
+    "handedness": "right",
+    "shape_notes": "Classic DeathAdder ergonomic right-handed shape: right side slopes down, left side has a thumb groove, hump about 0.60-0.65 of length from the front, wide back. Razer's stated width is the grip width near the front; max width at the back is larger (about 70 mm, estimated). 96 g, wired, budget model. mousespecs: 127 x 61.7 x 42.7. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.38, y=0.35"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.55, y=0.35"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "Logo",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.80",
+        "order_notes": "single-colour (green; white on White Edition) LED, not RGB; OpenRGB still exposes it as a zone"
+      },
+      {
+        "zone": "Scroll Wheel",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.20",
+        "order_notes": "single-colour, not RGB"
+      }
+    ],
+    "sources": [
+      "https://www.mousespecs.org/razer-deathadder-essential",
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "medium (single-colour lighting from memory, not re-verified)"
+  },
+  {
+    "name": "Razer DeathAdder Elite",
+    "kind": "mouse",
+    "length_mm": 127,
+    "width_mm": 70,
+    "height_mm": 44,
+    "width_front_mm": null,
+    "handedness": "right",
+    "shape_notes": "Classic DeathAdder ergonomic right-handed shape: right side slopes down, left side has a thumb groove, hump about 0.60-0.65 of length from the front, wide back. Razer's stated width is the grip width near the front; max width at the back is larger (about 70 mm, estimated). 105 g. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.38, y=0.35"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.55, y=0.35"
+      },
+      {
+        "id": "dpi_up",
+        "label": "DPI stage up",
+        "position": "top: x=0.50, y=0.31 (behind wheel)"
+      },
+      {
+        "id": "dpi_down",
+        "label": "DPI stage down",
+        "position": "top: x=0.50, y=0.37 (behind wheel)"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "Logo",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.80",
+        "order_notes": "OpenRGB column 0"
+      },
+      {
+        "zone": "Scroll Wheel",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.20",
+        "order_notes": "OpenRGB column 1"
+      }
+    ],
+    "sources": [
+      "https://www.mousespecs.org/razer-deathadder-elite",
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "name": "Razer Viper",
+    "kind": "mouse",
+    "length_mm": 126.73,
+    "width_mm": 66.2,
+    "height_mm": 37.81,
+    "width_front_mm": 57.6,
+    "handedness": "ambi",
+    "shape_notes": "Symmetrical ambidextrous low shell, hump near the middle (about 0.55 of length), side buttons on BOTH sides (4 side buttons). 69 g, wired. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.38, y=0.35"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.55, y=0.35"
+      },
+      {
+        "id": "side_fwd_r",
+        "label": "Right side forward",
+        "position": "side (right): x=0.38, y=0.35"
+      },
+      {
+        "id": "side_back_r",
+        "label": "Right side back",
+        "position": "side (right): x=0.55, y=0.35"
+      },
+      {
+        "id": "dpi_bottom",
+        "label": "DPI cycle",
+        "position": "bottom (underside)"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "Logo",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.80",
+        "order_notes": "single zone"
+      }
+    ],
+    "sources": [
+      "https://www.mousespecs.org/razer-viper",
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "medium (66.2 mm grip width; mousespecs gives 57.6 mm, used as front width)"
+  },
+  {
+    "name": "Razer Viper Ultimate",
+    "kind": "mouse",
+    "length_mm": 126.73,
+    "width_mm": 66.2,
+    "height_mm": 37.81,
+    "width_front_mm": 57.6,
+    "handedness": "ambi",
+    "shape_notes": "Symmetrical ambidextrous low shell, hump near the middle (about 0.55 of length), side buttons on BOTH sides (4 side buttons). Wireless, 74 g. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.38, y=0.35"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.55, y=0.35"
+      },
+      {
+        "id": "side_fwd_r",
+        "label": "Right side forward",
+        "position": "side (right): x=0.38, y=0.35"
+      },
+      {
+        "id": "side_back_r",
+        "label": "Right side back",
+        "position": "side (right): x=0.55, y=0.35"
+      },
+      {
+        "id": "dpi_bottom",
+        "label": "DPI cycle",
+        "position": "bottom (underside)"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "Logo",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.80",
+        "order_notes": "single zone"
+      }
+    ],
+    "sources": [
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "name": "Razer Viper 8KHz",
+    "kind": "mouse",
+    "length_mm": 126.73,
+    "width_mm": 66.2,
+    "height_mm": 37.81,
+    "width_front_mm": 57.6,
+    "handedness": "ambi",
+    "shape_notes": "Symmetrical ambidextrous low shell, hump near the middle (about 0.55 of length), side buttons on BOTH sides (4 side buttons). Wired, 71 g, 8000 Hz polling. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.38, y=0.35"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.55, y=0.35"
+      },
+      {
+        "id": "side_fwd_r",
+        "label": "Right side forward",
+        "position": "side (right): x=0.38, y=0.35"
+      },
+      {
+        "id": "side_back_r",
+        "label": "Right side back",
+        "position": "side (right): x=0.55, y=0.35"
+      },
+      {
+        "id": "dpi_bottom",
+        "label": "DPI cycle",
+        "position": "bottom (underside)"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "Logo",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.80",
+        "order_notes": "single zone"
+      }
+    ],
+    "sources": [
+      "https://www.mousespecs.org/razer-viper-8k-hz",
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "name": "Razer Viper Mini",
+    "kind": "mouse",
+    "length_mm": 118.3,
+    "width_mm": 53.5,
+    "height_mm": 38.3,
+    "width_front_mm": null,
+    "handedness": "right",
+    "shape_notes": "Small symmetrical shell with side buttons on the left only. 61 g. Lighting is an underglow strip at the base, not a logo. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.38, y=0.35"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.55, y=0.35"
+      },
+      {
+        "id": "dpi_bottom",
+        "label": "DPI cycle",
+        "position": "bottom (underside)"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "Underglow",
+        "led_count": 1,
+        "position": "strip along the bottom edge around the rear of the shell",
+        "order_notes": "single zone; OpenRGB/OpenRazer call it 'Logo' (1x1)"
+      }
+    ],
+    "sources": [
+      "https://www.mousespecs.org/razer-viper-mini",
+      "https://www.razer.com/gaming-mice/razer-viper-mini",
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "name": "Razer Viper V2 Pro",
+    "kind": "mouse",
+    "length_mm": 126.7,
+    "width_mm": 66.2,
+    "height_mm": 37.8,
+    "width_front_mm": null,
+    "handedness": "right",
+    "shape_notes": "Symmetrical shell, but side buttons only on the LEFT (so right-handed use). 58 g. DPI button on the bottom. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.38, y=0.35"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.55, y=0.35"
+      },
+      {
+        "id": "dpi_bottom",
+        "label": "DPI cycle",
+        "position": "bottom (underside)"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "none",
+        "led_count": 0,
+        "position": "no lighting of any kind",
+        "order_notes": ""
+      }
+    ],
+    "sources": [
+      "https://www.mousespecs.org/razer-viper-v2-pro",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "high for no RGB (OpenRazer has no lighting methods; mousespecs LED: No); medium for dimensions"
+  },
+  {
+    "name": "Razer Viper V3 Pro",
+    "kind": "mouse",
+    "length_mm": 127.1,
+    "width_mm": 63.9,
+    "height_mm": 39.9,
+    "width_front_mm": null,
+    "handedness": "right",
+    "shape_notes": "Symmetrical shell, but side buttons only on the LEFT (so right-handed use). 54 g. DPI button on the bottom. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.38, y=0.35"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.55, y=0.35"
+      },
+      {
+        "id": "dpi_bottom",
+        "label": "DPI cycle",
+        "position": "bottom (underside)"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "none",
+        "led_count": 0,
+        "position": "no lighting of any kind",
+        "order_notes": ""
+      }
+    ],
+    "sources": [
+      "https://www.mousespecs.org/razer-viper-v3-pro",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "high for no RGB (OpenRazer has no lighting methods; mousespecs LED: No); medium for dimensions"
+  },
+  {
+    "name": "Razer Viper V3 HyperSpeed",
+    "kind": "mouse",
+    "length_mm": 127.1,
+    "width_mm": 63.9,
+    "height_mm": 39.9,
+    "width_front_mm": null,
+    "handedness": "right",
+    "shape_notes": "Symmetrical shell, but side buttons only on the LEFT (so right-handed use). 82 g (with AA battery). DPI button on the bottom. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.38, y=0.35"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.55, y=0.35"
+      },
+      {
+        "id": "dpi_bottom",
+        "label": "DPI cycle",
+        "position": "bottom (underside)"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "none",
+        "led_count": 0,
+        "position": "no lighting of any kind",
+        "order_notes": ""
+      }
+    ],
+    "sources": [
+      "https://www.mousespecs.org/razer-viper-v3-hyperspeed",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "high for no RGB (OpenRazer has no lighting methods; mousespecs LED: No); medium for dimensions"
+  },
+  {
+    "name": "Razer Basilisk",
+    "kind": "mouse",
+    "length_mm": 124,
+    "width_mm": 75,
+    "height_mm": 43,
+    "width_front_mm": null,
+    "handedness": "right",
+    "shape_notes": "Ergonomic right-handed shape with a pronounced thumb rest on the left, hump about 0.60 of length from the front. Razer's 60 mm figure is the front/grip width; with the thumb rest the max width is about 75 mm. 107 g, wired. Bottom: scroll-resistance dial. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down, tilt left/right)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.30, y=0.30"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.48, y=0.30"
+      },
+      {
+        "id": "dpi_up",
+        "label": "DPI stage up",
+        "position": "top: x=0.50, y=0.31 (behind wheel)"
+      },
+      {
+        "id": "dpi_down",
+        "label": "DPI stage down",
+        "position": "top: x=0.50, y=0.37 (behind wheel)"
+      },
+      {
+        "id": "sniper",
+        "label": "Sniper / clutch (removable paddle)",
+        "position": "side (left): x=0.22, y=0.55, front of thumb rest"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "Logo",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.80",
+        "order_notes": "OpenRGB column 0"
+      },
+      {
+        "zone": "Scroll Wheel",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.20",
+        "order_notes": "OpenRGB column 1"
+      }
+    ],
+    "sources": [
+      "https://www.mousespecs.org/razer-basilisk",
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "name": "Razer Basilisk Ultimate",
+    "kind": "mouse",
+    "length_mm": 130,
+    "width_mm": 75,
+    "height_mm": 42,
+    "width_front_mm": 60,
+    "handedness": "right",
+    "shape_notes": "Ergonomic right-handed shape with a pronounced thumb rest on the left, hump about 0.60 of length from the front. Razer's 60 mm figure is the front/grip width; with the thumb rest the max width is about 75 mm. Wireless with dock, 107 g. 14 LEDs. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down, tilt left/right)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.30, y=0.30"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.48, y=0.30"
+      },
+      {
+        "id": "dpi_up",
+        "label": "DPI stage up",
+        "position": "top: x=0.50, y=0.31 (behind wheel)"
+      },
+      {
+        "id": "dpi_down",
+        "label": "DPI stage down",
+        "position": "top: x=0.50, y=0.37 (behind wheel)"
+      },
+      {
+        "id": "sniper",
+        "label": "Sniper / clutch (removable paddle)",
+        "position": "side (left): x=0.22, y=0.55, front of thumb rest"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "Scroll Wheel",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.20 (wheel)",
+        "order_notes": ""
+      },
+      {
+        "zone": "Logo",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.80 (palm logo)",
+        "order_notes": ""
+      },
+      {
+        "zone": "Left LED Strip",
+        "led_count": 8,
+        "position": "underglow along the left bottom edge, wrapping the thumb rest (estimated)",
+        "order_notes": "OpenRGB order: wheel, logo, left strip (8), right strip (4). Physical direction unverified"
+      },
+      {
+        "zone": "Right LED Strip",
+        "led_count": 4,
+        "position": "underglow along the right bottom edge (estimated)",
+        "order_notes": ""
+      }
+    ],
+    "sources": [
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "medium (dimensions: Razer 130 x 60 x 42; max width estimated)"
+  },
+  {
+    "name": "Razer Basilisk V2",
+    "kind": "mouse",
+    "length_mm": 130,
+    "width_mm": 75,
+    "height_mm": 42.5,
+    "width_front_mm": 60,
+    "handedness": "right",
+    "shape_notes": "Ergonomic right-handed shape with a pronounced thumb rest on the left, hump about 0.60 of length from the front. Razer's 60 mm figure is the front/grip width; with the thumb rest the max width is about 75 mm. 92 g, wired. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down, tilt left/right)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.30, y=0.30"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.48, y=0.30"
+      },
+      {
+        "id": "dpi_up",
+        "label": "DPI stage up",
+        "position": "top: x=0.50, y=0.31 (behind wheel)"
+      },
+      {
+        "id": "dpi_down",
+        "label": "DPI stage down",
+        "position": "top: x=0.50, y=0.37 (behind wheel)"
+      },
+      {
+        "id": "sniper",
+        "label": "Sniper / clutch (removable paddle)",
+        "position": "side (left): x=0.22, y=0.55, front of thumb rest"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "Scroll Wheel",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.20 (wheel)",
+        "order_notes": ""
+      },
+      {
+        "zone": "Logo",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.80 (palm logo)",
+        "order_notes": ""
+      }
+    ],
+    "sources": [
+      "https://www.mousespecs.org/razer-basilisk-v2",
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "name": "Razer Basilisk V3",
+    "kind": "mouse",
+    "length_mm": 130,
+    "width_mm": 75,
+    "height_mm": 42.5,
+    "width_front_mm": 60,
+    "handedness": "right",
+    "shape_notes": "Ergonomic right-handed shape with a pronounced thumb rest on the left, hump about 0.60 of length from the front. Razer's 60 mm figure is the front/grip width; with the thumb rest the max width is about 75 mm. 101 g, wired. HyperScroll tilt wheel with a mode button behind it. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down, tilt left/right)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.30, y=0.30"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.48, y=0.30"
+      },
+      {
+        "id": "dpi_up",
+        "label": "DPI stage up",
+        "position": "top: x=0.50, y=0.31 (behind wheel)"
+      },
+      {
+        "id": "dpi_down",
+        "label": "DPI stage down",
+        "position": "top: x=0.50, y=0.37 (behind wheel)"
+      },
+      {
+        "id": "sniper",
+        "label": "Sniper / clutch (removable paddle)",
+        "position": "side (left): x=0.22, y=0.55, front of thumb rest"
+      },
+      {
+        "id": "scroll_mode",
+        "label": "Scroll mode toggle",
+        "position": "top: x=0.50, y=0.40"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "Logo",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.80 (palm logo)",
+        "order_notes": ""
+      },
+      {
+        "zone": "Scroll Wheel",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.20 (wheel)",
+        "order_notes": ""
+      },
+      {
+        "zone": "LED Strip",
+        "led_count": 9,
+        "position": "underglow strip along the bottom edge, around the rear and both sides (estimated)",
+        "order_notes": "OpenRGB order: logo, wheel, strip (9); 11 LEDs total. Direction unverified"
+      }
+    ],
+    "sources": [
+      "https://www.mousespecs.org/razer-basilisk-v3",
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "name": "Razer Basilisk V3 Pro",
+    "kind": "mouse",
+    "length_mm": 130,
+    "width_mm": 75.4,
+    "height_mm": 42.5,
+    "width_front_mm": 60,
+    "handedness": "right",
+    "shape_notes": "Ergonomic right-handed shape with a pronounced thumb rest on the left, hump about 0.60 of length from the front. Razer's 60 mm figure is the front/grip width; with the thumb rest the max width is about 75 mm. 112 g, wireless. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down, tilt left/right)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.30, y=0.30"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.48, y=0.30"
+      },
+      {
+        "id": "dpi_up",
+        "label": "DPI stage up",
+        "position": "top: x=0.50, y=0.31 (behind wheel)"
+      },
+      {
+        "id": "dpi_down",
+        "label": "DPI stage down",
+        "position": "top: x=0.50, y=0.37 (behind wheel)"
+      },
+      {
+        "id": "sniper",
+        "label": "Sniper / clutch (removable paddle)",
+        "position": "side (left): x=0.22, y=0.55, front of thumb rest"
+      },
+      {
+        "id": "scroll_mode",
+        "label": "Scroll mode toggle",
+        "position": "top: x=0.50, y=0.40"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "Scroll Wheel",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.20 (wheel)",
+        "order_notes": ""
+      },
+      {
+        "zone": "Logo",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.80 (palm logo)",
+        "order_notes": ""
+      },
+      {
+        "zone": "LED Strip",
+        "led_count": 11,
+        "position": "underglow strip along the bottom edge, around the rear and both sides (estimated)",
+        "order_notes": "OpenRGB order: wheel, logo, strip (11); 13 LEDs total"
+      }
+    ],
+    "sources": [
+      "https://www.mousespecs.org/razer-basilisk-v3-pro",
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "name": "Razer Basilisk V3 X HyperSpeed",
+    "kind": "mouse",
+    "length_mm": 130,
+    "width_mm": 75,
+    "height_mm": 42,
+    "width_front_mm": 60,
+    "handedness": "right",
+    "shape_notes": "Ergonomic right-handed shape with a pronounced thumb rest on the left, hump about 0.60 of length from the front. Razer's 60 mm figure is the front/grip width; with the thumb rest the max width is about 75 mm. Wireless (AA). Dimensions estimated from the Basilisk V3 family. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down, tilt left/right)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.30, y=0.30"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.48, y=0.30"
+      },
+      {
+        "id": "dpi_up",
+        "label": "DPI stage up",
+        "position": "top: x=0.50, y=0.31 (behind wheel)"
+      },
+      {
+        "id": "dpi_down",
+        "label": "DPI stage down",
+        "position": "top: x=0.50, y=0.37 (behind wheel)"
+      },
+      {
+        "id": "sniper",
+        "label": "Sniper / clutch (removable paddle)",
+        "position": "side (left): x=0.22, y=0.55, front of thumb rest"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "Scroll Wheel",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.20",
+        "order_notes": "only lit zone (OpenRGB and OpenRazer)"
+      }
+    ],
+    "sources": [
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "low for dimensions; high for wheel-only lighting"
+  },
+  {
+    "name": "Razer Basilisk X HyperSpeed",
+    "kind": "mouse",
+    "length_mm": 130,
+    "width_mm": 75,
+    "height_mm": 42,
+    "width_front_mm": 60,
+    "handedness": "right",
+    "shape_notes": "Ergonomic right-handed shape with a pronounced thumb rest on the left, hump about 0.60 of length from the front. Razer's 60 mm figure is the front/grip width; with the thumb rest the max width is about 75 mm. Wireless (AA), no sniper paddle on some regions. Dimensions estimated. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.30, y=0.30"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.48, y=0.30"
+      },
+      {
+        "id": "dpi_up",
+        "label": "DPI stage up",
+        "position": "top: x=0.50, y=0.31 (behind wheel)"
+      },
+      {
+        "id": "dpi_down",
+        "label": "DPI stage down",
+        "position": "top: x=0.50, y=0.37 (behind wheel)"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "none",
+        "led_count": 0,
+        "position": "no lighting of any kind",
+        "order_notes": ""
+      }
+    ],
+    "sources": [
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "low for dimensions; medium for no RGB (OpenRazer has no lighting methods)"
+  },
+  {
+    "name": "Razer Orochi V2",
+    "kind": "mouse",
+    "length_mm": 108,
+    "width_mm": 60,
+    "height_mm": 38,
+    "width_front_mm": null,
+    "handedness": "right",
+    "shape_notes": "Small symmetrical mobile shell, side buttons on the left only. 60 g without battery; AA/AAA. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.38, y=0.35"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.55, y=0.35"
+      },
+      {
+        "id": "dpi",
+        "label": "DPI cycle",
+        "position": "top: x=0.50, y=0.33 (behind wheel)"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "none",
+        "led_count": 0,
+        "position": "no lighting of any kind",
+        "order_notes": ""
+      }
+    ],
+    "sources": [
+      "https://www.mousespecs.org/razer-orochi-v2",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "high for no RGB; medium for dimensions"
+  },
+  {
+    "name": "Razer Mamba Elite",
+    "kind": "mouse",
+    "length_mm": 125,
+    "width_mm": 70,
+    "height_mm": 43,
+    "width_front_mm": null,
+    "handedness": "right",
+    "shape_notes": "Right-handed ergonomic shape (DeathAdder-like but lower front), hump about 0.60 of length. 96 g, wired, 9 buttons. mousespecs gives width 64 mm. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.38, y=0.35"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.55, y=0.35"
+      },
+      {
+        "id": "dpi_up",
+        "label": "DPI stage up",
+        "position": "top: x=0.50, y=0.31 (behind wheel)"
+      },
+      {
+        "id": "dpi_down",
+        "label": "DPI stage down",
+        "position": "top: x=0.50, y=0.37 (behind wheel)"
+      },
+      {
+        "id": "extra_left",
+        "label": "Extra left-side button",
+        "position": "side (left)"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "Scroll Wheel",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.20 (wheel)",
+        "order_notes": ""
+      },
+      {
+        "zone": "Logo",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.80 (palm logo)",
+        "order_notes": ""
+      },
+      {
+        "zone": "Left LED Strip",
+        "led_count": 9,
+        "position": "light strip along the left side of the shell (estimated)",
+        "order_notes": "OpenRGB order: wheel, logo, left (9), right (9); 20 total"
+      },
+      {
+        "zone": "Right LED Strip",
+        "led_count": 9,
+        "position": "light strip along the right side of the shell (estimated)",
+        "order_notes": ""
+      }
+    ],
+    "sources": [
+      "https://www.mousespecs.org/razer-mamba-elite",
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "name": "Razer Mamba Wireless",
+    "kind": "mouse",
+    "length_mm": 125,
+    "width_mm": 70,
+    "height_mm": 43,
+    "width_front_mm": null,
+    "handedness": "right",
+    "shape_notes": "Right-handed ergonomic shape (DeathAdder-like but lower front), hump about 0.60 of length. 106 g (2018 model). Dimensions estimated from Mamba Elite. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.38, y=0.35"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.55, y=0.35"
+      },
+      {
+        "id": "dpi_up",
+        "label": "DPI stage up",
+        "position": "top: x=0.50, y=0.31 (behind wheel)"
+      },
+      {
+        "id": "dpi_down",
+        "label": "DPI stage down",
+        "position": "top: x=0.50, y=0.37 (behind wheel)"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "Scroll Wheel",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.20 (wheel)",
+        "order_notes": ""
+      },
+      {
+        "zone": "Logo",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.80 (palm logo)",
+        "order_notes": ""
+      }
+    ],
+    "sources": [
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "low for dimensions; high for logo + wheel lighting (OpenRGB 1x2; OpenRazer's 1x16 matrix is a leftover)"
+  },
+  {
+    "name": "Razer Lancehead",
+    "kind": "mouse",
+    "length_mm": 117,
+    "width_mm": 71,
+    "height_mm": 38,
+    "width_front_mm": null,
+    "handedness": "ambi",
+    "shape_notes": "Symmetrical ambidextrous shape with buttons on both sides. 111 g (wireless). mousespecs gives 124 x 70 x 37; Razer gives 117 x 71 x 38 (used). Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.38, y=0.35"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.55, y=0.35"
+      },
+      {
+        "id": "side_fwd_r",
+        "label": "Right side forward",
+        "position": "side (right): x=0.38, y=0.35"
+      },
+      {
+        "id": "side_back_r",
+        "label": "Right side back",
+        "position": "side (right): x=0.55, y=0.35"
+      },
+      {
+        "id": "dpi_up",
+        "label": "DPI stage up",
+        "position": "top: x=0.50, y=0.31 (behind wheel)"
+      },
+      {
+        "id": "dpi_down",
+        "label": "DPI stage down",
+        "position": "top: x=0.50, y=0.37 (behind wheel)"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "Right LED Strip",
+        "led_count": 7,
+        "position": "light strip along the right side (estimated)",
+        "order_notes": "OpenRGB order: right (7), left (7), logo, wheel; 16 total"
+      },
+      {
+        "zone": "Left LED Strip",
+        "led_count": 7,
+        "position": "light strip along the left side (estimated)",
+        "order_notes": ""
+      },
+      {
+        "zone": "Logo",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.80 (palm logo)",
+        "order_notes": ""
+      },
+      {
+        "zone": "Scroll Wheel",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.20 (wheel)",
+        "order_notes": ""
+      }
+    ],
+    "sources": [
+      "https://www.mousespecs.org/razer-lancehead",
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "name": "Razer Atheris",
+    "kind": "mouse",
+    "length_mm": 99.8,
+    "width_mm": 63.8,
+    "height_mm": 34.6,
+    "width_front_mm": null,
+    "handedness": "ambi",
+    "shape_notes": "Small mobile mouse, symmetrical, side buttons on the left. AA battery. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.38, y=0.35"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.55, y=0.35"
+      },
+      {
+        "id": "dpi",
+        "label": "DPI cycle",
+        "position": "top: x=0.50, y=0.33 (behind wheel)"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "none",
+        "led_count": 0,
+        "position": "no lighting of any kind",
+        "order_notes": ""
+      }
+    ],
+    "sources": [
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "medium (dimensions from Razer spec memory); no lighting"
+  },
+  {
+    "name": "Razer Abyssus Essential",
+    "kind": "mouse",
+    "length_mm": 114.7,
+    "width_mm": 63,
+    "height_mm": 37.3,
+    "width_front_mm": null,
+    "handedness": "ambi",
+    "shape_notes": "Small symmetrical ambidextrous shell. 78 g. Only 3 buttons (no side buttons). Older Abyssus (2014 / V2) are the same size with a single-colour green logo. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down)",
+        "position": "top: x=0.50, y=0.20"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "Logo",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.80",
+        "order_notes": "single zone (RGB on Essential/Elite DVa; single-colour on Abyssus 2014/V2)"
+      }
+    ],
+    "sources": [
+      "https://www.novatech.co.uk/products/peripherals/keyboardsandmice/gamingmice/rz01-02160300-r3m1.html",
+      "https://www.mousespecs.org/razer-abyssus",
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "name": "Razer Diamondback Chroma",
+    "kind": "mouse",
+    "length_mm": 125,
+    "width_mm": 60,
+    "height_mm": 30,
+    "width_front_mm": null,
+    "handedness": "ambi",
+    "shape_notes": "2015 ambidextrous, long and low shell, side buttons on both sides. ~89 g. Tom's Hardware lists 128 x 70 x 42.5 for another version, so dimensions are uncertain. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.38, y=0.35"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.55, y=0.35"
+      },
+      {
+        "id": "side_fwd_r",
+        "label": "Right side forward",
+        "position": "side (right): x=0.38, y=0.35"
+      },
+      {
+        "id": "side_back_r",
+        "label": "Right side back",
+        "position": "side (right): x=0.55, y=0.35"
+      },
+      {
+        "id": "dpi_up",
+        "label": "DPI stage up",
+        "position": "top: x=0.50, y=0.31 (behind wheel)"
+      },
+      {
+        "id": "dpi_down",
+        "label": "DPI stage down",
+        "position": "top: x=0.50, y=0.37 (behind wheel)"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "LED Strip",
+        "led_count": 19,
+        "position": "light strips along both sides of the shell (19 LEDs total, split between left and right; split estimated as ~9-10 per side)",
+        "order_notes": "OpenRGB order: strip (19), logo, wheel; 21 total"
+      },
+      {
+        "zone": "Logo",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.80 (palm logo)",
+        "order_notes": ""
+      },
+      {
+        "zone": "Scroll Wheel",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.20 (wheel)",
+        "order_notes": ""
+      }
+    ],
+    "sources": [
+      "https://www.play-asia.com/razer-diamondback-chroma-ambidextrous-gaming-mouse/13/70a9c9",
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "low for dimensions; high for LED counts"
+  },
+  {
+    "name": "Razer Taipan",
+    "kind": "mouse",
+    "length_mm": 125,
+    "width_mm": 56,
+    "height_mm": 39,
+    "width_front_mm": null,
+    "handedness": "ambi",
+    "shape_notes": "Ambidextrous, side buttons on both sides, ~95 g. From the manual text (approx. size 125 x 56 x 39 mm). Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.38, y=0.35"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.55, y=0.35"
+      },
+      {
+        "id": "side_fwd_r",
+        "label": "Right side forward",
+        "position": "side (right): x=0.38, y=0.35"
+      },
+      {
+        "id": "side_back_r",
+        "label": "Right side back",
+        "position": "side (right): x=0.55, y=0.35"
+      },
+      {
+        "id": "dpi_up",
+        "label": "DPI stage up",
+        "position": "top: x=0.50, y=0.31 (behind wheel)"
+      },
+      {
+        "id": "dpi_down",
+        "label": "DPI stage down",
+        "position": "top: x=0.50, y=0.37 (behind wheel)"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "Logo",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.80",
+        "order_notes": "single-colour (blue), on/off only per OpenRazer"
+      },
+      {
+        "zone": "Scroll Wheel",
+        "led_count": 1,
+        "position": "top: x=0.50, y=0.20",
+        "order_notes": "single-colour, on/off only"
+      }
+    ],
+    "sources": [
+      "https://manualzilla.com/doc/7429282/razer-taipan-specifications",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "medium"
+  },
+  {
+    "name": "Razer Pro Click",
+    "kind": "mouse",
+    "length_mm": 126.7,
+    "width_mm": 79.7,
+    "height_mm": 45.7,
+    "width_front_mm": null,
+    "handedness": "right",
+    "shape_notes": "Humanscale-codesigned productivity mouse: tall right-handed ergonomic shape with a deep thumb rest and a steep right slope. RTINGS reports grip width 62 mm. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down, tilt left/right)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.38, y=0.35"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.55, y=0.35"
+      },
+      {
+        "id": "dpi",
+        "label": "DPI / extra top button",
+        "position": "top: x=0.50, y=0.33"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "none",
+        "led_count": 0,
+        "position": "no lighting of any kind",
+        "order_notes": ""
+      }
+    ],
+    "sources": [
+      "https://www.eloshapes.com/mouse/compare?p=razer-pro-click",
+      "https://www.rtings.com/mouse/reviews/razer/pro-click",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "high for dimensions; high for no lighting"
+  },
+  {
+    "name": "Razer Pro Click Mini",
+    "kind": "mouse",
+    "length_mm": 100.2,
+    "width_mm": 62.7,
+    "height_mm": 34.2,
+    "width_front_mm": null,
+    "handedness": "ambi",
+    "shape_notes": "Small symmetrical productivity mouse, side buttons on the left, free-spin tilt wheel. RTINGS grip width 53 mm. Top view: x 0..1 from left edge, y 0..1 from front tip. Side view: x 0..1 from front tip along the length, y 0..1 from the top of the shell down to the desk. All coordinates are estimated from product photos unless stated.",
+    "buttons": [
+      {
+        "id": "left",
+        "label": "Left click",
+        "position": "top: x=0.30, y=0.15"
+      },
+      {
+        "id": "right",
+        "label": "Right click",
+        "position": "top: x=0.70, y=0.15"
+      },
+      {
+        "id": "wheel",
+        "label": "Scroll wheel (click, up, down, tilt left/right)",
+        "position": "top: x=0.50, y=0.20"
+      },
+      {
+        "id": "side_fwd",
+        "label": "Side forward (mouse 5)",
+        "position": "side (left): x=0.38, y=0.35"
+      },
+      {
+        "id": "side_back",
+        "label": "Side back (mouse 4)",
+        "position": "side (left): x=0.55, y=0.35"
+      },
+      {
+        "id": "wheel_mode",
+        "label": "Scroll mode / DPI button",
+        "position": "top: x=0.50, y=0.33"
+      }
+    ],
+    "lighting": [
+      {
+        "zone": "none",
+        "led_count": 0,
+        "position": "no lighting of any kind",
+        "order_notes": ""
+      }
+    ],
+    "sources": [
+      "https://www.yugatech.com/spec/razer-pro-click-mini/",
+      "https://www.rtings.com/mouse/reviews/razer/pro-click-mini",
+      "https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py"
+    ],
+    "confidence": "high for dimensions; high for no lighting"
+  },
+  {
+    "name": "Razer Firefly V2",
+    "kind": "mousepad",
+    "length_mm": 355,
+    "width_mm": 255,
+    "height_mm": 3,
+    "width_front_mm": null,
+    "handedness": "ambi",
+    "shape_notes": "Hard micro-textured mat, 3 mm thick, rounded corners. Edge lighting on all four sides (Razer: 'every side of the mouse mat is covered'). Built-in cable catch on the LEFT side of the top edge (Digital Trends); the USB cable leaves from the same raised hub at the top-left (estimated). Razer logo is on the hub (estimated). Mousepad coordinates: top view, x 0..1 from left edge, y 0..1 from the TOP (far, cable) edge. length_mm = left-right width of the mat, width_mm = depth.",
+    "buttons": [],
+    "lighting": [
+      {
+        "zone": "LED Strip",
+        "led_count": 19,
+        "position": "perimeter edge light guide on all four sides. Estimated distribution by edge length (1220 mm perimeter, ~64 mm pitch): top edge ~5 (behind/beside the hub), right edge ~4, bottom (near) edge ~6, left edge ~4",
+        "order_notes": "OpenRGB: one linear zone of 19 LEDs (1x19 matrix). Start point and direction are NOT verified; a common Razer convention is clockwise from near the hub, but treat as unknown"
+      }
+    ],
+    "sources": [
+      "https://www.razer.com/ap-en/gaming-mouse-mats/razer-firefly-v2",
+      "https://www.digitaltrends.com/computing/razer-firefly-v2-hands-on-features-price-photos-release-date",
+      "https://www.pcgamer.com/razer-made-a-brighter-and-thinner-version-of-its-original-rgb-mouse-pad",
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp"
+    ],
+    "confidence": "high for size (355 x 255 x 3 mm) and 19 LEDs; low for per-edge LED split, order and hub position"
+  },
+  {
+    "name": "Razer Firefly V2 Pro",
+    "kind": "mousepad",
+    "length_mm": 360,
+    "width_mm": 278,
+    "height_mm": 4.6,
+    "width_front_mm": null,
+    "handedness": "ambi",
+    "shape_notes": "Hard mat whose whole surface glows: an LED strip in a top assembly shines into a frosted, pebbled surface that diffuses the light across the mat ('edge-to-edge backlit'). Top-edge hub with a centred USB-C power input and a USB-A passthrough port off to the right (for a mouse dongle or charging cable). Thickness given as 4.6 mm by PC Perspective (Razer may list ~3.5-4 mm). Mousepad coordinates: top view, x 0..1 from left edge, y 0..1 from the TOP (far, cable) edge. length_mm = left-right width of the mat, width_mm = depth.",
+    "buttons": [],
+    "lighting": [
+      {
+        "zone": "LED Strip",
+        "led_count": 17,
+        "position": "row of LEDs along the TOP edge inside the hub/assembly, projecting light down the mat; draw as vertical colour bands from left to right across the surface",
+        "order_notes": "Razer markets 15 individually customizable zones; OpenRGB drives a 1x17 matrix. Left-to-right order assumed, not verified"
+      }
+    ],
+    "sources": [
+      "https://razer.com/gaming-mouse-mats/razer-firefly-v2-pro",
+      "https://pcper.com/2024/04/razer-firefly-v2-pro/",
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp"
+    ],
+    "confidence": "medium (zone count disagrees: Razer 15, OpenRGB 17)"
+  },
+  {
+    "name": "Razer Goliathus Chroma",
+    "kind": "mousepad",
+    "length_mm": 355,
+    "width_mm": 255,
+    "height_mm": 3,
+    "width_front_mm": null,
+    "handedness": "ambi",
+    "shape_notes": "Soft cloth mat with Chroma edge lighting. A small rigid controller housing on the top edge carries the USB cable; exact corner not verified (product photos suggest the top-left area). Mousepad coordinates: top view, x 0..1 from left edge, y 0..1 from the TOP (far, cable) edge. length_mm = left-right width of the mat, width_mm = depth.",
+    "buttons": [],
+    "lighting": [
+      {
+        "zone": "LED Strip",
+        "led_count": 1,
+        "position": "LED strip sewn into the perimeter edge on all four sides; single zone",
+        "order_notes": "OpenRGB: 1 LED (whole edge one colour)"
+      }
+    ],
+    "sources": [
+      "https://razer.com/gaming-mouse-mats/razer-goliathus-chroma",
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp"
+    ],
+    "confidence": "high for size and single zone; low for controller position"
+  },
+  {
+    "name": "Razer Goliathus Extended Chroma",
+    "kind": "mousepad",
+    "length_mm": 920,
+    "width_mm": 294,
+    "height_mm": 3,
+    "width_front_mm": null,
+    "handedness": "ambi",
+    "shape_notes": "Soft cloth mat with Chroma edge lighting. A small rigid controller housing on the top edge carries the USB cable; exact corner not verified (product photos suggest the top-left area). Mousepad coordinates: top view, x 0..1 from left edge, y 0..1 from the TOP (far, cable) edge. length_mm = left-right width of the mat, width_mm = depth.",
+    "buttons": [],
+    "lighting": [
+      {
+        "zone": "LED Strip",
+        "led_count": 1,
+        "position": "LED strip sewn into the perimeter edge on all four sides; single zone",
+        "order_notes": "OpenRGB: 1 LED (whole edge one colour)"
+      }
+    ],
+    "sources": [
+      "https://razer.com/gaming-mouse-mats/razer-goliathus-extended-chroma",
+      "https://ee.co.uk/add-to-plan/atp-razer-goliathus-chroma-mousemat",
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp"
+    ],
+    "confidence": "high for size and single zone; low for controller position"
+  },
+  {
+    "name": "Razer Goliathus Chroma 3XL",
+    "kind": "mousepad",
+    "length_mm": 1200,
+    "width_mm": 550,
+    "height_mm": 3.5,
+    "width_front_mm": null,
+    "handedness": "ambi",
+    "shape_notes": "Soft cloth mat with Chroma edge lighting. A small rigid controller housing on the top edge carries the USB cable; exact corner not verified (product photos suggest the top-left area). Mousepad coordinates: top view, x 0..1 from left edge, y 0..1 from the TOP (far, cable) edge. length_mm = left-right width of the mat, width_mm = depth.",
+    "buttons": [],
+    "lighting": [
+      {
+        "zone": "LED Strip",
+        "led_count": 1,
+        "position": "LED strip sewn into the perimeter edge on all four sides; single zone",
+        "order_notes": "OpenRGB: 1 LED (whole edge one colour)"
+      }
+    ],
+    "sources": [
+      "https://razer.com/gaming-mouse-mats/razer-goliathus-chroma",
+      "https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp"
+    ],
+    "confidence": "high for size and single zone; low for controller position"
+  }
+]

@@ -1,7 +1,7 @@
 import { Card, Notice, Section } from "../components/Blocks";
 import { Cable, Lock, Wireless } from "../components/Icons";
 import { DeviceArt } from "../devices/Illustrations";
-import { CONNECTION_LABEL, IDENTITY_LABEL, hex4, type DeviceInfo } from "../types";
+import { CONNECTION_LABEL, hex4, identityLabel, type DeviceInfo } from "../types";
 
 export type HomeTab = "dashboard" | "devices" | "desk" | "shortcuts";
 export const HOME_TABS: { id: HomeTab; label: string }[] = [
@@ -26,7 +26,7 @@ function Tile({ d, onOpen }: { d: DeviceInfo; onOpen: () => void }) {
       </span>
       <span className="art"><DeviceArt device={d} /></span>
       <span className="name">{d.name}</span>
-      <span className="sub">{CONNECTION_LABEL[d.connection]} · {IDENTITY_LABEL[d.identity.state]}</span>
+      <span className="sub">{CONNECTION_LABEL[d.connection]} · {identityLabel(d)}</span>
     </button>
   );
 }
@@ -68,7 +68,7 @@ export function DeviceList({ devices, backend, onOpen }: { devices: DeviceInfo[]
             <dt>Connection</dt><dd>{CONNECTION_LABEL[d.connection]}</dd>
             <dt>USB ids</dt><dd>{hex4(d.vid)}:{hex4(d.pid)}</dd>
             <dt>Firmware</dt><dd>{d.firmware ?? "Not read"}</dd>
-            <dt>Identity</dt><dd>{IDENTITY_LABEL[d.identity.state]}. {d.identity.detail}</dd>
+            <dt>Identity</dt><dd>{identityLabel(d)}. {d.identity.detail}</dd>
             <dt>HID interfaces</dt><dd>{d.interfaces} grouped into this device</dd>
             <dt>Also controlled by</dt><dd>{d.conflicts.length ? d.conflicts.join(", ") : "Nothing detected"}</dd>
             <dt>Device id</dt><dd>{d.id}</dd>

@@ -8,7 +8,7 @@ export const DESK_H = 56;
 /** Adapters that take streamed scenes. */
 export const DESK_ADAPTERS = ["aula-f75", "razer-naga-pro", "asus-tuf-a14"];
 
-export const onDesk = (d: DeviceInfo) => !!d.layout && !!d.adapter && DESK_ADAPTERS.includes(d.adapter);
+export const onDesk = (d: DeviceInfo) => !!d.layout && !!d.adapter && (DESK_ADAPTERS.includes(d.adapter) || (!!d.layout.art && !!d.lighting));
 
 /** Real-world-ish footprint (desk units ≈ cm) so devices start at plausible relative sizes. */
 export function footprint(d: DeviceInfo): { w: number; h: number } {
@@ -17,6 +17,8 @@ export function footprint(d: DeviceInfo): { w: number; h: number } {
     case "asus-tuf-a14": return { w: 28, h: 11 };
     default: {
       const l = d.layout!;
+      // Definition drawings of mice and mousepads are in millimetres: desk units are centimetres.
+      if (l.art && l.art.kind !== "keyboard") return { w: l.width / 10, h: l.height / 10 };
       return { w: 32, h: (32 * l.height) / l.width + 2 };
     }
   }

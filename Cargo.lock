@@ -272,6 +272,7 @@ name = "aula-f75"
 version = "0.1.0"
 dependencies = [
  "ps-core",
+ "ps-devices",
  "ps-hid",
  "ps-rgb",
  "serde",
@@ -2853,11 +2854,13 @@ dependencies = [
  "log",
  "ps-capture",
  "ps-core",
+ "ps-devices",
  "ps-discovery",
  "ps-extensions",
  "ps-hid",
  "ps-profiles",
  "ps-rgb",
+ "razer-chroma",
  "razer-naga-pro",
  "semver",
  "serde",
@@ -3071,6 +3074,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ps-devices"
+version = "0.1.0"
+dependencies = [
+ "ps-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "ps-discovery"
 version = "0.1.0"
 dependencies = [
@@ -3078,7 +3090,9 @@ dependencies = [
  "aula-f75",
  "log",
  "ps-core",
+ "ps-devices",
  "ps-hid",
+ "razer-chroma",
  "razer-naga-pro",
  "windows-sys 0.101.0",
 ]
@@ -3156,6 +3170,16 @@ name = "raw-window-handle"
 version = "0.6.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "20675572f6f24e9e76ef639bc5552774ed45f1c30e2951e1e99c59888861c539"
+
+[[package]]
+name = "razer-chroma"
+version = "0.1.0"
+dependencies = [
+ "ps-core",
+ "ps-devices",
+ "ps-hid",
+ "serde_json",
+]
 
 [[package]]
 name = "razer-naga-pro"

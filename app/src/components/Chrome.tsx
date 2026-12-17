@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { win } from "../backend";
 import type { DeviceInfo } from "../types";
-import { ChevronLeft, ChevronRight, Close, Gear, KeyboardIcon, Logo, Maximize, Minimize, MouseIcon, Refresh } from "./Icons";
+import { ChevronLeft, ChevronRight, Close, Gear, KeyboardIcon, Logo, Maximize, Minimize, MouseIcon, MousepadIcon, Refresh } from "./Icons";
 
 export type Tab = { kind: "home" } | { kind: "settings" } | { kind: "device"; id: string };
 
@@ -35,7 +35,7 @@ export function TabStrip({ tabs, active, devices, onSelect, beta }: {
         } else {
           const d = devices.find((x) => x.id === t.id);
           if (!d) return null;
-          icon = d.kind === "mouse" ? <MouseIcon size={18} /> : <KeyboardIcon size={18} />;
+          icon = d.kind === "mouse" ? <MouseIcon size={18} /> : d.kind === "mousepad" ? <MousepadIcon size={18} /> : <KeyboardIcon size={18} />;
           label = deviceTabLabel(d);
         }
         return (
