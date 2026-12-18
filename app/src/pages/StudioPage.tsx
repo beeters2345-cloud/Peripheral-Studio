@@ -34,8 +34,8 @@ export function StudioPage() {
   const mono = L.model?.kind === "monochrome";
   const mouse = isMouse(L.device);
   const EFFECT_TYPES = effectTypesFor(L.model);
-  // Key groups only exist on the F75's layout; the mouse has zones, the ASUS keyboard one zone.
-  const keyGroups = L.adapter === "aula-f75" ? KEY_GROUPS : [];
+  // Key groups on any keyboard drawing that has those keys; a mouse has zones instead.
+  const keyGroups = mouse ? [] : KEY_GROUPS.filter((g) => groupSlots(layout, g.keys).length >= 2);
   // Drawing width / height, so the canvas fits the view's height as well as its width.
   const aspect = drawingAspect(L.device);
   const live = L.source === "studio";

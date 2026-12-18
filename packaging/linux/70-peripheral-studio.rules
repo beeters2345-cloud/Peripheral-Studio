@@ -7,9 +7,30 @@
 # The ASUS TUF A14 keyboard backlight needs no rule: it is set through systemd-logind's
 # SetBrightness, which the active session user may already use.
 
-# AULA F75 (Verified)
+# AULA F108 (Implemented, unverified)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="258a", ATTRS{idProduct}=="010c", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="3554", ATTRS{idProduct}=="fa09", TAG+="uaccess"
+
+# AULA F75 Max (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0c45", ATTRS{idProduct}=="800a", TAG+="uaccess"
+
+# A4Tech Bloody MP-50RS (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="09da", ATTRS{idProduct}=="fa60", TAG+="uaccess"
+
+# A4Tech Bloody W60 Pro (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="09da", ATTRS{idProduct}=="37ea", TAG+="uaccess"
+
+# A4Tech Bloody W70 Max (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="09da", ATTRS{idProduct}=="79ef", TAG+="uaccess"
+
+# A4Tech Bloody W90 Max (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="09da", ATTRS{idProduct}=="3666", TAG+="uaccess"
+
+# A4Tech Bloody W90 Pro (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="09da", ATTRS{idProduct}=="39b6", TAG+="uaccess"
+
+# A4Tech Bloody W95 Max (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="09da", ATTRS{idProduct}=="1434", TAG+="uaccess"
 
 # Razer Abyssus 1800 (Partial support)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0020", TAG+="uaccess"

@@ -53,7 +53,14 @@ pub mod detect;
 
 pub fn adapters() -> Vec<Arc<dyn Adapter>> {
     // Order matters: dedicated, verified adapters first; the database adapters claim the rest.
-    vec![Arc::new(aula_f75::AulaF75), Arc::new(razer_naga_pro::NagaPro), Arc::new(razer_chroma::RazerChroma), Arc::new(detect::DatabaseDetect)]
+    vec![
+        Arc::new(aula_f75::AulaF75),
+        Arc::new(razer_naga_pro::NagaPro),
+        Arc::new(razer_chroma::RazerChroma),
+        Arc::new(aula_sonix::AulaSonix),
+        Arc::new(bloody::BloodyDirect),
+        Arc::new(detect::DatabaseDetect),
+    ]
 }
 
 struct Cached {

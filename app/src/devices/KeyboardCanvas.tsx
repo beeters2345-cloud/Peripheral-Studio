@@ -344,8 +344,26 @@ export const KEY_GROUPS: { id: string; label: string; keys: string[] }[] = [
   { id: "nav", label: "Navigation", keys: ["Delete", "PgUp", "PgDn", "End"] },
 ];
 
+/** Other names the same key has in other keyboards' layouts (ids or printed labels). */
+const KEY_ALIASES: Record<string, string[]> = {
+  Grave: ["`"], Minus: ["-", "\u2212"], Equal: ["="], CapsLock: ["Caps", "Caps Lock"], Delete: ["Del"], Backspace: ["Back"],
+  Up: ["\u2191"], Down: ["\u2193"], Left: ["\u2190"], Right: ["\u2192"], LShift: ["Shift"], LCtrl: ["Ctrl"], LWin: ["Win"], LAlt: ["Alt"],
+};
+
+/** LED slots of a group's keys. A key is found by its id; a layout that names it differently
+ *  (another keyboard's drawing) is matched by the key's known aliases or its printed label. */
 export function groupSlots(layout: Layout, keys: string[]) {
-  return layout.keys.filter((k) => k.led != null && keys.includes(k.id)).map((k) => k.led!);
+  const lit = layout.keys.filter((k) => k.led != null);
+  const out: number[] = [];
+  for (const g of keys) {
+    let found = lit.filter((k) => k.id === g);
+    if (!found.length) {
+      const names = [g, ...(KEY_ALIASES[g] ?? [])].map((n) => n.toLowerCase());
+      found = lit.filter((k) => names.includes(k.id.toLowerCase()) || (!!k.label && names.includes(k.label.toLowerCase())));
+    }
+    for (const k of found) if (!out.includes(k.led!)) out.push(k.led!);
+  }
+  return out;
 }
 
 export function allSlots(layout: Layout) {

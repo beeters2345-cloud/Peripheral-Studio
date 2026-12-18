@@ -246,13 +246,18 @@ pub const PERMISSION_ADAPTERS: &[&str] = &[razer_naga_pro::ADAPTER, asus_tuf_a14
 
 /// Whether this adapter (or device-database model) gets lighting output and calibration.
 pub fn is_lighting_adapter(a: &str) -> bool {
-    LIGHTING_ADAPTERS.contains(&a) || ps_devices::get(a).is_some_and(|d| razer_chroma::lighting_model(d).is_some())
+    LIGHTING_ADAPTERS.contains(&a) || ps_devices::get(a).is_some_and(|d| razer_chroma::lighting_model(d).is_some()) || is_frame_model(a)
 }
 
 /// Whether the first hardware contact with this adapter (or model) needs the owner's permission.
 /// Every database model Peripheral Studio can control does.
+/// Devices driven by software frames through the AULA live, AULA SONiX or Bloody drivers.
+pub fn is_frame_model(a: &str) -> bool {
+    aula_f75::is_live_model(a) || aula_sonix::is_model(a) || bloody::is_model(a)
+}
+
 pub fn needs_permission(a: &str) -> bool {
-    PERMISSION_ADAPTERS.contains(&a) || (razer_chroma::is_model(a) && ps_devices::get(a).is_some_and(|d| d.controllable()))
+    PERMISSION_ADAPTERS.contains(&a) || (razer_chroma::is_model(a) && ps_devices::get(a).is_some_and(|d| d.controllable())) || is_frame_model(a)
 }
 
 enum Msg {
@@ -298,6 +303,62 @@ enum Soft {
     /// Any Razer mouse or mousepad driven from the device database.
     Razer(razer_chroma::Razer<FeatureChannel>),
     Asus(asus_tuf_a14::Backlight<asus_tuf_a14::acpi::SystemAcpi>),
+    /// AULA keyboards on the F75's protocol that take live frames only.
+    AulaLive(aula_f75::live::LiveKeyboard<FeatureChannel>),
+    /// AULA SONiX keyboards (F75 Max).
+    Sonix(aula_sonix::Sonix<FeatureChannel>),
+    /// A4Tech Bloody direct colour.
+    Bloody(bloody::Bloody<FeatureChannel>),
+}
+
+fn is_streamed(h: &Option<Soft>) -> bool {
+    matches!(h, Some(Soft::Naga(_) | Soft::Razer(_) | Soft::AulaLive(_) | Soft::Sonix(_) | Soft::Bloody(_)))
+}
+
+/// The computer's local time, for keyboards with a clock (the F75 Max shows it on its screen).
+fn local_clock() -> aula_sonix::protocol::Clock {
+    #[cfg(windows)]
+    {
+        // SAFETY: GetLocalTime only writes the SYSTEMTIME it is given.
+        let t = unsafe {
+            let mut t: windows_sys::Win32::Foundation::SYSTEMTIME = std::mem::zeroed();
+            windows_sys::Win32::System::SystemInformation::GetLocalTime(&mut t);
+            t
+        };
+        aula_sonix::protocol::Clock {
+            year: t.wYear,
+            month: t.wMonth as u8,
+            day: t.wDay as u8,
+            hour: t.wHour as u8,
+            minute: t.wMinute as u8,
+            second: t.wSecond as u8,
+            weekday: t.wDayOfWeek as u8,
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        // UTC from the system clock (no time-zone database here): days since 1970-01-01.
+        let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+        let days = (secs / 86_400) as i64;
+        let (z, rem) = (days + 719_468, secs % 86_400);
+        let era = z.div_euclid(146_097);
+        let doe = z - era * 146_097;
+        let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+        let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+        let mp = (5 * doy + 2) / 153;
+        let day = (doy - (153 * mp + 2) / 5 + 1) as u8;
+        let month = if mp < 10 { mp + 3 } else { mp - 9 } as u8;
+        let year = (yoe + era * 400 + i64::from(month <= 2)) as u16;
+        aula_sonix::protocol::Clock {
+            year,
+            month,
+            day,
+            hour: (rem / 3600) as u8,
+            minute: (rem / 60 % 60) as u8,
+            second: (rem % 60) as u8,
+            weekday: ((days + 4).rem_euclid(7)) as u8,
+        }
+    }
 }
 
 pub struct Lighting {
@@ -657,6 +718,9 @@ impl Lighting {
                 return Err("Lighting control is available for the AULA F75 over the cable only.".into());
             }
             "aula-f75" => {}
+            a if is_frame_model(a) && d.connection != ps_core::Connection::Wired => {
+                return Err(format!("Lighting control for this {what} is available over the cable only."));
+            }
             a if a == razer_naga_pro::ADAPTER && d.connection == ps_core::Connection::Bluetooth => {
                 return Err("Lighting over Bluetooth is not supported on this mouse. Use the cable or the HyperSpeed receiver.".into());
             }
@@ -1013,6 +1077,12 @@ impl Lighting {
             razer_naga_pro::frame_interval(d.connection)
         } else if let Some(p) = ps_devices::get(&adapter).and_then(|def| def.razer()) {
             razer_chroma::Timing::for_params(p, d.connection).frame_interval
+        } else if aula_f75::is_live_model(&adapter) {
+            aula_f75::live::LiveKeyboard::<FeatureChannel>::frame_interval()
+        } else if aula_sonix::is_model(&adapter) {
+            aula_sonix::Timing::default().frame_interval
+        } else if bloody::is_model(&adapter) {
+            Duration::from_millis(40)
         } else {
             FRAME_TIME
         };
@@ -1367,7 +1437,7 @@ impl Lighting {
                 std::thread::sleep(Duration::from_millis(5));
                 continue;
             };
-            let naga = matches!(handle, Some(Soft::Naga(_) | Soft::Razer(_)));
+            let naga = is_streamed(&handle);
             if naga && seq == sent_seq {
                 // Already sent: wait for the next rendered frame (the controller renders one every
                 // 46 ms, still ones too, so the mouse's once-a-second keepalive still happens).
@@ -1441,6 +1511,81 @@ impl Lighting {
                             Ok(())
                         }
                         Ok(_) => Ok(()),
+                        Err(e) => Err(e.to_string()),
+                    }
+                }
+                Soft::AulaLive(k) => {
+                    let mut c = vec![Rgb::new(0, 0, 0); aula_f75::protocol::SLOTS];
+                    for (i, px) in frame.iter().take(c.len()).enumerate() {
+                        c[i] = *px;
+                    }
+                    let t0 = Instant::now();
+                    match k.stream(&c) {
+                        Ok(()) => {
+                            tx_stats.add(t0.elapsed());
+                            if let Some(l) = last_send {
+                                gap_stats.add(t0 - l);
+                            }
+                            last_send = Some(t0);
+                            sent_seq = seq;
+                            self.confirm(&device);
+                            self.report(&device, SyncState::Streaming, "Live: frames reach the keyboard (it returns to its own effect when they stop).");
+                            Ok(())
+                        }
+                        Err(e) => Err(e.to_string()),
+                    }
+                }
+                Soft::Sonix(s) => {
+                    let c: Vec<[u8; 3]> = s
+                        .leds()
+                        .iter()
+                        .map(|led| frame.get(usize::from(*led)).map(|p| [p.r, p.g, p.b]).unwrap_or([0; 3]))
+                        .collect();
+                    let _bus = aula_sonix::BUS.lock();
+                    let t0 = Instant::now();
+                    match s.frame(&c) {
+                        Ok(true) => {
+                            tx_stats.add(t0.elapsed());
+                            if let Some(l) = last_send {
+                                gap_stats.add(t0 - l);
+                            }
+                            last_send = Some(t0);
+                            sent_seq = seq;
+                            self.confirm(&device);
+                            self.report(&device, SyncState::Streaming, "Live: frames reach the keyboard.");
+                            Ok(())
+                        }
+                        Ok(false) => {
+                            sent_seq = seq;
+                            Ok(())
+                        }
+                        Err(e) => Err(e.to_string()),
+                    }
+                }
+                Soft::Bloody(b) => {
+                    let mut c = vec![[0u8; 3]; b.leds()];
+                    for (i, px) in frame.iter().take(c.len()).enumerate() {
+                        c[i] = [px.r, px.g, px.b];
+                    }
+                    let _bus = bloody::BUS.lock();
+                    let t0 = Instant::now();
+                    match b.frame(&c) {
+                        Ok(bloody::FrameResult::Sent) => {
+                            tx_stats.add(t0.elapsed());
+                            if let Some(l) = last_send {
+                                gap_stats.add(t0 - l);
+                            }
+                            last_send = Some(t0);
+                            sent_seq = seq;
+                            self.confirm(&device);
+                            self.report(&device, SyncState::Streaming, "Live: colours sent (direct mode; the device returns to its stored lighting when reconnected).");
+                            Ok(())
+                        }
+                        Ok(bloody::FrameResult::Unchanged) => {
+                            sent_seq = seq;
+                            Ok(())
+                        }
+                        Ok(bloody::FrameResult::TooSoon) => Ok(()),
                         Err(e) => Err(e.to_string()),
                     }
                 }
@@ -1525,7 +1670,7 @@ impl Lighting {
                 self.report(&device, SyncState::Error, &format!("Lighting interrupted: {e}. The device keeps its last lighting. Retrying."));
                 retry_at = Some(Instant::now() + RETRY_AFTER);
             }
-            std::thread::sleep(Duration::from_millis(if matches!(handle, Some(Soft::Naga(_) | Soft::Razer(_))) { 1 } else { 10 }));
+            std::thread::sleep(Duration::from_millis(if is_streamed(&handle) { 1 } else { 10 }));
         }
     }
 
@@ -1544,6 +1689,24 @@ impl Lighting {
                 let cols: Vec<_> = ps_hid::snapshot().map_err(|e| e.to_string())?.into_iter().filter(|c| c.physical_id == d.id).collect();
                 let (r, _) = razer_chroma::open_verified(def, d.connection, &cols).map_err(|e| e.to_string())?;
                 Ok(Soft::Razer(r))
+            }
+            Some(a) if aula_f75::is_live_model(a) => {
+                let def = ps_devices::get(a).ok_or("unknown model")?;
+                let cols: Vec<_> = ps_hid::snapshot().map_err(|e| e.to_string())?.into_iter().filter(|c| c.physical_id == d.id).collect();
+                Ok(Soft::AulaLive(aula_f75::open_live(def, &cols).map_err(|e| e.to_string())?))
+            }
+            Some(a) if aula_sonix::is_model(a) => {
+                let def = ps_devices::get(a).ok_or("unknown model")?;
+                let cols: Vec<_> = ps_hid::snapshot().map_err(|e| e.to_string())?.into_iter().filter(|c| c.physical_id == d.id).collect();
+                let _bus = aula_sonix::BUS.lock();
+                let mut s = aula_sonix::open(def, &cols).map_err(|e| e.to_string())?;
+                s.begin(local_clock()).map_err(|e| e.to_string())?;
+                Ok(Soft::Sonix(s))
+            }
+            Some(a) if bloody::is_model(a) => {
+                let def = ps_devices::get(a).ok_or("unknown model")?;
+                let cols: Vec<_> = ps_hid::snapshot().map_err(|e| e.to_string())?.into_iter().filter(|c| c.physical_id == d.id).collect();
+                Ok(Soft::Bloody(bloody::open(def, &cols).map_err(|e| e.to_string())?))
             }
             Some(a) if a == asus_tuf_a14::ADAPTER => {
                 let acpi = asus_tuf_a14::acpi::SystemAcpi::open().map_err(|e| e.to_string())?;

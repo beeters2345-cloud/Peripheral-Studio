@@ -109,8 +109,37 @@ pub enum Protocol {
     Adapter { adapter: String },
     /// Razer's 90-byte feature-report protocol (see `razer-chroma`).
     Razer(RazerParams),
+    /// AULA keyboards on the F75's report-6 protocol that take only the live per-key frame
+    /// (`0x08`, 126 slots). Nothing is written to the keyboard's stored settings; it returns to its
+    /// own effect about a second after frames stop (see `aula-f75::live`).
+    AulaLive,
+    /// AULA keyboards with the SONiX controller: 64-byte feature reports on usage page 0xFF13
+    /// (see `aula-sonix`). Live per-LED frames only.
+    AulaSonix,
+    /// A4Tech Bloody direct colour (feature report 7 on the vendor collection; see `bloody`).
+    Bloody(BloodyParams),
     /// No known safe protocol: recognised and drawn only.
     None,
+}
+
+/// A4Tech Bloody direct-colour parameters.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct BloodyParams {
+    /// Vendor collection that takes feature report 7: usage page and usage (hex). On the
+    /// documented models the usage equals the model id the mouse reports for itself.
+    pub usage_page: String,
+    pub usage: String,
+    /// Number of LED slots in the direct-colour report (byte 8 + 3·n).
+    pub leds: u8,
+}
+
+impl BloodyParams {
+    pub fn page(&self) -> u16 {
+        u16::from_str_radix(&self.usage_page, 16).unwrap_or(0)
+    }
+    pub fn usage(&self) -> u16 {
+        u16::from_str_radix(&self.usage, 16).unwrap_or(0)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -310,6 +339,22 @@ impl Definition {
 
     pub fn feature(&self, id: &str) -> Option<FeatureStatus> {
         self.features.get(id).map(|f| f.status)
+    }
+
+    pub fn bloody(&self) -> Option<&BloodyParams> {
+        match &self.protocol {
+            Protocol::Bloody(p) => Some(p),
+            _ => None,
+        }
+    }
+
+    /// Driven by software frames through a built-in protocol other than Razer's, with lighting
+    /// that is implemented (verified or not) and a drawing to render it on.
+    pub fn soft_lighting(&self) -> bool {
+        matches!(self.protocol, Protocol::AulaLive | Protocol::AulaSonix | Protocol::Bloody(_))
+            && self.controllable()
+            && matches!(self.feature("lighting"), Some(FeatureStatus::Verified | FeatureStatus::Unverified))
+            && (!self.zones.is_empty() || !self.keyboards.is_empty())
     }
 
     pub fn razer(&self) -> Option<&RazerParams> {

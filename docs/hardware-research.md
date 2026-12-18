@@ -34,21 +34,24 @@ Sources:
 | Kind | Keyboard |
 | USB ids | `258A:010C` Wired (shared); `3554:FA09` Receiver (shared) |
 | AULA model ids | 01BA |
-| Protocol | None implemented |
-| Capabilities | lighting: not implemented |
+| Protocol | AULA report 6, live per-key frame `0x08` only (126 slots) |
+| Capabilities | hardware_effects: not implemented; lighting: implemented, unverified |
 | Drawing | Checked against references |
-| Verification | Detection only |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
-- Uses the same configuration protocol family as the AULA F75 (feature report 6) and the same USB ids. Peripheral Studio tells it apart by the model id in the keyboard's read-only identity reply, but its per-key LED map has not been verified, so nothing is sent to it yet.
-- Lighting is not controlled yet. This model shares the F75's report format, but its lighting settings block is laid out differently: the official app finds the effect fields by searching for a marker and model-specific arithmetic, and no public source documents those offsets or a verified per-key write for it. Peripheral Studio will not guess them, because a wrong write would change the keyboard's stored settings.
-- Key positions and sizes come from the official AULA app's layout file for this model (recorded by the MIT-licensed aula-studio project).
+- Recognised by the model id in the keyboard's read-only identity reply (it shares USB ids with the F75 and other AULA keyboards).
+- Live per-key lighting uses the same frame as the AULA F75 (06 08 ... 7A 01, 126 slots at column x 6 + row), which this project verified on the F75 and independent projects drove on the F87 Pro and F65. Peripheral Studio sends only live frames and never writes the keyboard's stored lighting, so effects stored on the keyboard and saving lighting to it are not available; the keyboard returns to its own effect about a second after Peripheral Studio stops.
+- Lighting is controlled over the cable only; the 2.4 GHz receiver and Bluetooth are recognised but not driven.
+- Stored lighting is not written. This model shares the F75's report format, but its lighting settings block is laid out differently: the official app finds the effect fields by searching for a marker and model-specific arithmetic, and no public source documents those offsets or a verified per-key write for it. Peripheral Studio will not guess them, because a wrong write would change the keyboard's stored settings.
+- Key positions and sizes come from the official AULA app's layout file for this model (recorded by the MIT-licensed aula-studio project). Each key's LED slot comes from the same official data.
 
 Sources:
 
 - research/devices/aula-keyboards.json (Peripheral Studio research)
 - Dahuum/aula-studio data/models.json (MIT) (MIT (facts only))
+- research/devices/aula-light-indexes.json (LED index per key, MIT sources listed there) (Peripheral Studio research)
 - research/devices/aula-key-positions.json (from Dahuum/aula-studio data/models.json, MIT: the official apps' key positions) (MIT (facts only))
 
 ## AULA F108 Pro
@@ -105,15 +108,18 @@ Sources:
 | Database id | `aula-f75-max` |
 | Kind | Keyboard |
 | USB ids | `0C45:800A` Wired (shared), product "F75Max" |
-| Protocol | None implemented |
-| Capabilities | lighting: not implemented; screen: not implemented |
+| Protocol | AULA SONiX 64-byte feature reports (usage page FF13), live frame `0x20` |
+| Capabilities | hardware_effects: not implemented; lighting: implemented, unverified; screen: not implemented |
 | Drawing | Checked against references |
-| Verification | Detection only |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
-- The F75 Max uses a SONiX controller and a 64-byte report protocol, not the F75's: Peripheral Studio recognises and draws it but sends it nothing.
-- Only the wired connection is recognised. Its 2.4 GHz dongle reports an Apple keyboard id (05AC:024F) and is deliberately not matched.
+- Recognised by its USB ids, its USB product string (F75Max) and its 0xFF13 configuration collection; the ids are shared with other SONiX AULA keyboards.
+- Live per-key lighting uses the F75 Max's real-time frame (feature reports on usage page 0xFF13: 04 18, 04 28 with the clock, 04 02, then 04 20 with 8 pages of [LED, R, G, B] records and 04 02), as implemented and used on hardware by the MIT-licensed Aula-F75-Max-Driver. Peripheral Studio has not run it on an F75 Max yet.
+- Starting live lighting also sets the keyboard's clock to the computer's time, as the official app does.
+- Peripheral Studio never writes the keyboard's stored lighting. When it stops sending frames the keyboard keeps the last colours until you pick an effect with its Fn keys or reconnect it.
+- Only the wired connection is driven. Its 2.4 GHz dongle reports an Apple keyboard id (05AC:024F) and is deliberately not matched.
 - Only the ANSI layout is drawn; an ISO version has not been documented.
 
 Sources:
@@ -122,7 +128,7 @@ Sources:
 - research/devices/aula-keyboards.json (Peripheral Studio research)
 - Official EPOMAKER x AULA F75 MAX quick start guide (layout drawing, dimensions, screen) (Reference (facts only))
 - https://epomaker.com/products/epomaker-x-aula-f75-max (Public page (facts only))
-- https://github.com/VitalyArt/Aula-F75-Max-Driver (MIT): USB ids, interfaces, screen format (MIT (facts only))
+- https://github.com/VitalyArt/Aula-F75-Max-Driver @ 325d3815 (MIT): USB ids, interfaces, live frame, LED index per key, layout (MIT (facts only))
 - https://github.com/BrionGahl/f75ctl (MIT): USB ids (MIT (facts only))
 
 ## AULA F87
@@ -133,22 +139,25 @@ Sources:
 | Kind | Keyboard |
 | USB ids | `258A:010C` Wired (shared); `3554:FA09` Receiver (shared) |
 | AULA model ids | 008F, 0066 |
-| Protocol | None implemented |
-| Capabilities | lighting: not implemented |
+| Protocol | AULA report 6, live per-key frame `0x08` only (126 slots) |
+| Capabilities | hardware_effects: not implemented; lighting: implemented, unverified |
 | Drawing | Checked against references |
-| Verification | Detection only |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
-- Uses the same configuration protocol family as the AULA F75 (feature report 6) and the same USB ids. Peripheral Studio tells it apart by the model id in the keyboard's read-only identity reply, but its per-key LED map has not been verified, so nothing is sent to it yet.
-- Lighting is not controlled yet. This model shares the F75's report format, but its lighting settings block is laid out differently: the official app finds the effect fields by searching for a marker and model-specific arithmetic, and no public source documents those offsets or a verified per-key write for it. Peripheral Studio will not guess them, because a wrong write would change the keyboard's stored settings.
-- Key positions and sizes come from the official AULA app's layout file for this model (recorded by the MIT-licensed aula-studio project).
+- Recognised by the model id in the keyboard's read-only identity reply (it shares USB ids with the F75 and other AULA keyboards).
+- Live per-key lighting uses the same frame as the AULA F75 (06 08 ... 7A 01, 126 slots at column x 6 + row), which this project verified on the F75 and independent projects drove on the F87 Pro and F65. Peripheral Studio sends only live frames and never writes the keyboard's stored lighting, so effects stored on the keyboard and saving lighting to it are not available; the keyboard returns to its own effect about a second after Peripheral Studio stops.
+- Lighting is controlled over the cable only; the 2.4 GHz receiver and Bluetooth are recognised but not driven.
+- Stored lighting is not written. This model shares the F75's report format, but its lighting settings block is laid out differently: the official app finds the effect fields by searching for a marker and model-specific arithmetic, and no public source documents those offsets or a verified per-key write for it. Peripheral Studio will not guess them, because a wrong write would change the keyboard's stored settings.
+- Key positions and sizes come from the official AULA app's layout file for this model (recorded by the MIT-licensed aula-studio project). Each key's LED slot comes from the same official data.
 
 Sources:
 
 - research/devices/aula-keyboards.json (Peripheral Studio research)
 - Dahuum/aula-studio data/models.json (MIT) (MIT (facts only))
 - Radiance-Philippines/aula-f87-control docs/PROTOCOL.md (GPL-2.0 (facts only, no code))
+- research/devices/aula-light-indexes.json (LED index per key, MIT sources listed there) (Peripheral Studio research)
 - research/devices/aula-key-positions.json (from Dahuum/aula-studio data/models.json, MIT: the official apps' key positions) (MIT (facts only))
 
 ## AULA F87 Pro
@@ -159,22 +168,25 @@ Sources:
 | Kind | Keyboard |
 | USB ids | `258A:010C` Wired (shared); `3554:FA09` Receiver (shared) |
 | AULA model ids | 010B, 00A9 |
-| Protocol | None implemented |
-| Capabilities | lighting: not implemented |
+| Protocol | AULA report 6, live per-key frame `0x08` only (126 slots) |
+| Capabilities | hardware_effects: not implemented; lighting: implemented, unverified |
 | Drawing | Checked against references |
-| Verification | Detection only |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
-- Uses the same configuration protocol family as the AULA F75 (feature report 6) and the same USB ids. Peripheral Studio tells it apart by the model id in the keyboard's read-only identity reply, but its per-key LED map has not been verified, so nothing is sent to it yet.
-- Lighting is not controlled yet. This model shares the F75's report format, but its lighting settings block is laid out differently: the official app finds the effect fields by searching for a marker and model-specific arithmetic, and no public source documents those offsets or a verified per-key write for it. Peripheral Studio will not guess them, because a wrong write would change the keyboard's stored settings.
-- Key positions and sizes come from the official AULA app's layout file for this model (recorded by the MIT-licensed aula-studio project).
+- Recognised by the model id in the keyboard's read-only identity reply (it shares USB ids with the F75 and other AULA keyboards).
+- Live per-key lighting uses the same frame as the AULA F75 (06 08 ... 7A 01, 126 slots at column x 6 + row), which this project verified on the F75 and independent projects drove on the F87 Pro and F65. Peripheral Studio sends only live frames and never writes the keyboard's stored lighting, so effects stored on the keyboard and saving lighting to it are not available; the keyboard returns to its own effect about a second after Peripheral Studio stops.
+- Lighting is controlled over the cable only; the 2.4 GHz receiver and Bluetooth are recognised but not driven.
+- Stored lighting is not written. This model shares the F75's report format, but its lighting settings block is laid out differently: the official app finds the effect fields by searching for a marker and model-specific arithmetic, and no public source documents those offsets or a verified per-key write for it. Peripheral Studio will not guess them, because a wrong write would change the keyboard's stored settings.
+- Key positions and sizes come from the official AULA app's layout file for this model (recorded by the MIT-licensed aula-studio project). Each key's LED slot comes from the same official data.
 
 Sources:
 
 - research/devices/aula-keyboards.json (Peripheral Studio research)
 - Dahuum/aula-studio data/models.json (MIT) (MIT (facts only))
 - HowardJoness/aula-f87pro-rgb (Reference (facts only))
+- research/devices/aula-light-indexes.json (LED index per key, MIT sources listed there) (Peripheral Studio research)
 - research/devices/aula-key-positions.json (from Dahuum/aula-studio data/models.json, MIT: the official apps' key positions) (MIT (facts only))
 
 ## AULA F98 Pro
@@ -209,22 +221,25 @@ Sources:
 | Kind | Keyboard |
 | USB ids | `258A:010C` Wired (shared); `3554:FA09` Receiver (shared) |
 | AULA model ids | 00A4, 00C3 |
-| Protocol | None implemented |
-| Capabilities | lighting: not implemented |
-| Drawing | Approximate |
-| Verification | Detection only |
+| Protocol | AULA report 6, live per-key frame `0x08` only (126 slots) |
+| Capabilities | hardware_effects: not implemented; lighting: implemented, unverified |
+| Drawing | Checked against references |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
-- Uses the same configuration protocol family as the AULA F75 (feature report 6) and the same USB ids. Peripheral Studio tells it apart by the model id in the keyboard's read-only identity reply, but its per-key LED map has not been verified, so nothing is sent to it yet.
-- Lighting is not controlled yet. This model shares the F75's report format, but its lighting settings block is laid out differently: the official app finds the effect fields by searching for a marker and model-specific arithmetic, and no public source documents those offsets or a verified per-key write for it. Peripheral Studio will not guess them, because a wrong write would change the keyboard's stored settings.
-- The drawing follows the key arrangement in OpenRGB's AULA F99 layout (facts only); key sizes are standard and not measured from photos. The knob is not drawn because its position is not documented.
+- Recognised by the model id in the keyboard's read-only identity reply (it shares USB ids with the F75 and other AULA keyboards).
+- Live per-key lighting uses the same frame as the AULA F75 (06 08 ... 7A 01, 126 slots at column x 6 + row), which this project verified on the F75 and independent projects drove on the F87 Pro and F65. Peripheral Studio sends only live frames and never writes the keyboard's stored lighting, so effects stored on the keyboard and saving lighting to it are not available; the keyboard returns to its own effect about a second after Peripheral Studio stops.
+- Lighting is controlled over the cable only; the 2.4 GHz receiver and Bluetooth are recognised but not driven.
+- Stored lighting is not written. This model shares the F75's report format, but its lighting settings block is laid out differently: the official app finds the effect fields by searching for a marker and model-specific arithmetic, and no public source documents those offsets or a verified per-key write for it. Peripheral Studio will not guess them, because a wrong write would change the keyboard's stored settings.
+- Key positions and LED slots come from the MIT-licensed aula-f99-pro-hub project's key map for the F99 Pro, which that tool also uses for the F99; the F99 itself is untested.
 
 Sources:
 
 - research/devices/aula-keyboards.json (Peripheral Studio research)
 - OpenRGB MR !3062 SinowealthKeyboard10cDevices.cpp (facts only) (GPL-2.0 (facts only, no code))
 - OpenRGB issue #5166 (GPL-2.0 (facts only, no code))
+- research/devices/aula-light-indexes.json (LED index per key, MIT sources listed there) (Peripheral Studio research)
 
 ## AULA F99 Pro
 
@@ -234,21 +249,24 @@ Sources:
 | Kind | Keyboard |
 | USB ids | `258A:010C` Wired (shared); `3554:FA09` Receiver (shared) |
 | AULA model ids | 0058 |
-| Protocol | None implemented |
-| Capabilities | lighting: not implemented |
-| Drawing | Approximate |
-| Verification | Detection only |
+| Protocol | AULA report 6, live per-key frame `0x08` only (126 slots) |
+| Capabilities | hardware_effects: not implemented; lighting: implemented, unverified |
+| Drawing | Checked against references |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
-- Uses the same configuration protocol family as the AULA F75 (feature report 6) and the same USB ids. Peripheral Studio tells it apart by the model id in the keyboard's read-only identity reply, but its per-key LED map has not been verified, so nothing is sent to it yet.
-- Lighting is not controlled yet. This model shares the F75's report format, but its lighting settings block is laid out differently: the official app finds the effect fields by searching for a marker and model-specific arithmetic, and no public source documents those offsets or a verified per-key write for it. Peripheral Studio will not guess them, because a wrong write would change the keyboard's stored settings.
-- The drawing follows the key arrangement in OpenRGB's AULA F99 layout (facts only); key sizes are standard and not measured from photos. The knob is not drawn because its position is not documented.
+- Recognised by the model id in the keyboard's read-only identity reply (it shares USB ids with the F75 and other AULA keyboards).
+- Live per-key lighting uses the same frame as the AULA F75 (06 08 ... 7A 01, 126 slots at column x 6 + row), which this project verified on the F75 and independent projects drove on the F87 Pro and F65. Peripheral Studio sends only live frames and never writes the keyboard's stored lighting, so effects stored on the keyboard and saving lighting to it are not available; the keyboard returns to its own effect about a second after Peripheral Studio stops.
+- Lighting is controlled over the cable only; the 2.4 GHz receiver and Bluetooth are recognised but not driven.
+- Stored lighting is not written. This model shares the F75's report format, but its lighting settings block is laid out differently: the official app finds the effect fields by searching for a marker and model-specific arithmetic, and no public source documents those offsets or a verified per-key write for it. Peripheral Studio will not guess them, because a wrong write would change the keyboard's stored settings.
+- Key positions and LED slots come from the MIT-licensed aula-f99-pro-hub project's key map.
 
 Sources:
 
 - research/devices/aula-keyboards.json (Peripheral Studio research)
 - xx12ek/aula-f99-pro-hub (Reference (facts only))
+- research/devices/aula-light-indexes.json (LED index per key, MIT sources listed there) (Peripheral Studio research)
 
 ## AULA H108
 
@@ -258,21 +276,24 @@ Sources:
 | Kind | Keyboard |
 | USB ids | `258A:010C` Wired (shared); `3554:FA09` Receiver (shared) |
 | AULA model ids | 037C |
-| Protocol | None implemented |
-| Capabilities | lighting: not implemented |
+| Protocol | AULA report 6, live per-key frame `0x08` only (126 slots) |
+| Capabilities | hardware_effects: not implemented; lighting: implemented, unverified |
 | Drawing | Checked against references |
-| Verification | Detection only |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
-- Uses the same configuration protocol family as the AULA F75 (feature report 6) and the same USB ids. Peripheral Studio tells it apart by the model id in the keyboard's read-only identity reply, but its per-key LED map has not been verified, so nothing is sent to it yet.
-- Lighting is not controlled yet. This model shares the F75's report format, but its lighting settings block is laid out differently: the official app finds the effect fields by searching for a marker and model-specific arithmetic, and no public source documents those offsets or a verified per-key write for it. Peripheral Studio will not guess them, because a wrong write would change the keyboard's stored settings.
-- Key positions and sizes come from the official AULA app's layout file for this model (recorded by the MIT-licensed aula-studio project).
+- Recognised by the model id in the keyboard's read-only identity reply (it shares USB ids with the F75 and other AULA keyboards).
+- Live per-key lighting uses the same frame as the AULA F75 (06 08 ... 7A 01, 126 slots at column x 6 + row), which this project verified on the F75 and independent projects drove on the F87 Pro and F65. Peripheral Studio sends only live frames and never writes the keyboard's stored lighting, so effects stored on the keyboard and saving lighting to it are not available; the keyboard returns to its own effect about a second after Peripheral Studio stops.
+- Lighting is controlled over the cable only; the 2.4 GHz receiver and Bluetooth are recognised but not driven.
+- Stored lighting is not written. This model shares the F75's report format, but its lighting settings block is laid out differently: the official app finds the effect fields by searching for a marker and model-specific arithmetic, and no public source documents those offsets or a verified per-key write for it. Peripheral Studio will not guess them, because a wrong write would change the keyboard's stored settings.
+- Key positions and sizes come from the official AULA app's layout file for this model (recorded by the MIT-licensed aula-studio project). Each key's LED slot comes from the same official data.
 
 Sources:
 
 - research/devices/aula-keyboards.json (Peripheral Studio research)
 - Dahuum/aula-studio data/models.json (MIT) (MIT (facts only))
+- research/devices/aula-light-indexes.json (LED index per key, MIT sources listed there) (Peripheral Studio research)
 - research/devices/aula-key-positions.json (from Dahuum/aula-studio data/models.json, MIT: the official apps' key positions) (MIT (facts only))
 
 ## AULA S75 Pro
@@ -298,6 +319,143 @@ Sources:
 - Dahuum/aula-studio docs (MIT) (MIT (facts only))
 - parsiya/f108-pro ai-docs/hid-protocol.md (Reference (facts only))
 - research/devices/aula-key-positions.json (from Dahuum/aula-studio data/models.json, MIT: the official apps' key positions) (MIT (facts only))
+
+## A4Tech Bloody MP-50RS
+
+| | |
+|---|---|
+| Database id | `bloody-mp-50rs` |
+| Kind | Mousepad |
+| USB ids | `09DA:FA60` Wired |
+| Protocol | A4Tech Bloody report 7 direct colour on FFF2:6009, 10 LEDs |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Recognised by its USB ids and its vendor collection (usage page FFF2, usage 6009).
+- Colours are sent with the direct-colour report (feature report 7: 07 03 06 01 take control, 07 03 06 00 ... 01 enable, 07 03 06 02 + R,G,B per LED). It is volatile: the mouse returns to its stored lighting when it is reconnected. Nothing else is ever sent: no profile, key, sensor, firmware or flash command.
+- OpenRGB lists ten LEDs in one zone without their positions: the drawing spreads them around the edge in order, which may not match the pad.
+- The drawing is a plain rounded rectangle at an assumed size; it has not been measured.
+
+Sources:
+
+- OpenRGB Controllers/A4TechController/BloodyMouseController @ 0589517e (facts only: ids, usage, LED numbers per zone) (GPL-2.0 (facts only, no code))
+
+## A4Tech Bloody W60 Pro
+
+| | |
+|---|---|
+| Database id | `bloody-w60-pro` |
+| Kind | Mouse |
+| USB ids | `09DA:37EA` Wired |
+| Protocol | A4Tech Bloody report 7 direct colour on FF33:0529, 15 LEDs |
+| Capabilities | dpi: not implemented; hardware_effects: not implemented; lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Recognised by its USB ids and its vendor collection (usage page FF33, usage 0529, which is also the model id the mouse reports).
+- Colours are sent with the direct-colour report (feature report 7: 07 03 06 01 take control, 07 03 06 00 ... 01 enable, 07 03 06 02 + R,G,B per LED). It is volatile: the mouse returns to its stored lighting when it is reconnected. Nothing else is ever sent: no profile, key, sensor, firmware or flash command.
+- The drawing is a generic Bloody mouse outline and the lit areas are placed approximately from the LED descriptions; it has not been traced from photos of this model.
+
+Sources:
+
+- OpenRGB Controllers/A4TechController/BloodyMouseController @ 0589517e (facts only: ids, usage, LED numbers per zone) (GPL-2.0 (facts only, no code))
+
+## A4Tech Bloody W70 Max
+
+| | |
+|---|---|
+| Database id | `bloody-w70-max` |
+| Kind | Mouse |
+| USB ids | `09DA:79EF` Wired |
+| Protocol | A4Tech Bloody report 7 direct colour on FF33:0518, 15 LEDs |
+| Capabilities | dpi: not implemented; hardware_effects: not implemented; lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Recognised by its USB ids and its vendor collection (usage page FF33, usage 0518, which is also the model id the mouse reports).
+- Colours are sent with the direct-colour report (feature report 7: 07 03 06 01 take control, 07 03 06 00 ... 01 enable, 07 03 06 02 + R,G,B per LED). It is volatile: the mouse returns to its stored lighting when it is reconnected. Nothing else is ever sent: no profile, key, sensor, firmware or flash command.
+- OpenRGB gives it the W90 Max's LED layout.
+- The drawing is a generic Bloody mouse outline and the lit areas are placed approximately from the LED descriptions; it has not been traced from photos of this model.
+
+Sources:
+
+- OpenRGB Controllers/A4TechController/BloodyMouseController @ 0589517e (facts only: ids, usage, LED numbers per zone) (GPL-2.0 (facts only, no code))
+
+## A4Tech Bloody W90 Max
+
+| | |
+|---|---|
+| Database id | `bloody-w90-max` |
+| Kind | Mouse |
+| USB ids | `09DA:3666` Wired |
+| Protocol | A4Tech Bloody report 7 direct colour on FF33:053D, 15 LEDs |
+| Capabilities | dpi: not implemented; hardware_effects: not implemented; lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Recognised by its USB ids and its vendor collection (usage page FF33, usage 053D, which is also the model id the mouse reports).
+- Colours are sent with the direct-colour report (feature report 7: 07 03 06 01 take control, 07 03 06 00 ... 01 enable, 07 03 06 02 + R,G,B per LED). It is volatile: the mouse returns to its stored lighting when it is reconnected. Nothing else is ever sent: no profile, key, sensor, firmware or flash command.
+- The drawing is a generic Bloody mouse outline and the lit areas are placed approximately from the LED descriptions; it has not been traced from photos of this model.
+
+Sources:
+
+- OpenRGB Controllers/A4TechController/BloodyMouseController @ 0589517e (facts only: ids, usage, LED numbers per zone) (GPL-2.0 (facts only, no code))
+
+## A4Tech Bloody W90 Pro
+
+| | |
+|---|---|
+| Database id | `bloody-w90-pro` |
+| Kind | Mouse |
+| USB ids | `09DA:39B6` Wired |
+| Protocol | A4Tech Bloody report 7 direct colour on FF33:054D, 15 LEDs |
+| Capabilities | dpi: not implemented; hardware_effects: not implemented; lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Recognised by its USB ids and its vendor collection (usage page FF33, usage 054D, which is also the model id the mouse reports).
+- Colours are sent with the direct-colour report (feature report 7: 07 03 06 01 take control, 07 03 06 00 ... 01 enable, 07 03 06 02 + R,G,B per LED). It is volatile: the mouse returns to its stored lighting when it is reconnected. Nothing else is ever sent: no profile, key, sensor, firmware or flash command.
+- OpenRGB gives it the W90 Max's LED layout.
+- The drawing is a generic Bloody mouse outline and the lit areas are placed approximately from the LED descriptions; it has not been traced from photos of this model.
+
+Sources:
+
+- OpenRGB Controllers/A4TechController/BloodyMouseController @ 0589517e (facts only: ids, usage, LED numbers per zone) (GPL-2.0 (facts only, no code))
+
+## A4Tech Bloody W95 Max
+
+| | |
+|---|---|
+| Database id | `bloody-w95-max` |
+| Kind | Mouse |
+| USB ids | `09DA:1434` Wired |
+| Protocol | A4Tech Bloody report 7 direct colour on FF33:0578, 15 LEDs |
+| Capabilities | dpi: not implemented; hardware_effects: not implemented; lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Recognised by its USB ids and its vendor collection (usage page FF33, usage 0578, which is also the model id the mouse reports).
+- Colours are sent with the direct-colour report (feature report 7: 07 03 06 01 take control, 07 03 06 00 ... 01 enable, 07 03 06 02 + R,G,B per LED). It is volatile: the mouse returns to its stored lighting when it is reconnected. Nothing else is ever sent: no profile, key, sensor, firmware or flash command.
+- The W95 Max takes OpenRGB's W90 Max reports unchanged (bloody-w95-linux, tested on hardware).
+- The drawing is a generic Bloody mouse outline and the lit areas are placed approximately from the LED descriptions; it has not been traced from photos of this model.
+
+Sources:
+
+- https://github.com/sprinterz5/bloody-w95-linux @ 8deb874 (MIT): ids, model id, LED map made on hardware, volatile direct mode (MIT (facts only))
+- OpenRGB Controllers/A4TechController/BloodyMouseController @ 0589517e (facts only: ids, usage, LED numbers per zone) (GPL-2.0 (facts only, no code))
 
 ## Razer Abyssus 1800
 

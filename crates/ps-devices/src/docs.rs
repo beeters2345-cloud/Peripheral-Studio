@@ -169,6 +169,9 @@ fn protocol_family(d: &Definition) -> String {
             r.rows,
             r.cols
         ),
+        Protocol::AulaLive => "AULA report 6, live per-key frame `0x08` only (126 slots)".into(),
+        Protocol::AulaSonix => "AULA SONiX 64-byte feature reports (usage page FF13), live frame `0x20`".into(),
+        Protocol::Bloody(b) => format!("A4Tech Bloody report 7 direct colour on {}:{}, {} LEDs", b.usage_page, b.usage, b.leds),
         Protocol::None => "None implemented".into(),
     }
 }

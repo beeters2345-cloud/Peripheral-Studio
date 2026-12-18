@@ -63,12 +63,38 @@ streamed frame. The gaps were in the device database and drivers:
 - **AULA F87, F87 Pro, F108, H108, S75 Pro, F108 Pro, F98 Pro:** drawn from the official apps' key
   positions instead of a generic arrangement.
 
+## Second pass (December 2026): keyboards other than the F75
+
+After the first pass, other AULA keyboards still could not be customised. Why:
+
+1. **The installed app was older than the fixes.** Version 0.2.1 was installed; the first pass lived on an unmerged branch.
+2. **Live lighting was tied to the stored-settings write.** The F75 driver switches the keyboard to its per-key mode by
+   rewriting its lighting block, then streams live frames. For the F87, F87 Pro, F99, F99 Pro, F108 and H108 that block
+   is laid out differently, so they were left detection only. But the live frame itself does not need that write: it is
+   the same report on all of them, and the keyboard shows it while frames arrive and returns to its own effect about a
+   second after they stop (confirmed on hardware by independent projects on the F87 Pro and the F65). These keyboards now
+   get live per-key lighting with **no** stored-settings write (`aula-f75/src/live.rs`: one read and one write allowed).
+3. **The F75 Max had no driver.** It uses a different controller (SONiX). The MIT-licensed Aula-F75-Max-Driver documents
+   and uses its real-time frame; `crates/adapters/aula-sonix` implements that sequence and nothing else.
+4. **Quick key selections were F75-only.** WASD, arrows, function row and the other groups now work on every keyboard
+   drawing that has those keys (keys are matched by id, alias or printed label).
+5. **No Bloody driver.** `crates/adapters/bloody` adds the documented direct-colour reports for the W60 Pro, W70 Max,
+   W90 Max, W90 Pro, W95 Max and MP-50RS, with a strict three-template allow-list (other commands on the same report
+   id rewrite flash or enter the bootloader).
+
+What each of these can do: every lighting effect, Ambient, the audio meter, the Chroma Studio and calibration, rendered
+by Peripheral Studio and sent as live frames. What they cannot do yet: effects stored on the device, saving lighting
+to the device, and control over the 2.4 GHz receiver or Bluetooth. None of them has been tested on the device by this
+project.
+
 ## Still blocked, and why
 
 | Devices | Blocker |
 |---|---|
-| AULA F87, F87 Pro, F99, F99 Pro, F108, H108 | Same report format as the F75, but the lighting settings block differs per model: the official app locates the effect fields by searching for a marker and applying model-specific arithmetic. No public source documents those offsets or a verified per-key write, and a wrong write changes the keyboard's stored settings. |
-| AULA F75 Max, F108 Pro, F98 Pro, S75 Pro | SONiX controller with 64-byte reports. Public research has encoders for parts of the protocol but no verified transport: its read and write page counts disagree. |
+| AULA F87, F87 Pro, F99, F99 Pro, F108, H108: stored effects only | Live per-key lighting works (above). Writing their stored lighting block is still blocked: the official app locates its fields by a marker search and model-specific arithmetic that no public source documents, and a wrong write changes the keyboard's stored settings. |
+| AULA F108 Pro, F98 Pro, S75 Pro | SONiX controller like the F75 Max, but no public project documents a live frame or an LED map for them, and their read and write page counts disagree in the research. The F75 Max is no longer blocked (live frames only). |
+| Bloody J90S, W60 Max and other Bloody models not listed in the database | No public source gives their USB ids, LED numbers or a verified lighting report. The documented Bloody family uses one report for every model, but the LED numbering differs per model, and the same report id also carries flash and bootloader commands, so nothing is sent to an unlisted model. |
+| A4Tech/Bloody keyboards (B820R and others) | OpenRGB has a B820R controller; not implemented here yet. |
 | EPOMAKER keyboards (TH40, TH66, TH80, TH96, RT65, RT100, Galaxy, Shadow, HE) | No public protocol documentation or open-source driver with verified lighting commands was found. Many are built on the same controllers as AULA boards, but the same controller does not mean the same firmware commands. |
 | Razer Orbweaver Chroma, Tartarus Chroma | Per-device command sequences in OpenRGB that are not yet implemented here. |
 | Razer BlackWidow V3 Pro over Bluetooth | No control interface is documented for the Bluetooth connection; use the cable or the receiver. |

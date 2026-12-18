@@ -55,16 +55,28 @@ mod tests {
     }
 
     #[test]
-    fn f75_max_is_recognised_by_its_product_string_only() {
-        assert!(DatabaseDetect.claims_collection(&col(0x0C45, 0x800A, "AULA F75Max")));
-        assert!(!DatabaseDetect.claims_collection(&col(0x0C45, 0x800A, "USB Keyboard")), "other SONiX keyboards are left alone");
+    fn sonix_keyboards_without_a_driver_are_recognised_by_product_string_only() {
+        assert!(DatabaseDetect.claims_collection(&col(0x0C45, 0x800A, "AULA-F108Pro")));
+        assert!(!DatabaseDetect.claims_collection(&col(0x0C45, 0x800A, "USB Keyboard")), "unknown SONiX keyboards are left alone");
         assert!(!DatabaseDetect.claims(0x0C45, 0x800A), "never on ids alone");
-        let d = DatabaseDetect.describe("usb9", &[col(0x0C45, 0x800A, "AULA F75Max")], &ProbeContext::default());
-        assert_eq!(d.definition.as_deref(), Some("aula-f75-max"));
+        let d = DatabaseDetect.describe("usb9", &[col(0x0C45, 0x800A, "AULA-F108Pro")], &ProbeContext::default());
+        assert_eq!(d.definition.as_deref(), Some("aula-f108-pro"));
         assert_eq!(d.lighting, None);
+        assert!(!d.identity.allows_writes());
+    }
+
+    #[test]
+    fn the_f75_max_now_has_its_own_driver() {
+        assert!(!DatabaseDetect.claims_collection(&col(0x0C45, 0x800A, "AULA F75Max")), "aula-sonix drives it");
+        assert!(aula_sonix::AulaSonix.claims_collection(&col(0x0C45, 0x800A, "AULA F75Max")));
+        let d = aula_sonix::AulaSonix.describe("usb9", &[col(0x0C45, 0x800A, "AULA F75Max")], &ProbeContext::default());
+        assert_eq!(d.adapter.as_deref(), Some("aula-f75-max"));
+        assert_eq!(d.lighting, Some(ps_core::LightingModel::PerKeyRgb));
+        // No probe allowed in this context: the identity waits, so nothing can be written yet.
         assert!(!d.identity.allows_writes());
         let l = d.layout.expect("drawn");
         assert!(l.art.unwrap().parts.iter().any(|p| p.kind == "screen"));
+        assert!(l.keys.iter().all(|k| k.led.is_some()), "every key has its LED");
     }
 
     #[test]
