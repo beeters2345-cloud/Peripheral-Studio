@@ -337,7 +337,7 @@ export function installDemo() {
       case "diagnostics_text": return "{ \"demo\": true }";
       case "diagnostics_rescan": case "diagnostics_retry": case "diagnostics_export": return null;
       case "login_use_this_copy": return [];
-      case "app_info": return { version: "demo", license: "Apache-2.0", platform: "windows", arch: "x86_64", kind: "installer", beta_platform: new URLSearchParams(location.search).has("linux") };
+      case "app_info": return { version: new URLSearchParams(location.search).get("version") ?? "demo", license: "Apache-2.0", platform: "windows", arch: "x86_64", kind: "installer", beta_platform: new URLSearchParams(location.search).has("linux") };
       case "f75_effects": throw new Error("demo: use the built-in effect list");
       case "settings_get": return settings;
       case "hardware_output_set": {

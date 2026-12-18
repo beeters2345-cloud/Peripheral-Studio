@@ -1,0 +1,69 @@
+# Working on Peripheral Studio
+
+Instructions for Claude Code sessions in this repository. They apply to every session.
+
+## Release channels
+
+| Branch | Channel | Published as |
+|---|---|---|
+| `main` | Stable | `vX.Y.Z` releases, published by a maintainer (`release.yml`, then `publish-feed.yml`) |
+| `beta` | Beta | `vX.Y.Z-beta.N` prereleases, published automatically on every push (`beta.yml`) |
+
+- **Never merge `beta` into `main`, never create a stable tag and never publish a stable release
+  without the owner's explicit authorisation in chat.**
+- Never mark a beta as the latest release (`beta.yml` publishes with `--prerelease --latest=false`).
+- Never force-push or rewrite published history. Never delete releases (`beta.yml` removes only the
+  tag of a run that failed before anything was published).
+
+## Every completed change goes to the beta branch
+
+The owner has standing authorisation to push completed project changes and to publish beta
+prereleases. After each meaningful feature, fix, hardware integration or optimisation:
+
+1. **Test** what the change touches, at low priority (`CARGO_BUILD_JOBS=2 nice -n 19`): `cargo test
+   -p <crate>` for touched crates, `cargo test --workspace` before pushing Rust changes; in `app/`,
+   `npx tsc --noEmit` and `node --test tests/layout.test.mjs` for interface changes. Do not push
+   failing tests.
+2. **Check before every push** (`git diff origin/beta..HEAD`):
+   no API keys, tokens, signing keys (`.key`, `.pfx`, minisign secrets), passwords; no personal
+   paths (`C:\Users\<name>`), names or e-mail addresses; no personal configuration or settings
+   files; no device serial numbers or USB instance ids from the owner's machines (model VID:PID
+   are fine); no manufacturer software, extracted installers or research downloads; no build
+   output (`target/`, `dist/`, `stage/`, `dist-installers/`, installers).
+3. **Commit** with a descriptive message, using the public identity only:
+   `git -c user.email=237361581+beeters2345-cloud@users.noreply.github.com -c user.name=beeters2345-cloud commit`.
+   Record user-visible changes under `## [Unreleased]` in `CHANGELOG.md`, and hardware status in
+   `docs/development-checklist.md` (both feed the beta release notes).
+4. **Push** to `beta` (feature branches may be merged into `beta`; merge, never rebase published
+   commits). Push every finished local commit: no completed work stays only on the laptop.
+5. GitHub Actions does the heavy work: `beta.yml` numbers the version, tests, audits dependencies,
+   builds and signs the Windows installer and update packages, writes the release notes, publishes
+   the prerelease and updates the beta feed. Do not build installers locally just to publish.
+6. After pushing, check the run (`gh run list --workflow beta.yml`). If it fails, read the log, fix
+   the cause, and push the fix; a failed run publishes nothing.
+
+Signing credentials live only in GitHub Actions secrets (`TAURI_SIGNING_PRIVATE_KEY`,
+`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`). The local backup of the update key is outside the
+repository and is never copied into it.
+
+## Working alongside the owner
+
+The owner often uses the laptop (games, studying) while Claude works:
+
+- Work in the background: no focus stealing, visible windows, mouse or keyboard input.
+- Builds at low priority with two jobs; prefer CI for full builds.
+- Never change the owner's lighting, restart device drivers, disconnect devices or stop vendor
+  services while they are using the laptop. Hardware tests wait until the owner says they are free.
+- Never install over, close or restart the owner's running Peripheral Studio, and never change
+  start-up entries or shortcuts, without the owner's permission in chat.
+
+## Hardware safety
+
+- Send only documented, verified commands. Every driver uses an allow-list of exact command
+  templates. Never send speculative packets, and never write firmware, bootloaders or permanent
+  device memory.
+- Discovery never depends on lighting support: a peripheral without a driver is still shown
+  (`ps-discovery/src/generic.rs`), read-only, with its reason in Settings › Diagnostics.
+- Facts from GPL or non-commercial sources may be used as facts only, never as copied code. MIT
+  data is used with its notice in `THIRD_PARTY_NOTICES.md`.
+- Mark support honestly: "verified" only after a test on the physical device.
