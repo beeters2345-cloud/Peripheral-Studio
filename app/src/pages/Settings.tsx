@@ -8,12 +8,14 @@ import { invoke } from "@tauri-apps/api/core";
 import { hasBackend, listDevices, type AppInfo } from "../backend";
 import { UpdatesSettings } from "../updates/UpdateUI";
 import { shell, type ShellPrefs, type ShellState } from "../shell";
+import { Diagnostics } from "./Diagnostics";
 
-export type SettingsTab = "general" | "updates" | "hardware" | "about";
+export type SettingsTab = "general" | "updates" | "hardware" | "diagnostics" | "about";
 export const SETTINGS_TABS: { id: SettingsTab; label: string }[] = [
   { id: "general", label: "General" },
   { id: "updates", label: "Updates" },
   { id: "hardware", label: "Hardware tests" },
+  { id: "diagnostics", label: "Diagnostics" },
   { id: "about", label: "About" },
 ];
 
@@ -168,6 +170,7 @@ export function Settings({ tab }: { tab: SettingsTab }) {
   }, []);
 
   if (tab === "hardware") return <HardwareTests />;
+  if (tab === "diagnostics") return <Diagnostics />;
   if (tab === "updates") return <UpdatesSettings />;
 
   if (tab === "general") {

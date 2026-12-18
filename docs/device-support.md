@@ -87,6 +87,44 @@ by Peripheral Studio and sent as live frames. What they cannot do yet: effects s
 to the device, and control over the 2.4 GHz receiver or Bluetooth. None of them has been tested on the device by this
 project.
 
+## Third pass (December 2026): devices disappearing from the dashboard
+
+**What the owner saw:** other peripherals no longer appeared at all.
+
+**Root cause, part 1 (the installed app was not the app that ran):** an old development launcher
+(`<repo>\bin\Peripheral Studio.exe`, from before the installer existed) sat in the Windows Startup
+folder and in a second Start Menu entry. It starts a build of the 12 December source (version 0.1.0),
+which had drivers for the AULA F75 and Razer Naga Pro only. Peripheral Studio runs as a single
+instance, so at sign-in the old copy started first and every later start (the installed 0.2.1 from
+the desktop shortcut) only brought the old window forward. The installed copy's own login entry was
+missing, so nothing corrected it. Evidence: the running process path and version, the shortcut
+targets, and the launcher log (last build 12 December).
+
+**Root cause, part 2 (in every version):** discovery only listed devices that a driver or a
+database entry claimed (`ps-discovery/src/lib.rs`, `scan`: collections no adapter claimed were
+dropped). A keyboard or mouse without a driver, a new Razer model, or a SONiX keyboard reporting a
+generic product string was invisible, and a driver that panicked while identifying its device
+ended the discovery thread for every device.
+
+**Fixed:**
+- Discovery is independent of lighting support. Every external (USB or Bluetooth) device with a
+  keyboard or mouse interface, or a vendor interface from a known peripheral maker, is shown. Those
+  without a driver say so and are never sent anything (`ps-discovery/src/generic.rs`). The
+  computer's own devices (touchpad, sensors, virtual HID devices), audio-only devices and game
+  controllers stay out, with the reason recorded.
+- A driver that fails while identifying a device no longer hides it or stops discovery: the device
+  is shown read-only with the error, and the others continue. A failed discovery pass restarts.
+- Every scan records what was decided about each physical device and why (`Decision`), shown in
+  **Settings → Diagnostics** with each device's ids, interfaces, driver, capabilities, activation
+  chain and last output error; Rescan, Retry, Copy and Export (identifiers redacted by default).
+- The app now writes a log file (`<settings folder>\logs\peripheral-studio.log`, 2 MB, rotated).
+- Diagnostics warns when a different copy of Peripheral Studio starts at sign-in, and offers to
+  make the running copy the one that starts.
+- `crates/ps-discovery/tests/scenarios.rs`: discovery scenarios (F75, F75 Max, Razer mouse,
+  mousepad and keyboard, Bloody, unknown keyboards and mice, identical devices, many vendors,
+  hubs, receivers, unplug and replug, restart, a failing driver, detection-only models, system and
+  audio devices). Simulated; their fixtures' sources are listed in the file.
+
 ## Still blocked, and why
 
 | Devices | Blocker |

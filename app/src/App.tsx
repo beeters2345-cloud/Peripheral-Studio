@@ -38,7 +38,7 @@ export default function App() {
     { id: "devices", label: "Detecting connected devices", run: async () => {
       const list = await listDevices();
       setDevices(list);
-      return list.length ? `${list.length} supported device${list.length === 1 ? "" : "s"} found` : "No supported devices connected";
+      return list.length ? `${list.length} peripheral${list.length === 1 ? "" : "s"} found` : "No peripherals connected";
     } },
     { id: "settings", label: "Loading lighting settings and permissions", optional: true, run: async () => { await api.settings(); } },
   ] : [], [backend]);

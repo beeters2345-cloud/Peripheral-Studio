@@ -28,5 +28,43 @@ export function DeviceArt({ device, size = "tile" }: { device: DeviceInfo; size?
   if (device.layout)
     return <KeyboardCanvas layout={device.layout} width={size === "page" ? 760 : 250} labels={size === "page"}
       chassis={device.adapter === "asus-tuf-a14" ? "laptop" : device.layout.art ? "definition" : "f75"} label={device.name} />;
-  return null;
+  return <GenericArt device={device} size={size} />;
+}
+
+/** A plain outline for peripherals without a drawing (no driver yet): the kind of device, not a
+ *  picture of the product, so nothing pretends to know its layout. */
+function GenericArt({ device, size }: { device: DeviceInfo; size: "tile" | "page" | "tab" }) {
+  const s = size === "page" ? 1.6 : 1;
+  const stroke = { fill: "none", stroke: "var(--text-3)", strokeWidth: 1.5 / s, vectorEffect: "non-scaling-stroke" as const };
+  switch (device.kind) {
+    case "keyboard":
+      return (
+        <svg width={200 * s} height={76 * s} viewBox="0 0 200 76" role="img" aria-label={device.name}>
+          <rect x="1" y="1" width="198" height="74" rx="6" {...stroke} />
+          {[0, 1, 2, 3].map((r) => <line key={r} x1="14" x2="186" y1={16 + r * 14} y2={16 + r * 14} {...stroke} strokeDasharray="8 4" />)}
+          <line x1="58" x2="142" y1="62" y2="62" {...stroke} />
+        </svg>
+      );
+    case "mouse":
+      return (
+        <svg width={56 * s} height={92 * s} viewBox="0 0 56 92" role="img" aria-label={device.name}>
+          <path d="M28 1C12 1 1 14 1 32v28c0 18 12 31 27 31s27-13 27-31V32C55 14 44 1 28 1z" {...stroke} />
+          <line x1="28" x2="28" y1="1" y2="34" {...stroke} />
+          <rect x="25" y="12" width="6" height="12" rx="3" {...stroke} />
+        </svg>
+      );
+    case "mousepad":
+      return (
+        <svg width={170 * s} height={70 * s} viewBox="0 0 170 70" role="img" aria-label={device.name}>
+          <rect x="1" y="1" width="168" height="68" rx="5" {...stroke} />
+        </svg>
+      );
+    default:
+      return (
+        <svg width={48 * s} height={70 * s} viewBox="0 0 48 70" role="img" aria-label={device.name}>
+          <rect x="10" y="1" width="28" height="22" rx="2" {...stroke} />
+          <rect x="4" y="23" width="40" height="46" rx="5" {...stroke} />
+        </svg>
+      );
+  }
 }

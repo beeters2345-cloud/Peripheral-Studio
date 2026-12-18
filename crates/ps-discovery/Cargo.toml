@@ -18,6 +18,8 @@ bloody.workspace = true
 ps-devices.workspace = true
 asus-tuf-a14.workspace = true
 log.workspace = true
+serde.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_System_Diagnostics_ToolHelp", "Win32_Devices_DeviceAndDriverInstallation"] }
+

@@ -3136,6 +3136,7 @@ dependencies = [
  "ps-hid",
  "razer-chroma",
  "razer-naga-pro",
+ "serde",
  "windows-sys 0.101.0",
 ]
 
