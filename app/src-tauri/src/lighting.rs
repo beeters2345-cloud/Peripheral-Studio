@@ -987,6 +987,10 @@ impl Lighting {
         // The F75's Caps Lock LED (from the key map), for the indicator over streamed lighting.
         let caps_slot = if adapter == "aula-f75" { layout.keys.iter().find(|k| k.id == "CapsLock").and_then(|k| k.led) } else { None };
         let mut override_scene: Option<Scene> = None;
+        // A zone test colour is also on the screen (the calibration swatch): Ambient layers keep
+        // the screen from before the test meanwhile, so no other zone copies it. Released when
+        // the test ends and, by the guard, whenever this session ends.
+        let _hold = HoldGuard(self.hub.clone(), device.clone());
         let hub = self.hub.clone();
         let screens = move |p: &AmbientParams| hub.frame(p);
         let out_thread = {
@@ -1062,6 +1066,7 @@ impl Lighting {
                         dirty = true;
                     }
                     Ok(Msg::ZoneTest(z)) => {
+                        self.hub.hold(&device, z.is_some());
                         zone_test = z;
                         dirty = true;
                     }
@@ -1859,6 +1864,15 @@ impl Output {
     /// The most recent frame (kept, so it is re-sent until a newer one arrives).
     fn latest(&self) -> Option<Vec<Rgb>> {
         self.frame.lock().ok().and_then(|f| f.clone())
+    }
+}
+
+/// Releases a device's calibration hold on the screen capture when its session ends.
+struct HoldGuard(Arc<CaptureHub>, String);
+
+impl Drop for HoldGuard {
+    fn drop(&mut self) {
+        self.0.hold(&self.1, false);
     }
 }
 

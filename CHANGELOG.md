@@ -7,6 +7,11 @@ into its GitHub release notes and into the in-app "What's new" notice.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-18
+
+### Fixed
+- Razer Naga Pro adaptive calibration: while the side panel showed a test colour, the scroll wheel took on that colour too. The calibration was only ever applied to the selected zone; the wheel was following the test swatch on the screen through an Ambient Awareness (screen) effect. While a calibration test colour is showing, Ambient lighting now keeps the screen as it was just before the test, so every other zone keeps its own lighting. Other effects keep running as normal.
+
 ## [0.2.0] - 2026-12-17
 
 ### Added
