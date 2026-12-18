@@ -144,6 +144,7 @@ fn keyboard_rows_expand_with_widths_and_gaps() {
             Row { y: 0.0, x: 0.0, keys: vec!["Esc".into(), ":0.25".into(), "F1".into()], h: 1.0 },
             Row { y: 1.0, x: 0.0, keys: vec!["Tab:1.5".into(), "Q".into()], h: 1.0 },
         ],
+        keys: vec![],
         extras: vec![],
         margin: 0.4,
         radius: 0.3,

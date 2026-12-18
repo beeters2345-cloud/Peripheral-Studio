@@ -185,6 +185,7 @@ fn every_razer_definition_encodes_valid_frames() {
         let tid = ps_devices::parse_hex(&p.transaction_id).unwrap();
         let leds = usize::from(p.rows) * usize::from(p.cols);
         let sim = SimDevice::new(tid, leds);
+        sim.state().cols = usize::from(p.cols);
         let mut r = Razer::new(sim.clone(), p.clone(), Timing::instant());
         let frame: Vec<[u8; 3]> = (0..leds).map(|i| [i as u8, 255 - i as u8, 7]).collect();
         r.frame(&frame).unwrap_or_else(|e| panic!("{}: {e}", d.id));
@@ -272,4 +273,59 @@ fn docks_are_accessories_with_lighting() {
         assert_eq!(d.zones.len(), n, "{id}");
         assert_eq!(lighting_model(d), Some(LightingModel::ZoneRgb), "{id}");
     }
+}
+
+#[test]
+fn razer_keyboards_light_each_key_at_its_matrix_position() {
+    // BlackWidow V3 (OpenRGB): extended frame 6x22, tid 0x3F, control on interface 3, consumer page.
+    let d = ps_devices::get("razer-blackwidow-v3").unwrap();
+    let p = d.razer().unwrap();
+    assert_eq!((p.frame, p.rows, p.cols, p.transaction_id.as_str()), (RazerFrame::Extended, 6, 22, "0x3F"));
+    assert_eq!(p.control, [3, 0x0C, 1]);
+    assert_eq!(lighting_model(d), Some(LightingModel::ZoneRgb));
+    let l = ps_devices::layout(d).unwrap();
+    let led = |label: &str| l.keys.iter().find(|k| k.label == label).and_then(|k| k.led).unwrap_or_else(|| panic!("{label}"));
+    assert_eq!(led("Esc"), 1, "row 0, column 1");
+    assert_eq!(led("Q"), 2 * 22 + 2, "row 2, column 2");
+    assert_eq!(led("Enter"), 3 * 22 + 14);
+    // A frame lighting only Q reaches only Q's slot.
+    let sim = SimDevice::new(0x3F, 6 * 22);
+    sim.state().cols = 22;
+    let mut r = Razer::new(sim.clone(), p.clone(), Timing::instant());
+    let mut frame = vec![[0u8; 3]; 6 * 22];
+    frame[usize::from(led("Q"))] = [9, 8, 7];
+    r.frame(&frame).unwrap();
+    let s = sim.state();
+    assert_eq!(s.received.iter().filter(|r| (r[6], r[7]) == (0x0F, 0x03)).count(), 6, "one report per row");
+    assert!(s.custom_mode);
+    assert_eq!(s.frame[2 * 22 + 2], [9, 8, 7], "Q");
+    assert_eq!(s.frame.iter().filter(|c| **c != [0, 0, 0]).count(), 1, "nothing else lit");
+}
+
+#[test]
+fn firmware_dependent_control_interfaces_are_tried_in_order() {
+    let p = params("razer-blackwidow-v4");
+    assert_eq!(p.control, [3, 0x01, 0x00]);
+    assert_eq!(p.alt_control, vec![[3, 0x0C, 0x01]]);
+    let cols = [col(0, 1, 6, 0x0287, "kbd"), col(3, 0x0C, 1, 0x0287, "ctl")];
+    assert_eq!(control_collection(&p, &cols).unwrap().path, "p-ctl", "newer firmware");
+}
+
+#[test]
+fn every_razer_keyboard_key_led_fits_its_frame() {
+    let mut n = 0;
+    for d in ps_devices::all().iter().filter(|d| d.kind == ps_devices::Kind::Keyboard && d.vendor == "Razer") {
+        let p = d.razer().unwrap();
+        let l = ps_devices::layout(d).unwrap_or_else(|| panic!("{} has a drawing", d.id));
+        let slots = usize::from(p.rows) * usize::from(p.cols);
+        let mut seen = std::collections::BTreeSet::new();
+        for k in &l.keys {
+            if let Some(led) = k.led {
+                assert!(usize::from(led) < slots, "{} {}", d.id, k.id);
+                assert!(seen.insert(led), "{}: two keys share LED {led}", d.id);
+            }
+        }
+        n += 1;
+    }
+    assert!(n >= 50, "{n} Razer keyboards");
 }

@@ -25,9 +25,44 @@ Release builds include open-source libraries:
 
 Dependencies (Rust crates, npm packages) are checked with `cargo-deny` and `cargo-about` once the workspace exists. The generated attribution file will be bundled with releases.
 
+## Data copied with its licence
+
+### AULA key positions (`research/devices/aula-key-positions.json`)
+
+Key labels, positions and sizes for the AULA F87, F87 Pro, F108, H108, S75 Pro, F108 Pro and F98 Pro, taken from `data/models.json` of
+[Dahuum/aula-studio](https://github.com/Dahuum/aula-studio) at commit `f27dd540b10c7d327d7dfe016147682c31d4fe8d`. That project recorded them from
+the official AULA apps' layout files. Used by `tools/devices/gen_aula.py` to draw those keyboards.
+
+```
+MIT License
+
+Copyright (c) 2026 AULA Studio contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Protocol facts and their sources
 
-Interoperability facts (command numbers, report layouts) learned from references are recorded with their source in `research/`. Every fact our code relies on is verified against the official vendor app's own USB traffic on the owner's hardware (`research/aula-f75.md`, `research/razer-naga-pro.md`).
+Interoperability facts (command numbers, report layouts) learned from references are recorded with their source in `research/`. The facts behind the three physically verified devices are checked against the official vendor app's own USB traffic on the owner's hardware (`research/aula-f75.md`, `research/razer-naga-pro.md`). Database devices marked "implemented, unverified" rely on facts that have not been checked on hardware yet:
+
+- `research/devices/razer-openrazer-facts.json`: Razer mice, mousepads and accessories, from OpenRazer and OpenRGB (GPL-2.0, facts only).
+- `research/devices/razer-keyboards-facts.json`: Razer keyboards and keypads (frame size, transaction id, control interface and the key at each frame position), from OpenRGB's `RazerDevices.cpp`, `RazerControllerDetect.cpp` and `KeyboardLayoutManager.cpp` (GPL-2.0, facts only; the key-position rules were re-implemented, not copied).
 
 ### Ideas credited (no code copied)
 

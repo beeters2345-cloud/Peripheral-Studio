@@ -21,6 +21,8 @@ pub struct State {
     pub tid: u8,
     pub busy_replies: u32,
     pub unplugged: bool,
+    /// LEDs per frame row; 0 means the whole frame is one row.
+    pub cols: usize,
     /// Per-LED devices: colour, on and static state by LED id.
     pub led_rgb: std::collections::BTreeMap<u8, [u8; 3]>,
     pub led_on: std::collections::BTreeSet<u8>,
@@ -82,7 +84,7 @@ impl Io for SimDevice {
                         0x0B => args[1],
                         _ => args[2],
                     } as usize;
-                    let width = s.frame.len(); // tests use one row unless they set the frame size
+                    let width = if s.cols > 0 { s.cols } else { s.frame.len() };
                     for (i, led) in (first..=last).enumerate() {
                         let idx = row * width + led as usize;
                         if idx < s.frame.len() {

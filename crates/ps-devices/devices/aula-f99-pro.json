@@ -33,6 +33,7 @@
  },
  "limitations": [
   "Uses the same configuration protocol family as the AULA F75 (feature report 6) and the same USB ids. Peripheral Studio tells it apart by the model id in the keyboard's read-only identity reply, but its per-key LED map has not been verified, so nothing is sent to it yet.",
+  "Lighting is not controlled yet. This model shares the F75's report format, but its lighting settings block is laid out differently: the official app finds the effect fields by searching for a marker and model-specific arithmetic, and no public source documents those offsets or a verified per-key write for it. Peripheral Studio will not guess them, because a wrong write would change the keyboard's stored settings.",
   "The drawing follows the key arrangement in OpenRGB's AULA F99 layout (facts only); key sizes are standard and not measured from photos. The knob is not drawn because its position is not documented."
  ],
  "sources": [

@@ -227,7 +227,7 @@ export function KeyboardCanvas({
             {/* top surface */}
             <rect x={g.x + 3} y={g.y + 2} width={g.w - 6} height={g.h - 7} rx={3} fill="url(#kb-cap)" />
             {c && tint > 0 && <rect x={g.x + 3} y={g.y + 2} width={g.w - 6} height={g.h - 7} rx={3} fill={c} opacity={tint} />}
-            {labels && label && (
+            {labels && label && k.shape !== "led" && (
               <text x={g.x + (g.h < 20 ? 5 : 7)} y={g.y + Math.min(14, g.h * 0.72)} fill={c ? legend(c) : "#8d8d92"}
                 fontSize={Math.min(label.length > 2 ? 8.5 : 11, g.h * 0.62)}
                 fontFamily="Segoe UI, sans-serif" fontWeight={label.length > 2 ? 400 : 500}>

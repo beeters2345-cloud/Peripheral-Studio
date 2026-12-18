@@ -171,6 +171,13 @@ pub fn validate(d: &Definition) -> Vec<String> {
                 p.push(format!("zone {} uses LED {} outside the {}×{} frame", z.id, z.led, r.rows, r.cols));
             }
         }
+        for k in &d.keyboards {
+            for key in keyboard_keys(k).unwrap_or_default() {
+                if r.frame != RazerFrame::None && key.led.is_some_and(|l| l >= slots) {
+                    p.push(format!("key {} uses LED {:?} outside the {}×{} frame", key.id, key.led, r.rows, r.cols));
+                }
+            }
+        }
     }
     if matches!(d.kind, Kind::Mouse | Kind::Mousepad | Kind::Accessory) {
         match (&d.art, d.size) {
@@ -268,6 +275,19 @@ fn accuracy(d: &Definition) -> String {
 
 /// Expands the rows of a keyboard layout into keys.
 pub fn keyboard_keys(k: &KeyboardLayout) -> Result<Vec<KeyPos>, String> {
+    if !k.keys.is_empty() {
+        let mut ids = BTreeSet::new();
+        for key in &k.keys {
+            if !ids.insert(key.id.as_str()) {
+                return Err(format!("duplicate key id {}", key.id));
+            }
+            if !(key.w > 0.0 && key.h > 0.0) {
+                return Err(format!("key {} has no size", key.id));
+            }
+        }
+        no_overlaps(&k.keys)?;
+        return Ok(k.keys.clone());
+    }
     let mut out = Vec::new();
     let mut ids = BTreeSet::new();
     let mut led = 0u16;
@@ -303,9 +323,14 @@ pub fn keyboard_keys(k: &KeyboardLayout) -> Result<Vec<KeyPos>, String> {
             x += w;
         }
     }
-    // No two keys may overlap.
-    for (i, a) in out.iter().enumerate() {
-        for b in &out[i + 1..] {
+    no_overlaps(&out)?;
+    Ok(out)
+}
+
+/// No two keys may overlap.
+fn no_overlaps(keys: &[KeyPos]) -> Result<(), String> {
+    for (i, a) in keys.iter().enumerate() {
+        for b in &keys[i + 1..] {
             let ox = a.x.max(b.x) < (a.x + a.w).min(b.x + b.w) - 0.01;
             let oy = a.y.max(b.y) < (a.y + a.h).min(b.y + b.h) - 0.01;
             if ox && oy {
@@ -313,7 +338,7 @@ pub fn keyboard_keys(k: &KeyboardLayout) -> Result<Vec<KeyPos>, String> {
             }
         }
     }
-    Ok(out)
+    Ok(())
 }
 
 fn rounded_rect(x: f32, y: f32, w: f32, h: f32, r: f32) -> String {

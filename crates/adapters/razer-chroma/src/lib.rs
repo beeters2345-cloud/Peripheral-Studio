@@ -49,12 +49,15 @@ pub fn is_model(adapter: &str) -> bool {
 /// The control collection the definition names (interface, usage page, usage).
 pub fn control_collection<'a>(params: &RazerParams, cols: &'a [Collection]) -> Result<&'a Collection> {
     let [iface, page, usage] = params.control;
-    let mut it = cols.iter().filter(|c| c.vid == VID && c.interface == i32::from(iface) && c.usage_page == page && c.usage == usage);
-    match (it.next(), it.next()) {
-        (Some(c), None) => Ok(c),
-        (None, _) => Err(Error::Hid(format!("the control interface (interface {iface}, usage {page:04X}:{usage:04X}) is not present"))),
-        (Some(_), Some(_)) => Err(Error::Hid("more than one Razer control interface found".into())),
+    for [i, pg, u] in std::iter::once(params.control).chain(params.alt_control.iter().copied()) {
+        let mut it = cols.iter().filter(|c| c.vid == VID && c.interface == i32::from(i) && c.usage_page == pg && c.usage == u);
+        match (it.next(), it.next()) {
+            (Some(c), None) => return Ok(c),
+            (None, _) => continue,
+            (Some(_), Some(_)) => return Err(Error::Hid("more than one Razer control interface found".into())),
+        }
     }
+    Err(Error::Hid(format!("the control interface (interface {iface}, usage {page:04X}:{usage:04X}) is not present")))
 }
 
 /// Opens the device and runs the read-only identity check.
@@ -73,7 +76,7 @@ pub fn open_verified(def: &Definition, connection: Connection, cols: &[Collectio
 /// The lighting model a definition offers (none without a custom frame or zones).
 pub fn lighting_model(def: &Definition) -> Option<LightingModel> {
     let r = def.razer()?;
-    (r.frame != RazerFrame::None && !def.zones.is_empty() && def.controllable()).then_some(LightingModel::ZoneRgb)
+    (r.frame != RazerFrame::None && (!def.zones.is_empty() || !def.keyboards.is_empty()) && def.controllable()).then_some(LightingModel::ZoneRgb)
 }
 
 fn support(def: &Definition, id: &str) -> (Support, Option<String>) {

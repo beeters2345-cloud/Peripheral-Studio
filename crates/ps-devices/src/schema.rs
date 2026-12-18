@@ -155,6 +155,9 @@ pub struct RazerParams {
     /// HID collection carrying the control report: interface, usage page, usage.
     #[serde(default = "control")]
     pub control: [u16; 3],
+    /// Other collections the control report may be on (firmware revisions differ), tried in order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub alt_control: Vec<[u16; 3]>,
 }
 
 fn control() -> [u16; 3] {
@@ -205,7 +208,12 @@ fn rect() -> String {
 pub struct KeyboardLayout {
     /// Physical variant this layout draws (ANSI, ISO, JIS…).
     pub variant: String,
+    #[serde(default)]
     pub rows: Vec<Row>,
+    /// Keys placed one by one with their LED slots, for maps that are not one LED per key in
+    /// reading order (Razer matrices). Used instead of `rows` when present.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub keys: Vec<ps_core::KeyPos>,
     /// Knobs, screens, indicators and strips around the keys.
     #[serde(default)]
     pub extras: Vec<ps_core::ArtPart>,

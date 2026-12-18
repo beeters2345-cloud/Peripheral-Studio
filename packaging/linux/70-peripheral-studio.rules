@@ -77,6 +77,78 @@ SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00e3", TAG+="ua
 # Razer Basilisk X HyperSpeed (Implemented, unverified)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0083", TAG+="uaccess"
 
+# Razer BlackWidow 2019 (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0241", TAG+="uaccess"
+
+# Razer BlackWidow Chroma (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0203", TAG+="uaccess"
+
+# Razer BlackWidow Chroma Overwatch (Partial support)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0211", TAG+="uaccess"
+
+# Razer BlackWidow Chroma Tournament Edition (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0209", TAG+="uaccess"
+
+# Razer BlackWidow Chroma V2 (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0221", TAG+="uaccess"
+
+# Razer BlackWidow Elite (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0228", TAG+="uaccess"
+
+# Razer BlackWidow V3 (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="024e", TAG+="uaccess"
+
+# Razer BlackWidow V3 Mini (Wired) (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0258", TAG+="uaccess"
+
+# Razer BlackWidow V3 Mini (Wireless) (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0271", TAG+="uaccess"
+
+# Razer BlackWidow V3 Pro (Wired) (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="025a", TAG+="uaccess"
+
+# Razer BlackWidow V3 Pro (Wireless) (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="025c", TAG+="uaccess"
+
+# Razer BlackWidow V3 TKL (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0a24", TAG+="uaccess"
+
+# Razer BlackWidow V4 (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0287", TAG+="uaccess"
+
+# Razer BlackWidow V4 75% (Wired) (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="02a5", TAG+="uaccess"
+
+# Razer BlackWidow V4 Low Profile TKL (Wired) (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="02d4", TAG+="uaccess"
+
+# Razer BlackWidow V4 Low Profile TKL (Wireless) (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="02d2", TAG+="uaccess"
+
+# Razer BlackWidow V4 Pro (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="028d", TAG+="uaccess"
+
+# Razer BlackWidow V4 Pro 75% (Wired) (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="02b3", TAG+="uaccess"
+
+# Razer BlackWidow V4 Pro 75% (Wireless) (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="02b4", TAG+="uaccess"
+
+# Razer BlackWidow V4 TKL (Wired) (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="02d7", TAG+="uaccess"
+
+# Razer BlackWidow V4 TKL (Wireless) (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="02d5", TAG+="uaccess"
+
+# Razer BlackWidow V4 X (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0293", TAG+="uaccess"
+
+# Razer BlackWidow X Chroma (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0216", TAG+="uaccess"
+
+# Razer BlackWidow X Chroma Tournament Edition (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="021a", TAG+="uaccess"
+
 # Razer Cobra (Implemented, unverified)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00a3", TAG+="uaccess"
 
@@ -87,6 +159,15 @@ SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00db", TAG+="ua
 # Razer Cobra Pro (Implemented, unverified)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00af", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00b0", TAG+="uaccess"
+
+# Razer Cynosa Chroma (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="022a", TAG+="uaccess"
+
+# Razer Cynosa Lite (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="023f", TAG+="uaccess"
+
+# Razer Cynosa V2 (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="025e", TAG+="uaccess"
 
 # Razer DeathAdder 1800 (Partial support)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0038", TAG+="uaccess"
@@ -151,6 +232,24 @@ SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00c3", TAG+="ua
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00be", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00bf", TAG+="uaccess"
 
+# Razer DeathStalker Chroma (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0204", TAG+="uaccess"
+
+# Razer DeathStalker V2 (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0295", TAG+="uaccess"
+
+# Razer DeathStalker V2 Pro TKL (Wired) (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0298", TAG+="uaccess"
+
+# Razer DeathStalker V2 Pro TKL (Wireless) (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0296", TAG+="uaccess"
+
+# Razer DeathStalker V2 Pro (Wired) (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0292", TAG+="uaccess"
+
+# Razer DeathStalker V2 Pro (Wireless) (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0290", TAG+="uaccess"
+
 # Razer Diamondback Chroma (Implemented, unverified)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="004c", TAG+="uaccess"
 
@@ -174,6 +273,39 @@ SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0c06", TAG+="ua
 
 # Razer Goliathus Extended (Implemented, unverified)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0c02", TAG+="uaccess"
+
+# Razer Huntsman (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0227", TAG+="uaccess"
+
+# Razer Huntsman Elite (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0226", TAG+="uaccess"
+
+# Razer Huntsman Mini (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0257", TAG+="uaccess"
+
+# Razer Huntsman Mini Analog (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0282", TAG+="uaccess"
+
+# Razer Huntsman Tournament Edition (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0243", TAG+="uaccess"
+
+# Razer Huntsman V2 (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="026c", TAG+="uaccess"
+
+# Razer Huntsman V2 Analog (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0266", TAG+="uaccess"
+
+# Razer Huntsman V2 TKL (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="026b", TAG+="uaccess"
+
+# Razer Huntsman V3 HE Magnetic Mini (Partial support)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="02e4", TAG+="uaccess"
+
+# Razer Huntsman V3 Pro (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="02a6", TAG+="uaccess"
+
+# Razer Huntsman V3 Pro TKL White (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="02a7", TAG+="uaccess"
 
 # Razer HyperPolling Wireless Dongle (Partial support)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00b3", TAG+="uaccess"
@@ -280,6 +412,27 @@ SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00a8", TAG+="ua
 # Razer Naga X (Implemented, unverified)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0096", TAG+="uaccess"
 
+# Razer Ornata Chroma (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="021e", TAG+="uaccess"
+
+# Razer Ornata Chroma V2 (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="025d", TAG+="uaccess"
+
+# Razer Ornata V3 (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="028f", TAG+="uaccess"
+
+# Razer Ornata V3 rev2 (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="02a1", TAG+="uaccess"
+
+# Razer Ornata V3 TKL (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="02a3", TAG+="uaccess"
+
+# Razer Ornata V3 X (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0294", TAG+="uaccess"
+
+# Razer Ornata V3 X Rev2 (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="02a2", TAG+="uaccess"
+
 # Razer Orochi (Partial support)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0048", TAG+="uaccess"
 
@@ -315,6 +468,12 @@ SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0c05", TAG+="ua
 
 # Razer Taipan (Partial support)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0034", TAG+="uaccess"
+
+# Razer Tartarus Pro (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0244", TAG+="uaccess"
+
+# Razer Tartarus V2 (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="022b", TAG+="uaccess"
 
 # Razer Viper (Implemented, unverified)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0078", TAG+="uaccess"
