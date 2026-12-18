@@ -436,9 +436,9 @@ Sources:
 | Kind | Mouse |
 | USB ids | `1532:0062` Receiver |
 | Protocol | Razer 90-byte report, transaction id 0x1F, no frame 1×0 |
-| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: not implemented; macros: not implemented; polling: implemented, unverified; remap: not implemented |
+| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: hardware cannot; macros: not implemented; polling: implemented, unverified; remap: not implemented |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
@@ -1036,10 +1036,10 @@ Sources:
 | Database id | `razer-deathadder-chroma` |
 | Kind | Mouse |
 | USB ids | `1532:0043` Wired |
-| Protocol | Razer 90-byte report, transaction id 0x1F (or 0x3F), no frame 1×0 |
-| Capabilities | dpi: implemented, unverified; lighting: not implemented; macros: not implemented; polling: implemented, unverified; remap: not implemented |
+| Protocol | Razer 90-byte report, transaction id 0x1F (or 0x3F), per-LED frame 1×2 |
+| Capabilities | dpi: implemented, unverified; lighting: implemented, unverified; macros: not implemented; polling: implemented, unverified; remap: not implemented; zones: implemented, unverified |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
@@ -1174,13 +1174,14 @@ Sources:
 | Database id | `razer-deathadder-v2` |
 | Kind | Mouse |
 | USB ids | `1532:0084` Wired |
-| Protocol | Razer 90-byte report, transaction id 0x1F (or 0x3F), no frame 1×0 |
-| Capabilities | dpi: implemented, unverified; lighting: not implemented; macros: not implemented; polling: implemented, unverified; remap: not implemented |
+| Protocol | Razer 90-byte report, transaction id 0x1F (or 0x3F), extended frame 1×2 |
+| Capabilities | dpi: implemented, unverified; lighting: implemented, unverified; macros: not implemented; polling: implemented, unverified; remap: not implemented; zones: implemented, unverified |
 | Drawing | Approximate |
 | Verification | Partial support |
 
 Known limitations:
 
+- OpenRazer and OpenRGB disagree on this model's LED count (1 or 2); Peripheral Studio follows OpenRGB's zone list. Check every zone with Identify lighting zones.
 - The sources disagree on the transaction id (0x1F or 0X3F); the read-only identity check tries both.
 - Button remapping and macros are not implemented yet.
 
@@ -1202,13 +1203,14 @@ Sources:
 | Database id | `razer-deathadder-v2-lite` |
 | Kind | Mouse |
 | USB ids | `1532:00A1` Wired |
-| Protocol | Razer 90-byte report, transaction id 0x1F, no frame 1×0 |
-| Capabilities | dpi: implemented, unverified; dpi_stages: not implemented; lighting: not implemented; macros: not implemented; polling: implemented, unverified; remap: not implemented |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 1×1 |
+| Capabilities | dpi: implemented, unverified; dpi_stages: not implemented; lighting: implemented, unverified; macros: not implemented; polling: implemented, unverified; remap: not implemented; zones: implemented, unverified |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
+- Which frame position drives which LED is taken from the order OpenRazer lists them in: check each zone with Identify lighting zones.
 - Button remapping and macros are not implemented yet.
 - The drawing is a generic outline: this model's dimensions have not been researched yet.
 
@@ -1283,9 +1285,9 @@ Sources:
 | Kind | Mouse |
 | USB ids | `1532:009C` Receiver |
 | Protocol | Razer 90-byte report, transaction id 0x1F, no frame 1×0 |
-| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: not implemented; macros: not implemented; polling: implemented, unverified; remap: not implemented |
+| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: hardware cannot; macros: not implemented; polling: implemented, unverified; remap: not implemented |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
@@ -1416,9 +1418,9 @@ Sources:
 | Kind | Mouse |
 | USB ids | `1532:00BE` Wired; `1532:00BF` Receiver |
 | Protocol | Razer 90-byte report, transaction id 0x1F, no frame 1×0 |
-| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: not implemented; macros: not implemented; polling: implemented, unverified; remap: not implemented |
+| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: hardware cannot; macros: not implemented; polling: implemented, unverified; remap: not implemented |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
@@ -1820,10 +1822,10 @@ Sources:
 | Database id | `razer-mamba-2012` |
 | Kind | Mouse |
 | USB ids | `1532:0024` Wired; `1532:0025` Receiver |
-| Protocol | Razer 90-byte report, transaction id 0x3F, no frame 1×0 |
-| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; lighting: not implemented; macros: not implemented; polling: implemented, unverified; remap: not implemented |
+| Protocol | Razer 90-byte report, transaction id 0x3F, per-LED frame 1×1 |
+| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; lighting: implemented, unverified; macros: not implemented; polling: implemented, unverified; remap: not implemented; zones: implemented, unverified |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
@@ -1949,6 +1951,106 @@ Sources:
 - OpenRGB RazerControllerDetect.cpp: REGISTER_HID_DETECTOR for RAZER_MAMBA_2018_WIRELESS_PID (GPL-2.0 (facts only, no code))
 - https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp (GPL-2.0 (facts only, no code))
 - https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py (GPL-2.0 (facts only, no code))
+- research/devices/razer-protocol.md (Peripheral Studio research)
+
+## Razer Mouse Bungee V3 Chroma
+
+| | |
+|---|---|
+| Database id | `razer-mouse-bungee-v3-chroma` |
+| Kind | Accessory |
+| USB ids | `1532:0F1D` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 1×8 |
+| Capabilities | lighting: implemented, unverified; zones: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- The position and running direction of the individual LEDs are estimated from photos: check them with Identify lighting zones.
+- The drawing is a generic round base: this accessory's dimensions have not been researched yet, and its LED positions are spread evenly.
+
+Sources:
+
+- openrazer driver/razeraccessory_driver.c: USB_DEVICE_ID_RAZER_MOUSE_BUNGEE_V3_CHROMA (razer_attr_* switch cases, probe) (GPL-2.0 (facts only, no code))
+- openrazer daemon/openrazer_daemon/hardware/accessory.py: class RazerMouseBungeeV3Chroma (GPL-2.0 (facts only, no code))
+- OpenRGB Controllers/RazerController/RazerDevices.cpp: mouse_bungee_device (RAZER_MOUSE_BUNGEE_V3_CHROMA_PID) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerControllerDetect.cpp: REGISTER_HID_DETECTOR for RAZER_MOUSE_BUNGEE_V3_CHROMA_PID (GPL-2.0 (facts only, no code))
+- research/devices/razer-protocol.md (Peripheral Studio research)
+
+## Razer Mouse Dock
+
+| | |
+|---|---|
+| Database id | `razer-mouse-dock` |
+| Kind | Accessory |
+| USB ids | `1532:007E` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, extended frame 1×1 |
+| Capabilities | lighting: implemented, unverified; zones: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- The drawing is a generic round base: this accessory's dimensions have not been researched yet, and its LED positions are spread evenly.
+
+Sources:
+
+- openrazer driver/razeraccessory_driver.c: USB_DEVICE_ID_RAZER_MOUSE_DOCK (razer_attr_* switch cases, probe) (GPL-2.0 (facts only, no code))
+- openrazer daemon/openrazer_daemon/hardware/accessory.py: class RazerMouseDock (GPL-2.0 (facts only, no code))
+- OpenRGB Controllers/RazerController/RazerDevices.cpp: mouse_dock_chroma_device (RAZER_MOUSE_DOCK_CHROMA_PID) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerControllerDetect.cpp: REGISTER_HID_DETECTOR for RAZER_MOUSE_DOCK_CHROMA_PID (GPL-2.0 (facts only, no code))
+- research/devices/razer-protocol.md (Peripheral Studio research)
+
+## Razer Mouse Dock Pro
+
+| | |
+|---|---|
+| Database id | `razer-mouse-dock-pro` |
+| Kind | Accessory |
+| USB ids | `1532:00A4` Receiver |
+| Protocol | Razer 90-byte report, transaction id 0xFF, extended frame 1×9 |
+| Capabilities | lighting: implemented, unverified; zones: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Partial support |
+
+Known limitations:
+
+- OpenRazer and OpenRGB disagree on this model's LED count (8 or 9); Peripheral Studio follows OpenRGB's zone list. Check every zone with Identify lighting zones.
+- The position and running direction of the individual LEDs are estimated from photos: check them with Identify lighting zones.
+- The drawing is a generic round base: this accessory's dimensions have not been researched yet, and its LED positions are spread evenly.
+
+Sources:
+
+- openrazer driver/razeraccessory_driver.c: USB_DEVICE_ID_RAZER_MOUSE_DOCK_PRO (razer_attr_* switch cases, probe) (GPL-2.0 (facts only, no code))
+- openrazer daemon/openrazer_daemon/hardware/accessory.py: class RazerMouseDockPro (GPL-2.0 (facts only, no code))
+- OpenRGB Controllers/RazerController/RazerDevices.cpp: mouse_dock_pro_device (RAZER_MOUSE_DOCK_PRO_PID) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerControllerDetect.cpp: REGISTER_HID_DETECTOR for RAZER_MOUSE_DOCK_PRO_PID (GPL-2.0 (facts only, no code))
+- research/devices/razer-protocol.md (Peripheral Studio research)
+
+## Razer Mouse Dock V2 Pro
+
+| | |
+|---|---|
+| Database id | `razer-mouse-dock-v2-pro` |
+| Kind | Accessory |
+| USB ids | `1532:00F1` Receiver |
+| Protocol | Razer 90-byte report, transaction id 0xFF, extended frame 1×8 |
+| Capabilities | lighting: implemented, unverified; zones: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- The position and running direction of the individual LEDs are estimated from photos: check them with Identify lighting zones.
+- The drawing is a generic round base: this accessory's dimensions have not been researched yet, and its LED positions are spread evenly.
+
+Sources:
+
+- openrazer driver/razeraccessory_driver.c: USB_DEVICE_ID_RAZER_MOUSE_DOCK_V2_PRO (razer_attr_* switch cases, probe) (GPL-2.0 (facts only, no code))
+- openrazer daemon/openrazer_daemon/hardware/accessory.py: class RazerMouseDockV2Pro (GPL-2.0 (facts only, no code))
+- OpenRGB Controllers/RazerController/RazerDevices.cpp: mouse_dock_v2_pro_device (RAZER_MOUSE_DOCK_V2_PRO_PID) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerControllerDetect.cpp: REGISTER_HID_DETECTOR for RAZER_MOUSE_DOCK_V2_PRO_PID (GPL-2.0 (facts only, no code))
 - research/devices/razer-protocol.md (Peripheral Studio research)
 
 ## Razer Naga
@@ -2099,10 +2201,10 @@ Sources:
 | Database id | `razer-naga-epic-chroma` |
 | Kind | Mouse |
 | USB ids | `1532:003E` Wired; `1532:003F` Receiver |
-| Protocol | Razer 90-byte report, transaction id 0x1F (or 0x3F), no frame 1×0 |
-| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; lighting: not implemented; macros: not implemented; polling: implemented, unverified; remap: not implemented |
+| Protocol | Razer 90-byte report, transaction id 0x1F (or 0x3F), per-LED frame 1×2 |
+| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; lighting: implemented, unverified; macros: not implemented; polling: implemented, unverified; remap: not implemented; zones: implemented, unverified |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
@@ -2361,13 +2463,15 @@ Sources:
 | Database id | `razer-naga-x` |
 | Kind | Mouse |
 | USB ids | `1532:0096` Wired |
-| Protocol | Razer 90-byte report, transaction id 0x1F, no frame 1×0 |
-| Capabilities | dpi: implemented, unverified; dpi_stages: not implemented; lighting: not implemented; macros: not implemented; polling: implemented, unverified; remap: not implemented |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 1×2 |
+| Capabilities | dpi: implemented, unverified; dpi_stages: not implemented; lighting: implemented, unverified; macros: not implemented; polling: implemented, unverified; remap: not implemented; zones: implemented, unverified |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
+- Which frame position drives which LED is taken from the order OpenRazer lists them in: check each zone with Identify lighting zones.
+- The position and running direction of the individual LEDs are estimated from photos: check them with Identify lighting zones.
 - Button remapping and macros are not implemented yet.
 
 Sources:
@@ -2482,9 +2586,9 @@ Sources:
 | Kind | Mouse |
 | USB ids | `1532:00E0` Receiver |
 | Protocol | Razer 90-byte report, transaction id 0x1F, no frame 1×0 |
-| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: not implemented; macros: not implemented; polling: implemented, unverified; remap: not implemented |
+| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: hardware cannot; macros: not implemented; polling: implemented, unverified; remap: not implemented |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
@@ -2528,9 +2632,9 @@ Sources:
 | Kind | Mouse |
 | USB ids | `1532:0080` Wired; `1532:0077` Receiver |
 | Protocol | Razer 90-byte report, transaction id 0x1F, no frame 1×0 |
-| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: not implemented; macros: not implemented; polling: implemented, unverified; remap: not implemented |
+| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: hardware cannot; macros: not implemented; polling: implemented, unverified; remap: not implemented |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
@@ -2555,9 +2659,9 @@ Sources:
 | Kind | Mouse |
 | USB ids | `1532:009A` Receiver |
 | Protocol | Razer 90-byte report, transaction id 0x1F, no frame 1×0 |
-| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: not implemented; macros: not implemented; polling: implemented, unverified; remap: not implemented |
+| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: hardware cannot; macros: not implemented; polling: implemented, unverified; remap: not implemented |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
@@ -2762,9 +2866,9 @@ Sources:
 | Kind | Mouse |
 | USB ids | `1532:009E` Wired; `1532:009F` Receiver |
 | Protocol | Razer 90-byte report, transaction id 0x1F, no frame 1×0 |
-| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: not implemented; macros: not implemented; polling: implemented, unverified; remap: not implemented |
+| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: hardware cannot; macros: not implemented; polling: implemented, unverified; remap: not implemented |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
@@ -2893,9 +2997,9 @@ Sources:
 | Kind | Mouse |
 | USB ids | `1532:00DE` Wired; `1532:00DF` Receiver |
 | Protocol | Razer 90-byte report, transaction id 0x1F, no frame 1×0 |
-| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: not implemented; macros: not implemented; polling: implemented, unverified; remap: not implemented |
+| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: hardware cannot; macros: not implemented; polling: implemented, unverified; remap: not implemented |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
@@ -2918,9 +3022,9 @@ Sources:
 | Kind | Mouse |
 | USB ids | `1532:00E5` Wired; `1532:00E6` Receiver |
 | Protocol | Razer 90-byte report, transaction id 0x1F, no frame 1×0 |
-| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: not implemented; macros: not implemented; polling: implemented, unverified; remap: not implemented |
+| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: hardware cannot; macros: not implemented; polling: implemented, unverified; remap: not implemented |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 

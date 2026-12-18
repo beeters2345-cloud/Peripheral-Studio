@@ -649,7 +649,8 @@ impl Lighting {
         let what = match d.kind {
             ps_core::DeviceKind::Mouse => "mouse",
             ps_core::DeviceKind::Mousepad => "mousepad",
-            _ => "keyboard",
+            ps_core::DeviceKind::Keyboard => "keyboard",
+            _ => "device",
         };
         match adapter {
             "aula-f75" if d.connection != ps_core::Connection::Wired => {
@@ -1579,7 +1580,8 @@ impl Lighting {
         let what = match d.kind {
             ps_core::DeviceKind::Mouse => "mouse",
             ps_core::DeviceKind::Mousepad => "mousepad",
-            _ => "keyboard",
+            ps_core::DeviceKind::Keyboard => "keyboard",
+            _ => "device",
         };
         let step = |id, label, state, detail: String| DiagStep { id, label, state, detail };
         let mut steps = Vec::new();

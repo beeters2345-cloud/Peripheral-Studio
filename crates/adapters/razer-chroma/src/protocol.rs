@@ -118,6 +118,10 @@ impl Command {
             (0x00, 0x81) | (0x07, 0x80) | (0x07, 0x84) | (0x04, 0x85) | (0x00, 0x85) | (0x00, 0xC0) => true,
             // Volatile frames
             (0x0F, 0x03) | (0x03, 0x0B) | (0x03, 0x0C) => true,
+            // Per-LED state, colour and effect (older mice): only NOSTORE, only "on" and "static".
+            (0x03, 0x00) => a0 == Some(NOSTORE) && self.args.get(2) == Some(&1),
+            (0x03, 0x01) => a0 == Some(NOSTORE),
+            (0x03, 0x02) => a0 == Some(NOSTORE) && self.args.get(2) == Some(&0),
             // Extended effect: only "custom frame", only NOSTORE.
             (0x0F, 0x02) => a0 == Some(NOSTORE) && self.args.get(2) == Some(&0x08),
             // Standard effect: only "custom frame" (05), only NOSTORE.
@@ -178,6 +182,22 @@ pub fn one_row(first: u8, colors: &[[u8; 3]]) -> Command {
         args.extend_from_slice(c);
     }
     Command { class: 0x03, id: 0x0C, size: (2 + 3 * n) as u8, args, group: Group::Lighting }
+}
+
+/// One LED's colour, volatile: `03/01 00 led R G B` (size 5). Older mice without a custom frame
+/// (OpenRGB's per-LED "custom" devices: DeathAdder Chroma, Naga Epic Chroma, Mamba 2012).
+pub fn led_rgb(led: u8, c: [u8; 3]) -> Command {
+    Command { class: 0x03, id: 0x01, size: 5, args: vec![NOSTORE, led, c[0], c[1], c[2]], group: Group::Lighting }
+}
+
+/// Switches one LED on, volatile: `03/00 00 led 01` (size 3).
+pub fn led_on(led: u8) -> Command {
+    Command { class: 0x03, id: 0x00, size: 3, args: vec![NOSTORE, led, 1], group: Group::Lighting }
+}
+
+/// Sets one LED to show its colour steadily (effect 0, static), volatile: `03/02 00 led 00`.
+pub fn led_static(led: u8) -> Command {
+    Command { class: 0x03, id: 0x02, size: 3, args: vec![NOSTORE, led, 0], group: Group::Lighting }
 }
 
 /// Switches a standard-matrix device to its custom frame, volatile: `03/0A 05 00`.

@@ -146,6 +146,16 @@ pub fn validate(d: &Definition) -> Vec<String> {
                 p.push(format!("unknown command group {k:?} in tid_overrides"));
             }
         }
+        if r.frame == RazerFrame::PerLed {
+            if r.rows != 1 || usize::from(r.cols) != r.led_ids.len() {
+                p.push("a per-LED device has one row with one column per listed LED id".into());
+            }
+            if r.led_ids.iter().any(|t| parse_hex(t).is_none()) {
+                p.push("LED ids must be hex bytes".into());
+            }
+        } else if !r.led_ids.is_empty() {
+            p.push("LED ids are only used by per-LED devices".into());
+        }
         if r.frame == RazerFrame::StandardOneRow && r.rows != 1 {
             p.push("a one-row frame has exactly one row".into());
         }
@@ -162,7 +172,7 @@ pub fn validate(d: &Definition) -> Vec<String> {
             }
         }
     }
-    if matches!(d.kind, Kind::Mouse | Kind::Mousepad) {
+    if matches!(d.kind, Kind::Mouse | Kind::Mousepad | Kind::Accessory) {
         match (&d.art, d.size) {
             (Some(a), Some([w, h])) => {
                 if a.outline.trim().is_empty() {

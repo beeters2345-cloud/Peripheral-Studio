@@ -10,10 +10,10 @@ import { ZoneCanvas } from "./ZoneCanvas";
 /** The Razer Naga Pro with its own adapter (side plates, adaptive calibration). */
 export const isNaga = (d: DeviceInfo) => d.adapter === "razer-naga-pro";
 /** Devices drawn as lighting zones rather than keys: mice and mousepads. */
-export const isMouse = (d: DeviceInfo) => isNaga(d) || d.kind === "mouse" || d.kind === "mousepad";
+export const isMouse = (d: DeviceInfo) => isNaga(d) || d.kind === "mouse" || d.kind === "mousepad" || (d.kind === "other" && !!d.layout?.art);
 
 /** Word for the device in sentences ("Sync with mouse"). */
-export const deviceNoun = (d: DeviceInfo) => (d.kind === "mousepad" ? "mousepad" : d.kind === "mouse" ? "mouse" : "keyboard");
+export const deviceNoun = (d: DeviceInfo) => (d.kind === "mousepad" ? "mousepad" : d.kind === "mouse" ? "mouse" : d.kind === "keyboard" ? "keyboard" : "device");
 
 /** Width / height of the drawing, for stages that size themselves to it. */
 export function drawingAspect(d: DeviceInfo) {

@@ -61,7 +61,7 @@ export interface ArtPart {
 }
 
 export interface Art {
-  kind: "keyboard" | "mouse" | "mousepad";
+  kind: "keyboard" | "mouse" | "mousepad" | "dock";
   outline: string;
   parts: ArtPart[];
   /** "reference" = checked against dimensions and photos; "approximate" = family outline at the documented size. */

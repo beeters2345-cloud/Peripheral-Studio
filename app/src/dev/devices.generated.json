@@ -5463,8 +5463,8 @@
         "status": "not_implemented"
       },
       "lighting": {
-        "note": "No lighting commands are documented for this model.",
-        "status": "not_implemented"
+        "note": "This model has no controllable lighting (OpenRazer exposes no LED for it).",
+        "status": "unsupported"
       },
       "macros": {
         "status": "not_implemented"
@@ -5553,7 +5553,7 @@
     ],
     "model": "Atheris",
     "pid": "0062",
-    "status": "partial",
+    "status": "implemented_unverified",
     "variants": [],
     "vendor": "Razer",
     "vid": "1532"
@@ -7950,7 +7950,7 @@
         "status": "not_implemented"
       },
       "lighting": {
-        "note": "This model has no RGB lighting.",
+        "note": "This model has no controllable lighting (OpenRazer exposes no LED for it).",
         "status": "unsupported"
       },
       "macros": {
@@ -8888,8 +8888,8 @@
         "status": "unverified"
       },
       "lighting": {
-        "note": "Only whole-zone firmware effects are documented for this model; Peripheral Studio streams per-LED frames.",
-        "status": "not_implemented"
+        "note": "Software-rendered effects streamed as volatile LED colours (not stored in the device).",
+        "status": "unverified"
       },
       "macros": {
         "status": "not_implemented"
@@ -8900,6 +8900,10 @@
       },
       "remap": {
         "status": "not_implemented"
+      },
+      "zones": {
+        "note": "2 independently addressable LEDs in 2 zone(s).",
+        "status": "unverified"
       }
     },
     "id": "razer-deathadder-chroma",
@@ -8942,8 +8946,29 @@
         ]
       },
       "height": 125.0,
-      "keys": [],
-      "led_slots": 0,
+      "keys": [
+        {
+          "h": 14.0,
+          "id": "logo",
+          "label": "Logo",
+          "led": 0,
+          "shape": "ellipse",
+          "w": 14.0,
+          "x": 26.0,
+          "y": 90.5
+        },
+        {
+          "h": 13.0,
+          "id": "wheel",
+          "label": "Scroll wheel",
+          "led": 1,
+          "shape": "rect",
+          "w": 6.0,
+          "x": 30.0,
+          "y": 18.5
+        }
+      ],
+      "led_slots": 2,
       "width": 66.0
     },
     "limitations": [
@@ -8953,7 +8978,7 @@
     ],
     "model": "DeathAdder Chroma",
     "pid": "0043",
-    "status": "partial",
+    "status": "implemented_unverified",
     "variants": [],
     "vendor": "Razer",
     "vid": "1532"
@@ -9474,8 +9499,8 @@
         "status": "unverified"
       },
       "lighting": {
-        "note": "The documented zone list does not fit the documented frame size.",
-        "status": "not_implemented"
+        "note": "Software-rendered effects streamed as volatile frames, as on the verified Naga Pro.",
+        "status": "unverified"
       },
       "macros": {
         "status": "not_implemented"
@@ -9486,6 +9511,10 @@
       },
       "remap": {
         "status": "not_implemented"
+      },
+      "zones": {
+        "note": "2 independently addressable LEDs in 2 zone(s).",
+        "status": "unverified"
       }
     },
     "id": "razer-deathadder-v2",
@@ -9564,11 +9593,33 @@
         ]
       },
       "height": 127.0,
-      "keys": [],
-      "led_slots": 0,
+      "keys": [
+        {
+          "h": 13.0,
+          "id": "wheel",
+          "label": "Scroll wheel",
+          "led": 0,
+          "shape": "rect",
+          "w": 6.0,
+          "x": 27.899999618530273,
+          "y": 18.899999618530273
+        },
+        {
+          "h": 14.0,
+          "id": "logo",
+          "label": "Logo",
+          "led": 1,
+          "shape": "ellipse",
+          "w": 14.0,
+          "x": 23.899999618530273,
+          "y": 94.5999984741211
+        }
+      ],
+      "led_slots": 2,
       "width": 61.70000076293945
     },
     "limitations": [
+      "OpenRazer and OpenRGB disagree on this model's LED count (1 or 2); Peripheral Studio follows OpenRGB's zone list. Check every zone with Identify lighting zones.",
       "The sources disagree on the transaction id (0x1F or 0X3F); the read-only identity check tries both.",
       "Button remapping and macros are not implemented yet."
     ],
@@ -9592,8 +9643,8 @@
         "status": "not_implemented"
       },
       "lighting": {
-        "note": "Only whole-zone firmware effects are documented for this model; Peripheral Studio streams per-LED frames.",
-        "status": "not_implemented"
+        "note": "Software-rendered effects streamed as volatile frames, as on the verified Naga Pro.",
+        "status": "unverified"
       },
       "macros": {
         "status": "not_implemented"
@@ -9604,6 +9655,10 @@
       },
       "remap": {
         "status": "not_implemented"
+      },
+      "zones": {
+        "note": "1 independently addressable LEDs in 1 zone(s).",
+        "status": "unverified"
       }
     },
     "id": "razer-deathadder-v2-lite",
@@ -9646,17 +9701,29 @@
         ]
       },
       "height": 125.0,
-      "keys": [],
-      "led_slots": 0,
+      "keys": [
+        {
+          "h": 14.0,
+          "id": "logo",
+          "label": "Logo",
+          "led": 0,
+          "shape": "ellipse",
+          "w": 14.0,
+          "x": 26.0,
+          "y": 90.5
+        }
+      ],
+      "led_slots": 1,
       "width": 66.0
     },
     "limitations": [
+      "Which frame position drives which LED is taken from the order OpenRazer lists them in: check each zone with Identify lighting zones.",
       "Button remapping and macros are not implemented yet.",
       "The drawing is a generic outline: this model's dimensions have not been researched yet."
     ],
     "model": "DeathAdder V2 Lite",
     "pid": "00A1",
-    "status": "partial",
+    "status": "implemented_unverified",
     "variants": [],
     "vendor": "Razer",
     "vid": "1532"
@@ -9939,8 +10006,8 @@
         "status": "not_implemented"
       },
       "lighting": {
-        "note": "No lighting commands are documented for this model.",
-        "status": "not_implemented"
+        "note": "This model has no controllable lighting (OpenRazer exposes no LED for it).",
+        "status": "unsupported"
       },
       "macros": {
         "status": "not_implemented"
@@ -10003,7 +10070,7 @@
     ],
     "model": "DeathAdder V2 X HyperSpeed",
     "pid": "009C",
-    "status": "partial",
+    "status": "implemented_unverified",
     "variants": [],
     "vendor": "Razer",
     "vid": "1532"
@@ -10021,7 +10088,7 @@
         "status": "not_implemented"
       },
       "lighting": {
-        "note": "This model has no RGB lighting.",
+        "note": "This model has no controllable lighting (OpenRazer exposes no LED for it).",
         "status": "unsupported"
       },
       "macros": {
@@ -10125,7 +10192,7 @@
         "status": "not_implemented"
       },
       "lighting": {
-        "note": "This model has no RGB lighting.",
+        "note": "This model has no controllable lighting (OpenRazer exposes no LED for it).",
         "status": "unsupported"
       },
       "macros": {
@@ -10229,7 +10296,7 @@
         "status": "not_implemented"
       },
       "lighting": {
-        "note": "This model has no RGB lighting.",
+        "note": "This model has no controllable lighting (OpenRazer exposes no LED for it).",
         "status": "unsupported"
       },
       "macros": {
@@ -10333,7 +10400,7 @@
         "status": "not_implemented"
       },
       "lighting": {
-        "note": "This model has no RGB lighting.",
+        "note": "This model has no controllable lighting (OpenRazer exposes no LED for it).",
         "status": "unsupported"
       },
       "macros": {
@@ -10437,8 +10504,8 @@
         "status": "not_implemented"
       },
       "lighting": {
-        "note": "No lighting commands are documented for this model.",
-        "status": "not_implemented"
+        "note": "This model has no controllable lighting (OpenRazer exposes no LED for it).",
+        "status": "unsupported"
       },
       "macros": {
         "status": "not_implemented"
@@ -10501,7 +10568,7 @@
     ],
     "model": "DeathAdder V4 Pro",
     "pid": "00BE",
-    "status": "partial",
+    "status": "implemented_unverified",
     "variants": [],
     "vendor": "Razer",
     "vid": "1532"
@@ -13173,8 +13240,8 @@
         "status": "unverified"
       },
       "lighting": {
-        "note": "Only whole-zone firmware effects are documented for this model; Peripheral Studio streams per-LED frames.",
-        "status": "not_implemented"
+        "note": "Software-rendered effects streamed as volatile LED colours (not stored in the device).",
+        "status": "unverified"
       },
       "macros": {
         "status": "not_implemented"
@@ -13185,6 +13252,10 @@
       },
       "remap": {
         "status": "not_implemented"
+      },
+      "zones": {
+        "note": "1 independently addressable LEDs in 1 zone(s).",
+        "status": "unverified"
       }
     },
     "id": "razer-mamba-2012",
@@ -13227,8 +13298,19 @@
         ]
       },
       "height": 125.0,
-      "keys": [],
-      "led_slots": 0,
+      "keys": [
+        {
+          "h": 13.0,
+          "id": "wheel",
+          "label": "Scroll wheel",
+          "led": 0,
+          "shape": "rect",
+          "w": 6.0,
+          "x": 30.0,
+          "y": 18.5
+        }
+      ],
+      "led_slots": 1,
       "width": 66.0
     },
     "limitations": [
@@ -13237,7 +13319,7 @@
     ],
     "model": "Mamba 2012",
     "pid": "0024",
-    "status": "partial",
+    "status": "implemented_unverified",
     "variants": [],
     "vendor": "Razer",
     "vid": "1532"
@@ -14059,6 +14141,426 @@
       "wired"
     ],
     "features": {
+      "lighting": {
+        "note": "Software-rendered effects streamed as volatile frames, as on the verified Naga Pro.",
+        "status": "unverified"
+      },
+      "zones": {
+        "note": "8 independently addressable LEDs in 1 zone(s).",
+        "status": "unverified"
+      }
+    },
+    "id": "razer-mouse-bungee-v3-chroma",
+    "kind": "accessory",
+    "layout": {
+      "art": {
+        "accuracy": "approximate",
+        "kind": "dock",
+        "outline": "M45.0 0A45.0 45.0 0 1 1 45.0 90A45.0 45.0 0 1 1 45.0 0Z",
+        "parts": []
+      },
+      "height": 90.0,
+      "keys": [
+        {
+          "h": 5.0,
+          "id": "led-1",
+          "label": "Base LED 1",
+          "led": 0,
+          "shape": "led",
+          "w": 5.0,
+          "x": 42.5,
+          "y": 3.5
+        },
+        {
+          "h": 5.0,
+          "id": "led-2",
+          "label": "Base LED 2",
+          "led": 1,
+          "shape": "led",
+          "w": 5.0,
+          "x": 70.0999984741211,
+          "y": 14.899999618530273
+        },
+        {
+          "h": 5.0,
+          "id": "led-3",
+          "label": "Base LED 3",
+          "led": 2,
+          "shape": "led",
+          "w": 5.0,
+          "x": 81.5,
+          "y": 42.5
+        },
+        {
+          "h": 5.0,
+          "id": "led-4",
+          "label": "Base LED 4",
+          "led": 3,
+          "shape": "led",
+          "w": 5.0,
+          "x": 70.0999984741211,
+          "y": 70.0999984741211
+        },
+        {
+          "h": 5.0,
+          "id": "led-5",
+          "label": "Base LED 5",
+          "led": 4,
+          "shape": "led",
+          "w": 5.0,
+          "x": 42.5,
+          "y": 81.5
+        },
+        {
+          "h": 5.0,
+          "id": "led-6",
+          "label": "Base LED 6",
+          "led": 5,
+          "shape": "led",
+          "w": 5.0,
+          "x": 14.899999618530273,
+          "y": 70.0999984741211
+        },
+        {
+          "h": 5.0,
+          "id": "led-7",
+          "label": "Base LED 7",
+          "led": 6,
+          "shape": "led",
+          "w": 5.0,
+          "x": 3.5,
+          "y": 42.5
+        },
+        {
+          "h": 5.0,
+          "id": "led-8",
+          "label": "Base LED 8",
+          "led": 7,
+          "shape": "led",
+          "w": 5.0,
+          "x": 14.899999618530273,
+          "y": 14.899999618530273
+        }
+      ],
+      "led_slots": 8,
+      "width": 90.0
+    },
+    "limitations": [
+      "The position and running direction of the individual LEDs are estimated from photos: check them with Identify lighting zones.",
+      "The drawing is a generic round base: this accessory's dimensions have not been researched yet, and its LED positions are spread evenly."
+    ],
+    "model": "Mouse Bungee V3 Chroma",
+    "pid": "0F1D",
+    "status": "implemented_unverified",
+    "variants": [],
+    "vendor": "Razer",
+    "vid": "1532"
+  },
+  {
+    "connections": [
+      "wired"
+    ],
+    "features": {
+      "lighting": {
+        "note": "Software-rendered effects streamed as volatile frames, as on the verified Naga Pro.",
+        "status": "unverified"
+      },
+      "zones": {
+        "note": "1 independently addressable LEDs in 1 zone(s).",
+        "status": "unverified"
+      }
+    },
+    "id": "razer-mouse-dock",
+    "kind": "accessory",
+    "layout": {
+      "art": {
+        "accuracy": "approximate",
+        "kind": "dock",
+        "outline": "M45.0 0A45.0 45.0 0 1 1 45.0 90A45.0 45.0 0 1 1 45.0 0Z",
+        "parts": []
+      },
+      "height": 90.0,
+      "keys": [
+        {
+          "h": 90.0,
+          "id": "base",
+          "label": "Base lighting",
+          "led": 0,
+          "shape": "ring",
+          "w": 90.0,
+          "x": 0.0,
+          "y": 0.0
+        }
+      ],
+      "led_slots": 1,
+      "width": 90.0
+    },
+    "limitations": [
+      "The drawing is a generic round base: this accessory's dimensions have not been researched yet, and its LED positions are spread evenly."
+    ],
+    "model": "Mouse Dock",
+    "pid": "007E",
+    "status": "implemented_unverified",
+    "variants": [],
+    "vendor": "Razer",
+    "vid": "1532"
+  },
+  {
+    "connections": [
+      "receiver"
+    ],
+    "features": {
+      "lighting": {
+        "note": "Software-rendered effects streamed as volatile frames, as on the verified Naga Pro.",
+        "status": "unverified"
+      },
+      "zones": {
+        "note": "9 independently addressable LEDs in 1 zone(s).",
+        "status": "unverified"
+      }
+    },
+    "id": "razer-mouse-dock-pro",
+    "kind": "accessory",
+    "layout": {
+      "art": {
+        "accuracy": "approximate",
+        "kind": "dock",
+        "outline": "M45.0 0A45.0 45.0 0 1 1 45.0 90A45.0 45.0 0 1 1 45.0 0Z",
+        "parts": []
+      },
+      "height": 90.0,
+      "keys": [
+        {
+          "h": 5.0,
+          "id": "led-1",
+          "label": "Base LED 1",
+          "led": 0,
+          "shape": "led",
+          "w": 5.0,
+          "x": 42.5,
+          "y": 3.5
+        },
+        {
+          "h": 5.0,
+          "id": "led-2",
+          "label": "Base LED 2",
+          "led": 1,
+          "shape": "led",
+          "w": 5.0,
+          "x": 67.5999984741211,
+          "y": 12.600000381469727
+        },
+        {
+          "h": 5.0,
+          "id": "led-3",
+          "label": "Base LED 3",
+          "led": 2,
+          "shape": "led",
+          "w": 5.0,
+          "x": 80.9000015258789,
+          "y": 35.70000076293945
+        },
+        {
+          "h": 5.0,
+          "id": "led-4",
+          "label": "Base LED 4",
+          "led": 3,
+          "shape": "led",
+          "w": 5.0,
+          "x": 76.30000305175781,
+          "y": 62.0
+        },
+        {
+          "h": 5.0,
+          "id": "led-5",
+          "label": "Base LED 5",
+          "led": 4,
+          "shape": "led",
+          "w": 5.0,
+          "x": 55.79999923706055,
+          "y": 79.0999984741211
+        },
+        {
+          "h": 5.0,
+          "id": "led-6",
+          "label": "Base LED 6",
+          "led": 5,
+          "shape": "led",
+          "w": 5.0,
+          "x": 29.200000762939453,
+          "y": 79.0999984741211
+        },
+        {
+          "h": 5.0,
+          "id": "led-7",
+          "label": "Base LED 7",
+          "led": 6,
+          "shape": "led",
+          "w": 5.0,
+          "x": 8.699999809265137,
+          "y": 62.0
+        },
+        {
+          "h": 5.0,
+          "id": "led-8",
+          "label": "Base LED 8",
+          "led": 7,
+          "shape": "led",
+          "w": 5.0,
+          "x": 4.099999904632568,
+          "y": 35.70000076293945
+        },
+        {
+          "h": 5.0,
+          "id": "led-9",
+          "label": "Base LED 9",
+          "led": 8,
+          "shape": "led",
+          "w": 5.0,
+          "x": 17.399999618530273,
+          "y": 12.600000381469727
+        }
+      ],
+      "led_slots": 9,
+      "width": 90.0
+    },
+    "limitations": [
+      "OpenRazer and OpenRGB disagree on this model's LED count (8 or 9); Peripheral Studio follows OpenRGB's zone list. Check every zone with Identify lighting zones.",
+      "The position and running direction of the individual LEDs are estimated from photos: check them with Identify lighting zones.",
+      "The drawing is a generic round base: this accessory's dimensions have not been researched yet, and its LED positions are spread evenly."
+    ],
+    "model": "Mouse Dock Pro",
+    "pid": "00A4",
+    "status": "partial",
+    "variants": [],
+    "vendor": "Razer",
+    "vid": "1532"
+  },
+  {
+    "connections": [
+      "receiver"
+    ],
+    "features": {
+      "lighting": {
+        "note": "Software-rendered effects streamed as volatile frames, as on the verified Naga Pro.",
+        "status": "unverified"
+      },
+      "zones": {
+        "note": "8 independently addressable LEDs in 1 zone(s).",
+        "status": "unverified"
+      }
+    },
+    "id": "razer-mouse-dock-v2-pro",
+    "kind": "accessory",
+    "layout": {
+      "art": {
+        "accuracy": "approximate",
+        "kind": "dock",
+        "outline": "M45.0 0A45.0 45.0 0 1 1 45.0 90A45.0 45.0 0 1 1 45.0 0Z",
+        "parts": []
+      },
+      "height": 90.0,
+      "keys": [
+        {
+          "h": 5.0,
+          "id": "led-1",
+          "label": "Base LED 1",
+          "led": 0,
+          "shape": "led",
+          "w": 5.0,
+          "x": 42.5,
+          "y": 3.5
+        },
+        {
+          "h": 5.0,
+          "id": "led-2",
+          "label": "Base LED 2",
+          "led": 1,
+          "shape": "led",
+          "w": 5.0,
+          "x": 70.0999984741211,
+          "y": 14.899999618530273
+        },
+        {
+          "h": 5.0,
+          "id": "led-3",
+          "label": "Base LED 3",
+          "led": 2,
+          "shape": "led",
+          "w": 5.0,
+          "x": 81.5,
+          "y": 42.5
+        },
+        {
+          "h": 5.0,
+          "id": "led-4",
+          "label": "Base LED 4",
+          "led": 3,
+          "shape": "led",
+          "w": 5.0,
+          "x": 70.0999984741211,
+          "y": 70.0999984741211
+        },
+        {
+          "h": 5.0,
+          "id": "led-5",
+          "label": "Base LED 5",
+          "led": 4,
+          "shape": "led",
+          "w": 5.0,
+          "x": 42.5,
+          "y": 81.5
+        },
+        {
+          "h": 5.0,
+          "id": "led-6",
+          "label": "Base LED 6",
+          "led": 5,
+          "shape": "led",
+          "w": 5.0,
+          "x": 14.899999618530273,
+          "y": 70.0999984741211
+        },
+        {
+          "h": 5.0,
+          "id": "led-7",
+          "label": "Base LED 7",
+          "led": 6,
+          "shape": "led",
+          "w": 5.0,
+          "x": 3.5,
+          "y": 42.5
+        },
+        {
+          "h": 5.0,
+          "id": "led-8",
+          "label": "Base LED 8",
+          "led": 7,
+          "shape": "led",
+          "w": 5.0,
+          "x": 14.899999618530273,
+          "y": 14.899999618530273
+        }
+      ],
+      "led_slots": 8,
+      "width": 90.0
+    },
+    "limitations": [
+      "The position and running direction of the individual LEDs are estimated from photos: check them with Identify lighting zones.",
+      "The drawing is a generic round base: this accessory's dimensions have not been researched yet, and its LED positions are spread evenly."
+    ],
+    "model": "Mouse Dock V2 Pro",
+    "pid": "00F1",
+    "status": "implemented_unverified",
+    "variants": [],
+    "vendor": "Razer",
+    "vid": "1532"
+  },
+  {
+    "connections": [
+      "wired"
+    ],
+    "features": {
       "dpi": {
         "note": "This model uses the older one-byte DPI command.",
         "status": "not_implemented"
@@ -14610,8 +15112,8 @@
         "status": "unverified"
       },
       "lighting": {
-        "note": "Only whole-zone firmware effects are documented for this model; Peripheral Studio streams per-LED frames.",
-        "status": "not_implemented"
+        "note": "Software-rendered effects streamed as volatile LED colours (not stored in the device).",
+        "status": "unverified"
       },
       "macros": {
         "status": "not_implemented"
@@ -14622,6 +15124,10 @@
       },
       "remap": {
         "status": "not_implemented"
+      },
+      "zones": {
+        "note": "2 independently addressable LEDs in 2 zone(s).",
+        "status": "unverified"
       }
     },
     "id": "razer-naga-epic-chroma",
@@ -14664,8 +15170,29 @@
         ]
       },
       "height": 125.0,
-      "keys": [],
-      "led_slots": 0,
+      "keys": [
+        {
+          "h": 13.0,
+          "id": "wheel",
+          "label": "Scroll wheel",
+          "led": 0,
+          "shape": "rect",
+          "w": 6.0,
+          "x": 30.0,
+          "y": 18.5
+        },
+        {
+          "h": 45.0,
+          "id": "side",
+          "label": "Side panel",
+          "led": 1,
+          "shape": "rect",
+          "w": 7.0,
+          "x": 0.6000000238418579,
+          "y": 37.5
+        }
+      ],
+      "led_slots": 2,
       "width": 66.0
     },
     "limitations": [
@@ -14675,7 +15202,7 @@
     ],
     "model": "Naga Epic Chroma",
     "pid": "003E",
-    "status": "partial",
+    "status": "implemented_unverified",
     "variants": [],
     "vendor": "Razer",
     "vid": "1532"
@@ -15403,7 +15930,7 @@
         "status": "not_implemented"
       },
       "lighting": {
-        "note": "This model has no RGB lighting.",
+        "note": "This model has no controllable lighting (OpenRazer exposes no LED for it).",
         "status": "unsupported"
       },
       "macros": {
@@ -15650,8 +16177,8 @@
         "status": "not_implemented"
       },
       "lighting": {
-        "note": "Only whole-zone firmware effects are documented for this model; Peripheral Studio streams per-LED frames.",
-        "status": "not_implemented"
+        "note": "Software-rendered effects streamed as volatile frames, as on the verified Naga Pro.",
+        "status": "unverified"
       },
       "macros": {
         "status": "not_implemented"
@@ -15662,6 +16189,10 @@
       },
       "remap": {
         "status": "not_implemented"
+      },
+      "zones": {
+        "note": "2 independently addressable LEDs in 2 zone(s).",
+        "status": "unverified"
       }
     },
     "id": "razer-naga-x",
@@ -15731,16 +16262,39 @@
         ]
       },
       "height": 119.0,
-      "keys": [],
-      "led_slots": 0,
+      "keys": [
+        {
+          "h": 13.0,
+          "id": "wheel",
+          "label": "Scroll wheel",
+          "led": 0,
+          "shape": "rect",
+          "w": 6.0,
+          "x": 34.20000076293945,
+          "y": 17.299999237060547
+        },
+        {
+          "h": 4.0,
+          "id": "left-1",
+          "label": "Left strip 1",
+          "led": 1,
+          "shape": "led",
+          "w": 4.0,
+          "x": 1.600000023841858,
+          "y": 59.900001525878906
+        }
+      ],
+      "led_slots": 2,
       "width": 74.5
     },
     "limitations": [
+      "Which frame position drives which LED is taken from the order OpenRazer lists them in: check each zone with Identify lighting zones.",
+      "The position and running direction of the individual LEDs are estimated from photos: check them with Identify lighting zones.",
       "Button remapping and macros are not implemented yet."
     ],
     "model": "Naga X",
     "pid": "0096",
-    "status": "partial",
+    "status": "implemented_unverified",
     "variants": [],
     "vendor": "Razer",
     "vid": "1532"
@@ -15986,7 +16540,7 @@
         "status": "not_implemented"
       },
       "lighting": {
-        "note": "This model has no RGB lighting.",
+        "note": "This model has no controllable lighting (OpenRazer exposes no LED for it).",
         "status": "unsupported"
       },
       "macros": {
@@ -16099,8 +16653,8 @@
         "status": "not_implemented"
       },
       "lighting": {
-        "note": "No lighting commands are documented for this model.",
-        "status": "not_implemented"
+        "note": "This model has no controllable lighting (OpenRazer exposes no LED for it).",
+        "status": "unsupported"
       },
       "macros": {
         "status": "not_implemented"
@@ -16163,7 +16717,7 @@
     ],
     "model": "Orochi V2 2026",
     "pid": "00E0",
-    "status": "partial",
+    "status": "implemented_unverified",
     "variants": [],
     "vendor": "Razer",
     "vid": "1532"
@@ -16269,8 +16823,8 @@
         "status": "not_implemented"
       },
       "lighting": {
-        "note": "No lighting commands are documented for this model.",
-        "status": "not_implemented"
+        "note": "This model has no controllable lighting (OpenRazer exposes no LED for it).",
+        "status": "unsupported"
       },
       "macros": {
         "status": "not_implemented"
@@ -16359,7 +16913,7 @@
     ],
     "model": "Pro Click",
     "pid": "0080",
-    "status": "partial",
+    "status": "implemented_unverified",
     "variants": [],
     "vendor": "Razer",
     "vid": "1532"
@@ -16381,8 +16935,8 @@
         "status": "not_implemented"
       },
       "lighting": {
-        "note": "No lighting commands are documented for this model.",
-        "status": "not_implemented"
+        "note": "This model has no controllable lighting (OpenRazer exposes no LED for it).",
+        "status": "unsupported"
       },
       "macros": {
         "status": "not_implemented"
@@ -16471,7 +17025,7 @@
     ],
     "model": "Pro Click Mini",
     "pid": "009A",
-    "status": "partial",
+    "status": "implemented_unverified",
     "variants": [],
     "vendor": "Razer",
     "vid": "1532"
@@ -17409,8 +17963,8 @@
         "status": "not_implemented"
       },
       "lighting": {
-        "note": "No lighting commands are documented for this model.",
-        "status": "not_implemented"
+        "note": "This model has no controllable lighting (OpenRazer exposes no LED for it).",
+        "status": "unsupported"
       },
       "macros": {
         "status": "not_implemented"
@@ -17473,7 +18027,7 @@
     ],
     "model": "Viper Mini Signature Edition",
     "pid": "009E",
-    "status": "partial",
+    "status": "implemented_unverified",
     "variants": [],
     "vendor": "Razer",
     "vid": "1532"
@@ -17633,7 +18187,7 @@
         "status": "not_implemented"
       },
       "lighting": {
-        "note": "This model has no RGB lighting.",
+        "note": "This model has no controllable lighting (OpenRazer exposes no LED for it).",
         "status": "unsupported"
       },
       "macros": {
@@ -17736,7 +18290,7 @@
         "status": "not_implemented"
       },
       "lighting": {
-        "note": "This model has no RGB lighting.",
+        "note": "This model has no controllable lighting (OpenRazer exposes no LED for it).",
         "status": "unsupported"
       },
       "macros": {
@@ -17840,7 +18394,7 @@
         "status": "not_implemented"
       },
       "lighting": {
-        "note": "This model has no RGB lighting.",
+        "note": "This model has no controllable lighting (OpenRazer exposes no LED for it).",
         "status": "unsupported"
       },
       "macros": {
@@ -17944,8 +18498,8 @@
         "status": "not_implemented"
       },
       "lighting": {
-        "note": "No lighting commands are documented for this model.",
-        "status": "not_implemented"
+        "note": "This model has no controllable lighting (OpenRazer exposes no LED for it).",
+        "status": "unsupported"
       },
       "macros": {
         "status": "not_implemented"
@@ -18008,7 +18562,7 @@
     ],
     "model": "Viper V3 Pro SE",
     "pid": "00DE",
-    "status": "partial",
+    "status": "implemented_unverified",
     "variants": [],
     "vendor": "Razer",
     "vid": "1532"
@@ -18031,8 +18585,8 @@
         "status": "not_implemented"
       },
       "lighting": {
-        "note": "No lighting commands are documented for this model.",
-        "status": "not_implemented"
+        "note": "This model has no controllable lighting (OpenRazer exposes no LED for it).",
+        "status": "unsupported"
       },
       "macros": {
         "status": "not_implemented"
@@ -18095,7 +18649,7 @@
     ],
     "model": "Viper V4 Pro",
     "pid": "00E5",
-    "status": "partial",
+    "status": "implemented_unverified",
     "variants": [],
     "vendor": "Razer",
     "vid": "1532"

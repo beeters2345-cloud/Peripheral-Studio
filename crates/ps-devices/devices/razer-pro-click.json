@@ -36,11 +36,11 @@
   ],
   "reply_wait_us": 31000
  },
- "status": "partial",
+ "status": "implemented_unverified",
  "features": {
   "lighting": {
-   "status": "not_implemented",
-   "note": "No lighting commands are documented for this model."
+   "status": "unsupported",
+   "note": "This model has no controllable lighting (OpenRazer exposes no LED for it)."
   },
   "dpi": {
    "status": "unverified",

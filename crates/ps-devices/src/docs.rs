@@ -64,8 +64,10 @@ pub fn compatibility_markdown() -> String {
         let _ = writeln!(s, "| {} | {n} |", st.label());
     }
     let _ = writeln!(s, "| **Total researched** | **{}** |\n", all().len());
+    let unlit = all().iter().filter(|d| d.feature("lighting") == Some(FeatureStatus::Unsupported)).count();
+    let _ = writeln!(s, "Of these, {unlit} have **no controllable lighting** in hardware (their Lighting column reads \"No (hardware)\"); Peripheral Studio shows them no lighting controls.\n");
 
-    for (kind, title) in [(Kind::Keyboard, "Keyboards"), (Kind::Mouse, "Mice"), (Kind::Mousepad, "Mousepads")] {
+    for (kind, title) in [(Kind::Keyboard, "Keyboards"), (Kind::Mouse, "Mice"), (Kind::Mousepad, "Mousepads"), (Kind::Accessory, "Accessories")] {
         let list: Vec<&Definition> = all().iter().filter(|d| d.kind == kind).collect();
         if list.is_empty() {
             continue;
@@ -161,6 +163,7 @@ fn protocol_family(d: &Definition) -> String {
                 crate::RazerFrame::Extended => "extended",
                 crate::RazerFrame::Standard => "standard",
                 crate::RazerFrame::StandardOneRow => "one-row",
+                crate::RazerFrame::PerLed => "per-LED",
                 crate::RazerFrame::None => "no",
             },
             r.rows,

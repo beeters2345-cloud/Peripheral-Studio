@@ -56,6 +56,8 @@ pub enum Kind {
     Keyboard,
     Mouse,
     Mousepad,
+    /// Docks, bungees, stands and other lit accessories.
+    Accessory,
 }
 
 impl Kind {
@@ -64,6 +66,7 @@ impl Kind {
             Kind::Keyboard => ps_core::DeviceKind::Keyboard,
             Kind::Mouse => ps_core::DeviceKind::Mouse,
             Kind::Mousepad => ps_core::DeviceKind::Mousepad,
+            Kind::Accessory => ps_core::DeviceKind::Other,
         }
     }
 }
@@ -121,6 +124,9 @@ pub struct RazerParams {
     pub rows: u8,
     #[serde(default)]
     pub cols: u8,
+    /// LED ids (hex, e.g. "0x04") in frame order, for `per_led` devices.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub led_ids: Vec<String>,
     /// Highest DPI the sensor accepts; 0 = DPI not controlled.
     #[serde(default)]
     pub max_dpi: u32,
@@ -168,6 +174,8 @@ pub enum RazerFrame {
     Standard,
     /// `03/0C` single row, activated with `03/0A` effect 05.
     StandardOneRow,
+    /// No frame: each LED is set on its own with `03/01` (after `03/00` on and `03/02` static).
+    PerLed,
     /// No custom frame (no software lighting).
     None,
 }

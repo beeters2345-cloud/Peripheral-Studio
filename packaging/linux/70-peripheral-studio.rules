@@ -29,7 +29,7 @@ SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="006b", TAG+="ua
 # Razer Abyssus V2 (Partial support)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="005b", TAG+="uaccess"
 
-# Razer Atheris (Partial support)
+# Razer Atheris (Implemented, unverified)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0062", TAG+="uaccess"
 
 # Razer Basilisk (Implemented, unverified)
@@ -101,7 +101,7 @@ SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0037", TAG+="ua
 # Razer DeathAdder 3500 (Partial support)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0054", TAG+="uaccess"
 
-# Razer DeathAdder Chroma (Partial support)
+# Razer DeathAdder Chroma (Implemented, unverified)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0043", TAG+="uaccess"
 
 # Razer DeathAdder Elite (Implemented, unverified)
@@ -119,7 +119,7 @@ SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0071", TAG+="ua
 # Razer DeathAdder V2 (Partial support)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0084", TAG+="uaccess"
 
-# Razer DeathAdder V2 Lite (Partial support)
+# Razer DeathAdder V2 Lite (Implemented, unverified)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00a1", TAG+="uaccess"
 
 # Razer DeathAdder V2 Mini (Implemented, unverified)
@@ -129,7 +129,7 @@ SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="008c", TAG+="ua
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="007c", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="007d", TAG+="uaccess"
 
-# Razer DeathAdder V2 X HyperSpeed (Partial support)
+# Razer DeathAdder V2 X HyperSpeed (Implemented, unverified)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="009c", TAG+="uaccess"
 
 # Razer DeathAdder V3 (Implemented, unverified)
@@ -147,7 +147,7 @@ SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00b7", TAG+="ua
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00c2", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00c3", TAG+="uaccess"
 
-# Razer DeathAdder V4 Pro (Partial support)
+# Razer DeathAdder V4 Pro (Implemented, unverified)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00be", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00bf", TAG+="uaccess"
 
@@ -196,7 +196,7 @@ SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="006f", TAG+="ua
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0044", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0045", TAG+="uaccess"
 
-# Razer Mamba 2012 (Partial support)
+# Razer Mamba 2012 (Implemented, unverified)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0024", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0025", TAG+="uaccess"
 
@@ -212,6 +212,18 @@ SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0046", TAG+="ua
 # Razer Mamba Wireless (Partial support)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0073", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0072", TAG+="uaccess"
+
+# Razer Mouse Bungee V3 Chroma (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0f1d", TAG+="uaccess"
+
+# Razer Mouse Dock (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="007e", TAG+="uaccess"
+
+# Razer Mouse Dock Pro (Partial support)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00a4", TAG+="uaccess"
+
+# Razer Mouse Dock V2 Pro (Implemented, unverified)
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00f1", TAG+="uaccess"
 
 # Razer Naga (Partial support)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0015", TAG+="uaccess"
@@ -231,7 +243,7 @@ SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0093", TAG+="ua
 # Razer Naga Epic (Partial support)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="001f", TAG+="uaccess"
 
-# Razer Naga Epic Chroma (Partial support)
+# Razer Naga Epic Chroma (Implemented, unverified)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="003e", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="003f", TAG+="uaccess"
 
@@ -265,7 +277,7 @@ SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00b4", TAG+="ua
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00a7", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00a8", TAG+="uaccess"
 
-# Razer Naga X (Partial support)
+# Razer Naga X (Implemented, unverified)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0096", TAG+="uaccess"
 
 # Razer Orochi (Partial support)
@@ -277,17 +289,17 @@ SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0039", TAG+="ua
 # Razer Orochi V2 (Implemented, unverified)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0094", TAG+="uaccess"
 
-# Razer Orochi V2 2026 (Partial support)
+# Razer Orochi V2 2026 (Implemented, unverified)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00e0", TAG+="uaccess"
 
 # Razer Ouroboros (Partial support)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0032", TAG+="uaccess"
 
-# Razer Pro Click (Partial support)
+# Razer Pro Click (Implemented, unverified)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0080", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0077", TAG+="uaccess"
 
-# Razer Pro Click Mini (Partial support)
+# Razer Pro Click Mini (Implemented, unverified)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="009a", TAG+="uaccess"
 
 # Razer Pro Click V2 (Partial support)
@@ -313,7 +325,7 @@ SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0091", TAG+="ua
 # Razer Viper Mini (Implemented, unverified)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="008a", TAG+="uaccess"
 
-# Razer Viper Mini Signature Edition (Partial support)
+# Razer Viper Mini Signature Edition (Implemented, unverified)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="009e", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="009f", TAG+="uaccess"
 
@@ -332,10 +344,10 @@ SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00b8", TAG+="ua
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00c0", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00c1", TAG+="uaccess"
 
-# Razer Viper V3 Pro SE (Partial support)
+# Razer Viper V3 Pro SE (Implemented, unverified)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00de", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00df", TAG+="uaccess"
 
-# Razer Viper V4 Pro (Partial support)
+# Razer Viper V4 Pro (Implemented, unverified)
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00e5", TAG+="uaccess"
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="00e6", TAG+="uaccess"
