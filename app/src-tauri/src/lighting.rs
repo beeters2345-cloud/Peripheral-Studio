@@ -1461,9 +1461,9 @@ impl Lighting {
             };
             let naga = is_streamed(&handle);
             if naga && seq == sent_seq {
-                // Already sent: wait for the next rendered frame (the controller renders one every
-                // 46 ms, still ones too, so the mouse's once-a-second keepalive still happens).
-                std::thread::sleep(Duration::from_millis(1));
+                // Already sent: sleep until the next rendered frame (the controller renders one
+                // every frame time, still ones too, so keepalives still happen).
+                out.wait_newer(sent_seq, Duration::from_millis(50));
                 continue;
             }
             if handle.is_none() {
@@ -1990,6 +1990,8 @@ struct Output {
     version: AtomicU64,
     state: Mutex<(Instant, Option<Target>)>,
     frame: Mutex<Option<Vec<Rgb>>>,
+    /// Signalled with every pushed frame: output threads sleep on it instead of polling.
+    frame_ready: std::sync::Condvar,
     /// Counts pushed frames, so a streaming device sends each rendered frame exactly once.
     frame_seq: AtomicU64,
     /// Single-zone white keyboard: the level the keyboard last confirmed (read back after a
@@ -2081,6 +2083,7 @@ impl Output {
             version: AtomicU64::new(0),
             state: Mutex::new((Instant::now(), None)),
             frame: Mutex::new(None),
+            frame_ready: std::sync::Condvar::new(),
             frame_seq: AtomicU64::new(0),
             hw_level: AtomicU8::new(u8::MAX),
             mono: Mutex::new(None),
@@ -2183,6 +2186,25 @@ impl Output {
         if let Ok(mut f) = self.frame.lock() {
             *f = Some(frame);
             self.frame_seq.fetch_add(1, Ordering::Release);
+        }
+        self.frame_ready.notify_all();
+    }
+
+    /// Sleeps until a frame newer than `seen` is pushed, or `max` passes (so stop requests and
+    /// setting changes are still noticed). Replaces a 1 ms polling loop: ~1000 wake-ups a second
+    /// per device while waiting for frames rendered every 23–50 ms.
+    fn wait_newer(&self, seen: u64, max: Duration) {
+        let Ok(mut g) = self.frame.lock() else { return };
+        let until = Instant::now() + max;
+        while self.seq() == seen && !self.stop.load(Ordering::Relaxed) {
+            let left = until.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                break;
+            }
+            match self.frame_ready.wait_timeout(g, left) {
+                Ok((ng, _)) => g = ng,
+                Err(_) => return,
+            }
         }
     }
 

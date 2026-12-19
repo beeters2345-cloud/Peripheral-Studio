@@ -9,6 +9,7 @@ into its GitHub release notes and into the in-app "What's new" notice.
 
 ### Fixed (RGB performance)
 - AULA F75 Max: animations were slow, jerky and uneven. A frame offered while the keyboard was still within its frame time was treated as sent and thrown away, and the frame time was counted from the end of the previous write instead of its start, so the keyboard showed about one frame every 150 ms. Frames are now kept until the keyboard is ready and paced start to start: about 14 frames per second at even steps (measured on a simulated link with the reference driver's timings; the keyboard itself still needs a re-test).
+- Lower background CPU use: a device's output thread now sleeps until a new frame is ready instead of checking every millisecond (the Naga Pro's output thread used 1.6 % of a CPU core in the tray on 0.4.0-alpha.1).
 - Devices whose writes take longer than their protocol's frame time are now rendered at the pace they take frames, so each frame moves the animation the same amount (no 50-50-100 ms steps).
 
 ### Added
