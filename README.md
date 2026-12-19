@@ -42,6 +42,18 @@ One monochrome, Synapse-style app for keyboards, mice and laptop backlights from
 
 Peripheral Studio then updates itself. Your devices, lighting profiles, calibration and settings are kept. To uninstall on Windows, use **Settings › Apps** (or run the installer again).
 
+### Stable, Beta and Alpha
+
+The table above is the **Stable** release. Two earlier channels are available for people who want new features and hardware support first:
+
+| Channel | Stability | What you get | Download |
+|---|---|---|---|
+| **Stable** | Recommended | Fully tested releases for everyday use | [Download Stable](https://github.com/beeters2345-cloud/Peripheral-Studio/releases/latest) |
+| **Beta** | Early access | Upcoming features, improvements and hardware support before their stable release; some bugs may be present | [Download Beta](https://beeters2345-cloud.github.io/Peripheral-Studio/#beta) |
+| **Alpha** | Experimental | The newest builds, unfinished features and experimental hardware drivers; may be unstable | [Download Alpha](https://beeters2345-cloud.github.io/Peripheral-Studio/#alpha) |
+
+The [downloads page](https://beeters2345-cloud.github.io/Peripheral-Studio/) shows the latest version of each channel with its date, Windows installer, release notes, known issues and earlier versions. An installed beta or alpha stays on its channel and updates itself; Settings › Updates › Release channel changes it (the Alpha choice arrives with the alpha builds).
+
 All versions are on the [Releases page](https://github.com/beeters2345-cloud/Peripheral-Studio/releases). More detail is in [docs/installing.md](docs/installing.md).
 
 ## What it does
