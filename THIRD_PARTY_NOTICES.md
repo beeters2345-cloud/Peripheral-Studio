@@ -25,9 +25,156 @@ Release builds include open-source libraries:
 
 Dependencies (Rust crates, npm packages) are checked with `cargo-deny` and `cargo-about` once the workspace exists. The generated attribution file will be bundled with releases.
 
+## Data copied with its licence
+
+### AULA key positions (`research/devices/aula-key-positions.json`)
+
+Key labels, positions and sizes for the AULA F87, F87 Pro, F108, H108, S75 Pro, F108 Pro and F98 Pro, taken from `data/models.json` of
+[Dahuum/aula-studio](https://github.com/Dahuum/aula-studio) at commit `f27dd540b10c7d327d7dfe016147682c31d4fe8d`. That project recorded them from
+the official AULA apps' layout files. Used by `tools/devices/gen_aula.py` to draw those keyboards.
+
+```
+MIT License
+
+Copyright (c) 2026 AULA Studio contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### AULA LED maps (`research/devices/aula-light-indexes.json`, `tools/devices/gen_aula.py`)
+
+LED slot per key for the AULA F87, F87 Pro, F108 and H108 (from aula-studio, licence above), for the F99 Pro (labels, positions and LED slots
+from `core/keymap.json` of [xx12ek/aula-f99-pro-hub](https://github.com/xx12ek/aula-f99-pro-hub) @ `d66ece8`), a second F87 Pro map calibrated
+on hardware (`key_map.json` of [HowardJoness/aula-f87pro-rgb](https://github.com/HowardJoness/aula-f87pro-rgb) @ `fd6b45c`, used only to
+cross-check), and the AULA F75 Max's LED index per key and key layout (`Sources/AulaCore/Keymap.swift` and `KeyboardLayout.swift` of
+[VitalyArt/Aula-F75-Max-Driver](https://github.com/VitalyArt/Aula-F75-Max-Driver) @ `325d3815`). The F75 Max live-frame sequence in
+`crates/adapters/aula-sonix` was written for this project from the behaviour that driver documents; no code was copied.
+
+```
+MIT License
+
+Copyright (c) 2026 AULA Hub contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+```
+MIT License
+
+Copyright (c) 2026 HowardJoness
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+```
+MIT License
+
+Copyright (c) 2026 Vitaly
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+### Bloody W95 Max LED map (`tools/devices/gen_bloody.py`)
+
+The W95 Max's USB ids, model id and the LED numbers of its wheel, triangle, ring and back, as mapped on hardware in
+[sprinterz5/bloody-w95-linux](https://github.com/sprinterz5/bloody-w95-linux) @ `8deb874` (`docs/protocol.md`, `docs/led_map.json`).
+
+```
+MIT License
+
+Copyright (c) 2026 sprinterz5
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Protocol facts and their sources
 
-Interoperability facts (command numbers, report layouts) learned from references are recorded with their source in `research/`. Every fact our code relies on is verified against the official vendor app's own USB traffic on the owner's hardware (`research/aula-f75.md`, `research/razer-naga-pro.md`).
+Interoperability facts (command numbers, report layouts) learned from references are recorded with their source in `research/`. The facts behind the three physically verified devices are checked against the official vendor app's own USB traffic on the owner's hardware (`research/aula-f75.md`, `research/razer-naga-pro.md`). Database devices marked "implemented, unverified" rely on facts that have not been checked on hardware yet:
+
+- `research/devices/razer-openrazer-facts.json`: Razer mice, mousepads and accessories, from OpenRazer and OpenRGB (GPL-2.0, facts only).
+- Bloody direct colour (`crates/adapters/bloody`, `tools/devices/gen_bloody.py`): ids, collection usages, report templates and LED numbers per zone from OpenRGB's `Controllers/A4TechController/BloodyMouseController` @ `0589517e` (GPL-2.0-or-later, facts only).
+- AULA live frame for the F75's siblings: the F75's own verified frame, which HowardJoness/aula-f87pro-rgb (F87 Pro) and sainag7/aula-f65-mac (F65) also drive on hardware (both MIT).
+- `research/devices/razer-keyboards-facts.json`: Razer keyboards and keypads (frame size, transaction id, control interface and the key at each frame position), from OpenRGB's `RazerDevices.cpp`, `RazerControllerDetect.cpp` and `KeyboardLayoutManager.cpp` (GPL-2.0, facts only; the key-position rules were re-implemented, not copied).
 
 ### Ideas credited (no code copied)
 

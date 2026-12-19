@@ -344,11 +344,13 @@ mod tests {
         // The F75's own identity (captured) is model 0x00CD, which the database maps to the F75.
         assert_eq!(model_id(&crate::protocol::TRI_MODE_ID), Some(0x00CD));
         assert_eq!(ps_devices::by_model_id(0x00CD).map(|d| d.id.as_str()), Some("aula-f75"));
-        // A sibling on the same USB ids (the F87 Pro, 0x010B) is recognised but never controlled.
+        // A sibling on the same USB ids (the F87 Pro, 0x010B) is recognised by its model id and
+        // driven by live frames only, never by this full F75 driver.
         let f87 = [0x03, 0x00, 0x00, 0x00, 0x01, 0x0B];
         let d = ps_devices::by_model_id(model_id(&f87).unwrap()).expect("F87 Pro is in the database");
         assert_eq!(d.id, "aula-f87-pro");
-        assert!(!d.controllable());
+        assert!(crate::is_live_model(&d.id));
+        assert!(matches!(d.protocol, ps_devices::Protocol::AulaLive));
         // A short reply is not a model id.
         assert_eq!(model_id(&[0x03, 0x00]), None);
     }

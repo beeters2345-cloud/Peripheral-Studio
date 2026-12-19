@@ -10,6 +10,7 @@
 
 mod ambient;
 mod changelog;
+mod diagnostics;
 mod keyinput;
 mod lighting;
 mod reference;
@@ -422,7 +423,7 @@ fn profile_import(svc: Svc<'_>, adapter: String, path: PathBuf) -> Result<Lighti
 
 fn main() {
     shell::start_clock();
-    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
+    diagnostics::init_logging();
     let mode = shell::launch_mode(std::env::args().skip(1));
 
     migrate_data();
@@ -455,6 +456,12 @@ fn main() {
         .manage(Devices::default())
         .invoke_handler(tauri::generate_handler![
             list_devices,
+            diagnostics::diagnostics_report,
+            diagnostics::diagnostics_text,
+            diagnostics::diagnostics_export,
+            diagnostics::diagnostics_rescan,
+            diagnostics::diagnostics_retry,
+            diagnostics::login_use_this_copy,
             hardware_permission_set,
             device_diagnostics,
             naga_side_plate_set,

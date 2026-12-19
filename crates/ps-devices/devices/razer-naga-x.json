@@ -14,9 +14,9 @@
  "protocol": {
   "family": "razer",
   "transaction_id": "0x1F",
-  "frame": "none",
+  "frame": "extended",
   "rows": 1,
-  "cols": 0,
+  "cols": 2,
   "max_dpi": 18000,
   "polling": [
    125,
@@ -30,11 +30,15 @@
    2
   ]
  },
- "status": "partial",
+ "status": "implemented_unverified",
  "features": {
   "lighting": {
-   "status": "not_implemented",
-   "note": "Only whole-zone firmware effects are documented for this model; Peripheral Studio streams per-LED frames."
+   "status": "unverified",
+   "note": "Software-rendered effects streamed as volatile frames, as on the verified Naga Pro."
+  },
+  "zones": {
+   "status": "unverified",
+   "note": "2 independently addressable LEDs in 2 zone(s)."
   },
   "dpi": {
    "status": "unverified",
@@ -121,8 +125,31 @@
   ],
   "accuracy": "approximate"
  },
- "zones": [],
+ "zones": [
+  {
+   "id": "wheel",
+   "label": "Scroll wheel",
+   "led": 0,
+   "x": 34.2,
+   "y": 17.3,
+   "w": 6,
+   "h": 13,
+   "shape": "rect"
+  },
+  {
+   "id": "left-1",
+   "label": "Left strip 1",
+   "led": 1,
+   "x": 1.6,
+   "y": 59.9,
+   "w": 4,
+   "h": 4,
+   "shape": "led"
+  }
+ ],
  "limitations": [
+  "Which frame position drives which LED is taken from the order OpenRazer lists them in: check each zone with Identify lighting zones.",
+  "The position and running direction of the individual LEDs are estimated from photos: check them with Identify lighting zones.",
   "Button remapping and macros are not implemented yet."
  ],
  "sources": [

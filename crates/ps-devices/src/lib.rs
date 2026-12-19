@@ -146,6 +146,16 @@ pub fn validate(d: &Definition) -> Vec<String> {
                 p.push(format!("unknown command group {k:?} in tid_overrides"));
             }
         }
+        if r.frame == RazerFrame::PerLed {
+            if r.rows != 1 || usize::from(r.cols) != r.led_ids.len() {
+                p.push("a per-LED device has one row with one column per listed LED id".into());
+            }
+            if r.led_ids.iter().any(|t| parse_hex(t).is_none()) {
+                p.push("LED ids must be hex bytes".into());
+            }
+        } else if !r.led_ids.is_empty() {
+            p.push("LED ids are only used by per-LED devices".into());
+        }
         if r.frame == RazerFrame::StandardOneRow && r.rows != 1 {
             p.push("a one-row frame has exactly one row".into());
         }
@@ -161,8 +171,56 @@ pub fn validate(d: &Definition) -> Vec<String> {
                 p.push(format!("zone {} uses LED {} outside the {}×{} frame", z.id, z.led, r.rows, r.cols));
             }
         }
+        for k in &d.keyboards {
+            for key in keyboard_keys(k).unwrap_or_default() {
+                if r.frame != RazerFrame::None && key.led.is_some_and(|l| l >= slots) {
+                    p.push(format!("key {} uses LED {:?} outside the {}×{} frame", key.id, key.led, r.rows, r.cols));
+                }
+            }
+        }
     }
-    if matches!(d.kind, Kind::Mouse | Kind::Mousepad) {
+    // Software-frame protocols: every LED a zone or key names must exist in the device's frame.
+    let frame_slots: Option<(u16, &str)> = match &d.protocol {
+        Protocol::AulaLive => Some((126, "the 126-slot live frame")),
+        // The F75 Max frame is 8 pages of 4-byte records: at most 128 LEDs, ids 0..=255.
+        Protocol::AulaSonix => Some((128, "the 128-record live frame")),
+        Protocol::Bloody(b) => {
+            if b.leds == 0 || 8 + 3 * usize::from(b.leds) > 64 {
+                p.push(format!("a Bloody report holds 1..=18 LEDs, not {}", b.leds));
+            }
+            if parse_hex16(&b.usage_page).is_none() || parse_hex16(&b.usage).is_none() {
+                p.push("Bloody usage page and usage must be hex".into());
+            }
+            Some((u16::from(b.leds), "the direct-colour report"))
+        }
+        _ => None,
+    };
+    if let Some((slots, what)) = frame_slots {
+        let sonix = matches!(d.protocol, Protocol::AulaSonix);
+        let fits = |l: u16| if sonix { l < 256 } else { l < slots };
+        for z in &d.zones {
+            if !fits(z.led) {
+                p.push(format!("zone {} uses LED {} outside {what}", z.id, z.led));
+            }
+        }
+        let mut count = d.zones.len();
+        for k in &d.keyboards {
+            let keys = keyboard_keys(k).unwrap_or_default();
+            count = count.max(keys.iter().filter(|k| k.led.is_some()).count());
+            for key in keys {
+                if key.led.is_some_and(|l| !fits(l)) {
+                    p.push(format!("key {} uses LED {:?} outside {what}", key.id, key.led));
+                }
+            }
+        }
+        if sonix && count > usize::from(slots) {
+            p.push(format!("{count} LEDs do not fit {what}"));
+        }
+        if d.controllable() && d.zones.is_empty() && d.keyboards.iter().all(|k| keyboard_keys(k).unwrap_or_default().iter().all(|k| k.led.is_none())) {
+            p.push("a controllable software-frame device needs zones or keys with LEDs".into());
+        }
+    }
+    if matches!(d.kind, Kind::Mouse | Kind::Mousepad | Kind::Accessory) {
         match (&d.art, d.size) {
             (Some(a), Some([w, h])) => {
                 if a.outline.trim().is_empty() {
@@ -258,6 +316,19 @@ fn accuracy(d: &Definition) -> String {
 
 /// Expands the rows of a keyboard layout into keys.
 pub fn keyboard_keys(k: &KeyboardLayout) -> Result<Vec<KeyPos>, String> {
+    if !k.keys.is_empty() {
+        let mut ids = BTreeSet::new();
+        for key in &k.keys {
+            if !ids.insert(key.id.as_str()) {
+                return Err(format!("duplicate key id {}", key.id));
+            }
+            if !(key.w > 0.0 && key.h > 0.0) {
+                return Err(format!("key {} has no size", key.id));
+            }
+        }
+        no_overlaps(&k.keys)?;
+        return Ok(k.keys.clone());
+    }
     let mut out = Vec::new();
     let mut ids = BTreeSet::new();
     let mut led = 0u16;
@@ -293,9 +364,14 @@ pub fn keyboard_keys(k: &KeyboardLayout) -> Result<Vec<KeyPos>, String> {
             x += w;
         }
     }
-    // No two keys may overlap.
-    for (i, a) in out.iter().enumerate() {
-        for b in &out[i + 1..] {
+    no_overlaps(&out)?;
+    Ok(out)
+}
+
+/// No two keys may overlap.
+fn no_overlaps(keys: &[KeyPos]) -> Result<(), String> {
+    for (i, a) in keys.iter().enumerate() {
+        for b in &keys[i + 1..] {
             let ox = a.x.max(b.x) < (a.x + a.w).min(b.x + b.w) - 0.01;
             let oy = a.y.max(b.y) < (a.y + a.h).min(b.y + b.h) - 0.01;
             if ox && oy {
@@ -303,7 +379,7 @@ pub fn keyboard_keys(k: &KeyboardLayout) -> Result<Vec<KeyPos>, String> {
             }
         }
     }
-    Ok(out)
+    Ok(())
 }
 
 fn rounded_rect(x: f32, y: f32, w: f32, h: f32, r: f32) -> String {
@@ -337,6 +413,36 @@ pub fn counts() -> Vec<(Status, usize)> {
 }
 
 /// A detection-only device: drawing and explanation, no lighting, nothing sent.
+/// Pages and features of a device driven by software frames (AULA live, AULA SONiX, Bloody):
+/// lighting, the Chroma Studio and calibration, and every other feature as the database states it.
+pub fn soft_capabilities(def: &Definition) -> Capabilities {
+    let support = |id: &str| match def.feature(id) {
+        Some(FeatureStatus::Verified) => Support::Hardware,
+        Some(FeatureStatus::Unverified) => Support::NotVerified,
+        Some(FeatureStatus::Unsupported) => Support::PhysicallyUnsupported,
+        Some(FeatureStatus::NotImplemented) | None => Support::NotImplemented,
+    };
+    let note = |id: &str| def.features.get(id).and_then(|f| f.note.clone());
+    let mut pages = Vec::new();
+    if def.soft_lighting() {
+        pages.push(page("lighting", "LIGHTING"));
+        pages.push(page("studio", "CHROMA STUDIO"));
+        pages.push(page("calibration", "CALIBRATION"));
+    }
+    let mut features = vec![feature("lighting.live", "lighting", "Lighting effects (software-rendered, volatile)", support("lighting"), note("lighting").as_deref())];
+    for (id, page_id, label, key) in [
+        ("lighting.hardware", "lighting", "Effects stored on the device", "hardware_effects"),
+        ("keys.remap", "customize", "Key assignment", "remap"),
+        ("keys.macro", "customize", "Macros", "macros"),
+        ("performance.dpi", "performance", "Sensitivity (DPI)", "dpi"),
+    ] {
+        if def.features.contains_key(key) {
+            features.push(feature(id, page_id, label, support(key), note(key).as_deref()));
+        }
+    }
+    Capabilities { pages, features }
+}
+
 pub fn detection_info(def: &Definition, physical_id: &str, c: &Collection, interfaces: usize, connection: Connection, alternatives: Vec<String>) -> DeviceInfo {
     let why = def.limitations.first().cloned().unwrap_or_else(|| "Not enough reliable protocol information to control it safely.".into());
     DeviceInfo {
@@ -374,3 +480,7 @@ pub fn detection_info(def: &Definition, physical_id: &str, c: &Collection, inter
 
 #[cfg(test)]
 mod tests;
+
+fn parse_hex16(s: &str) -> Option<u16> {
+    u16::from_str_radix(s, 16).ok()
+}

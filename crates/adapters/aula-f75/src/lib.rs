@@ -13,6 +13,7 @@
 pub mod device;
 pub mod layout;
 pub mod lighting;
+pub mod live;
 pub mod protocol;
 pub mod sim;
 
@@ -53,6 +54,39 @@ pub fn open_config_channel(collections: &[Collection]) -> Result<FeatureChannel>
 }
 
 /// Opens and verifies a wired F75 from its collections.
+/// Whether this definition is an AULA keyboard driven by live frames only (see [`live`]).
+pub fn is_live_model(adapter: &str) -> bool {
+    ps_devices::get(adapter).is_some_and(|d| matches!(d.protocol, ps_devices::Protocol::AulaLive) && d.soft_lighting())
+}
+
+/// Opens a live-only AULA keyboard after reading its model id back.
+pub fn open_live(def: &ps_devices::Definition, collections: &[Collection]) -> Result<live::LiveKeyboard<FeatureChannel>> {
+    if !is_live_model(&def.id) {
+        return Err(Error::Unsupported(format!("{} is not a live-only AULA keyboard", def.model)));
+    }
+    let ids: Vec<u16> = def.model_ids.iter().filter_map(|m| u16::from_str_radix(m, 16).ok()).collect();
+    live::LiveKeyboard::open_verified(open_config_channel(collections)?, Timing::default(), &ids)
+}
+
+/// A sibling recognised by its model id and driven by live frames only.
+fn live_info(def: &ps_devices::Definition, model: u16, physical_id: &str, cols: &[Collection], ctx: &ProbeContext) -> DeviceInfo {
+    let first = &cols[0];
+    let mut conflicts = Vec::new();
+    if ctx.running(OFFICIAL_APP) {
+        conflicts.push("AULA keyboard app".to_string());
+    }
+    let mut i = ps_devices::detection_info(def, physical_id, first, cols.len(), Connection::Wired, Vec::new());
+    i.identity = Identity::Confirmed(format!(
+        "AULA {} (model id {model:04X} in the read-only identity reply). Live per-key lighting only: nothing is written to its stored settings.",
+        def.model
+    ));
+    i.firmware = Some(firmware(first.release));
+    i.capabilities = ps_devices::soft_capabilities(def);
+    i.lighting = Some(ps_core::LightingModel::PerKeyRgb);
+    i.conflicts = conflicts;
+    i
+}
+
 pub fn open_wired(collections: &[Collection]) -> Result<F75<FeatureChannel>> {
     F75::open_verified(open_config_channel(collections)?, Timing::default())
 }
@@ -99,6 +133,9 @@ impl Adapter for AulaF75 {
                 .and_then(|id| device::model_id(&id))
                 .and_then(|m| ps_devices::by_model_id(m).map(|d| (d, m)));
             if let Some((def, m)) = sibling.filter(|(d, _)| d.id != "aula-f75") {
+                if is_live_model(&def.id) {
+                    return live_info(def, m, physical_id, cols, ctx);
+                }
                 let mut i = ps_devices::detection_info(def, physical_id, first, cols.len(), Connection::Wired, Vec::new());
                 i.identity = Identity::IdsOnly(format!(
                     "Recognised as the AULA {} by its model id ({m:04X}) in the read-only identity reply. {} Nothing is sent to it.",

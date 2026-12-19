@@ -281,6 +281,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "aula-sonix"
+version = "0.2.1"
+dependencies = [
+ "ps-core",
+ "ps-devices",
+ "ps-hid",
+]
+
+[[package]]
 name = "auto-launch"
 version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -379,6 +388,15 @@ dependencies = [
  "futures-io",
  "futures-lite",
  "piper",
+]
+
+[[package]]
+name = "bloody"
+version = "0.2.1"
+dependencies = [
+ "ps-core",
+ "ps-devices",
+ "ps-hid",
 ]
 
 [[package]]
@@ -2850,7 +2868,9 @@ version = "0.2.1"
 dependencies = [
  "asus-tuf-a14",
  "aula-f75",
+ "aula-sonix",
  "auto-launch",
+ "bloody",
  "env_logger",
  "log",
  "ps-capture",
@@ -3108,12 +3128,15 @@ version = "0.2.1"
 dependencies = [
  "asus-tuf-a14",
  "aula-f75",
+ "aula-sonix",
+ "bloody",
  "log",
  "ps-core",
  "ps-devices",
  "ps-hid",
  "razer-chroma",
  "razer-naga-pro",
+ "serde",
  "windows-sys 0.101.0",
 ]
 

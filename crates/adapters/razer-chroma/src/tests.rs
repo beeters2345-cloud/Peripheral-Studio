@@ -1,4 +1,5 @@
 use super::*;
+use crate::protocol as p;
 use crate::sim::SimDevice;
 use ps_devices::get;
 
@@ -184,12 +185,147 @@ fn every_razer_definition_encodes_valid_frames() {
         let tid = ps_devices::parse_hex(&p.transaction_id).unwrap();
         let leds = usize::from(p.rows) * usize::from(p.cols);
         let sim = SimDevice::new(tid, leds);
+        sim.state().cols = usize::from(p.cols);
         let mut r = Razer::new(sim.clone(), p.clone(), Timing::instant());
         let frame: Vec<[u8; 3]> = (0..leds).map(|i| [i as u8, 255 - i as u8, 7]).collect();
         r.frame(&frame).unwrap_or_else(|e| panic!("{}: {e}", d.id));
-        assert_eq!(sim.state().frame, frame, "{}: every LED lands in its slot", d.id);
+        if p.frame == RazerFrame::PerLed {
+            let s = sim.state();
+            for (i, id) in p.led_ids.iter().enumerate() {
+                let id = ps_devices::parse_hex(id).unwrap();
+                assert_eq!(s.led_rgb.get(&id), Some(&frame[i]), "{}: LED {id:#04x} gets its colour", d.id);
+            }
+        } else {
+            assert_eq!(sim.state().frame, frame, "{}: every LED lands in its slot", d.id);
+        }
         for z in &d.zones {
             assert!(usize::from(z.led) < leds, "{}", d.id);
         }
     }
+}
+
+#[test]
+fn per_led_mice_set_each_led_by_its_id_and_never_store() {
+    // DeathAdder Chroma: OpenRGB order logo (0x04), scroll wheel (0x01).
+    let p = params("razer-deathadder-chroma");
+    assert_eq!(p.frame, RazerFrame::PerLed);
+    assert_eq!(p.led_ids, vec!["0x04".to_string(), "0x01".to_string()]);
+    let sim = SimDevice::new(0x1F, 2);
+    let mut r = Razer::new(sim.clone(), p, Timing::instant());
+    assert_eq!(r.frame(&[[255, 0, 0], [0, 0, 255]]).unwrap(), FrameResult::Sent);
+    {
+        let s = sim.state();
+        assert_eq!(s.led_rgb.get(&0x04), Some(&[255, 0, 0]), "logo");
+        assert_eq!(s.led_rgb.get(&0x01), Some(&[0, 0, 255]), "scroll wheel");
+        assert!(s.led_on.contains(&0x04) && s.led_on.contains(&0x01), "both switched on first");
+        assert!(s.led_static.contains(&0x04) && s.led_static.contains(&0x01));
+        // Every lighting command is volatile (storage byte 0).
+        for rep in s.received.iter().filter(|r| r[6] == 0x03) {
+            assert_eq!(rep[8], p::NOSTORE, "{:02X}/{:02X} must not store", rep[6], rep[7]);
+        }
+    }
+    // Only the LED that changed is sent again.
+    let before = sim.state().received.len();
+    assert_eq!(r.frame(&[[255, 0, 0], [0, 255, 0]]).unwrap(), FrameResult::Sent);
+    let s = sim.state();
+    let new: Vec<_> = s.received[before..].iter().collect();
+    assert_eq!(new.len(), 1, "one LED changed");
+    assert_eq!((new[0][6], new[0][7], new[0][9]), (0x03, 0x01, 0x01));
+    assert_eq!(s.led_rgb.get(&0x01), Some(&[0, 255, 0]));
+}
+
+#[test]
+fn per_led_allow_list_refuses_stored_or_other_effects() {
+    assert!(p::led_rgb(4, [1, 2, 3]).allowed());
+    assert!(p::led_on(4).allowed());
+    assert!(p::led_static(4).allowed());
+    let stored = p::Command { args: vec![p::VARSTORE, 4, 1, 2, 3], ..p::led_rgb(4, [1, 2, 3]) };
+    assert!(!stored.allowed(), "colour stored in the device");
+    let off = p::Command { args: vec![p::NOSTORE, 4, 0], ..p::led_on(4) };
+    assert!(!off.allowed(), "only switching on is needed");
+    let blink = p::Command { args: vec![p::NOSTORE, 4, 1], ..p::led_static(4) };
+    assert!(!blink.allowed(), "only the static effect");
+}
+
+#[test]
+fn models_with_a_two_led_frame_get_both_zones() {
+    for (id, n) in [("razer-deathadder-v2", 2), ("razer-naga-x", 2), ("razer-deathadder-v2-lite", 1), ("razer-naga-epic-chroma", 2), ("razer-mamba-2012", 1)] {
+        let d = ps_devices::get(id).unwrap();
+        assert_eq!(d.zones.len(), n, "{id}");
+        assert_eq!(lighting_model(d), Some(LightingModel::ZoneRgb), "{id} gets lighting");
+    }
+}
+
+#[test]
+fn mice_without_lighting_offer_no_lighting() {
+    for id in ["razer-viper-v2-pro", "razer-deathadder-v3", "razer-viper-v4-pro", "razer-pro-click"] {
+        let d = ps_devices::get(id).unwrap();
+        assert_eq!(d.feature("lighting"), Some(ps_devices::FeatureStatus::Unsupported), "{id}");
+        assert_eq!(lighting_model(d), None, "{id} shows no lighting controls");
+    }
+}
+
+#[test]
+fn docks_are_accessories_with_lighting() {
+    for (id, n) in [("razer-mouse-dock", 1), ("razer-mouse-dock-v2-pro", 8), ("razer-mouse-bungee-v3-chroma", 8)] {
+        let d = ps_devices::get(id).unwrap();
+        assert_eq!(d.kind, ps_devices::Kind::Accessory, "{id}");
+        assert_eq!(d.zones.len(), n, "{id}");
+        assert_eq!(lighting_model(d), Some(LightingModel::ZoneRgb), "{id}");
+    }
+}
+
+#[test]
+fn razer_keyboards_light_each_key_at_its_matrix_position() {
+    // BlackWidow V3 (OpenRGB): extended frame 6x22, tid 0x3F, control on interface 3, consumer page.
+    let d = ps_devices::get("razer-blackwidow-v3").unwrap();
+    let p = d.razer().unwrap();
+    assert_eq!((p.frame, p.rows, p.cols, p.transaction_id.as_str()), (RazerFrame::Extended, 6, 22, "0x3F"));
+    assert_eq!(p.control, [3, 0x0C, 1]);
+    assert_eq!(lighting_model(d), Some(LightingModel::ZoneRgb));
+    let l = ps_devices::layout(d).unwrap();
+    let led = |label: &str| l.keys.iter().find(|k| k.label == label).and_then(|k| k.led).unwrap_or_else(|| panic!("{label}"));
+    assert_eq!(led("Esc"), 1, "row 0, column 1");
+    assert_eq!(led("Q"), 2 * 22 + 2, "row 2, column 2");
+    assert_eq!(led("Enter"), 3 * 22 + 14);
+    // A frame lighting only Q reaches only Q's slot.
+    let sim = SimDevice::new(0x3F, 6 * 22);
+    sim.state().cols = 22;
+    let mut r = Razer::new(sim.clone(), p.clone(), Timing::instant());
+    let mut frame = vec![[0u8; 3]; 6 * 22];
+    frame[usize::from(led("Q"))] = [9, 8, 7];
+    r.frame(&frame).unwrap();
+    let s = sim.state();
+    assert_eq!(s.received.iter().filter(|r| (r[6], r[7]) == (0x0F, 0x03)).count(), 6, "one report per row");
+    assert!(s.custom_mode);
+    assert_eq!(s.frame[2 * 22 + 2], [9, 8, 7], "Q");
+    assert_eq!(s.frame.iter().filter(|c| **c != [0, 0, 0]).count(), 1, "nothing else lit");
+}
+
+#[test]
+fn firmware_dependent_control_interfaces_are_tried_in_order() {
+    let p = params("razer-blackwidow-v4");
+    assert_eq!(p.control, [3, 0x01, 0x00]);
+    assert_eq!(p.alt_control, vec![[3, 0x0C, 0x01]]);
+    let cols = [col(0, 1, 6, 0x0287, "kbd"), col(3, 0x0C, 1, 0x0287, "ctl")];
+    assert_eq!(control_collection(&p, &cols).unwrap().path, "p-ctl", "newer firmware");
+}
+
+#[test]
+fn every_razer_keyboard_key_led_fits_its_frame() {
+    let mut n = 0;
+    for d in ps_devices::all().iter().filter(|d| d.kind == ps_devices::Kind::Keyboard && d.vendor == "Razer") {
+        let p = d.razer().unwrap();
+        let l = ps_devices::layout(d).unwrap_or_else(|| panic!("{} has a drawing", d.id));
+        let slots = usize::from(p.rows) * usize::from(p.cols);
+        let mut seen = std::collections::BTreeSet::new();
+        for k in &l.keys {
+            if let Some(led) = k.led {
+                assert!(usize::from(led) < slots, "{} {}", d.id, k.id);
+                assert!(seen.insert(led), "{}: two keys share LED {led}", d.id);
+            }
+        }
+        n += 1;
+    }
+    assert!(n >= 50, "{n} Razer keyboards");
 }

@@ -34,9 +34,9 @@ function Tile({ d, onOpen }: { d: DeviceInfo; onOpen: () => void }) {
 function NoDevices({ backend }: { backend: boolean }) {
   return (
     <div className="empty">
-      <div className="big">{backend ? "No supported devices connected" : "Device service not running"}</div>
+      <div className="big">{backend ? "No peripherals connected" : "Device service not running"}</div>
       {backend
-        ? "Connect an AULA F75 or a Razer Naga Pro. Devices appear here as soon as Windows reports them."
+        ? "Keyboards, mice and other peripherals appear here as soon as Windows reports them, with or without lighting support. Settings → Diagnostics shows everything discovery saw."
         : "This window is not connected to the Peripheral Studio core, so no hardware can be shown."}
     </div>
   );

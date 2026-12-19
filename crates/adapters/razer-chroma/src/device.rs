@@ -213,6 +213,25 @@ impl<IO: Io> Razer<IO> {
                 return Ok(FrameResult::Unchanged);
             }
         }
+        if self.params.frame == RazerFrame::PerLed {
+            let ids = self.led_ids();
+            if !self.live {
+                for id in &ids {
+                    self.transact(&p::led_on(*id))?;
+                    self.transact(&p::led_static(*id))?;
+                }
+            }
+            for (i, id) in ids.iter().enumerate() {
+                // Only LEDs whose colour changed (and all of them on the first frame and the keep-alive).
+                let changed = self.last.as_ref().is_none_or(|(prev, at)| prev.get(i) != c.get(i) || now.duration_since(*at) >= self.timing.keepalive);
+                if changed || !self.live {
+                    self.transact(&p::led_rgb(*id, c[i]))?;
+                }
+            }
+            self.live = true;
+            self.last = Some((c, now));
+            return Ok(FrameResult::Sent);
+        }
         let cols = usize::from(self.params.cols);
         for row in 0..usize::from(self.params.rows) {
             let line = &c[row * cols..(row + 1) * cols];
@@ -222,7 +241,7 @@ impl<IO: Io> Razer<IO> {
                     RazerFrame::Extended => p::extended_row(row as u8, first, chunk),
                     RazerFrame::Standard => p::standard_row(row as u8, first, chunk),
                     RazerFrame::StandardOneRow => p::one_row(first, chunk),
-                    RazerFrame::None => unreachable!(),
+                    RazerFrame::None | RazerFrame::PerLed => unreachable!(),
                 };
                 self.transact(&cmd)?;
             }
@@ -237,6 +256,11 @@ impl<IO: Io> Razer<IO> {
         }
         self.last = Some((c, now));
         Ok(FrameResult::Sent)
+    }
+
+    /// The LED ids of a `per_led` device, in frame order.
+    fn led_ids(&self) -> Vec<u8> {
+        self.params.led_ids.iter().filter_map(|s| u8::from_str_radix(s.trim_start_matches("0x").trim_start_matches("0X"), 16).ok()).collect()
     }
 
     /// Forget the live state (after a reconnect the mode switch is sent again).

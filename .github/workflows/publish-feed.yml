@@ -7,6 +7,16 @@ name: Publish update feed
 on:
   release:
     types: [published]
+  # The beta workflow publishes with the workflow token, which starts no other workflow: it calls
+  # this one directly instead.
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      prerelease:
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -18,19 +28,19 @@ concurrency:
 jobs:
   feed:
     # Version releases only (not the update-feed release itself).
-    if: startsWith(github.event.release.tag_name, 'v')
+    if: startsWith(inputs.tag || github.event.release.tag_name, 'v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.release.tag_name }}
+          ref: ${{ inputs.tag || github.event.release.tag_name }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Download and verify
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
         run: |
           v="${TAG#v}"
           mkdir dist
@@ -41,8 +51,8 @@ jobs:
       - name: Update the feed
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
-          PRERELEASE: ${{ github.event.release.prerelease }}
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
+          PRERELEASE: ${{ inputs.tag && inputs.prerelease || github.event.release.prerelease }}
         run: |
           v="${TAG#v}"
           mkdir -p cur
@@ -68,7 +78,7 @@ jobs:
       - name: Remove update packages no feed uses any more
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
         run: |
           v="${TAG#v}"
           rm -rf live && mkdir live

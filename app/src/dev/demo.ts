@@ -101,6 +101,22 @@ function fromDatabase(id: string, n: number): DeviceInfo | null {
   } as DeviceInfo;
 }
 
+/** Peripherals without a driver, as the backend's generic adapter describes them (`?demo=unknown`). */
+function unknownDevices(): DeviceInfo[] {
+  const why = (v: string, p: string) => `Detected, but Peripheral Studio has no driver for this model (${v}:${p}) yet, so its lighting cannot be controlled. Nothing is sent to it. Settings → Diagnostics shows what was found.`;
+  const mk = (id: string, name: string, vendor: string, kind: string, connection: string, vid: number, pid: number, n: number): DeviceInfo => ({
+    id, adapter: null, name, vendor, kind, connection, vid, pid, firmware: null,
+    identity: { state: "ids_only", detail: why(vid.toString(16).toUpperCase().padStart(4, "0"), pid.toString(16).toUpperCase().padStart(4, "0")) },
+    battery: null, interfaces: n, conflicts: [], notices: [],
+    capabilities: { pages: [{ id: "about", label: "OVERVIEW" }], features: [{ id: "lighting.live", page: "lighting", label: "Lighting", support: "not_implemented", note: "No driver for this model yet." }] },
+    layout: null, lighting: null,
+  } as unknown as DeviceInfo);
+  return [
+    mk("sim-unknown-wooting", "Wooting 80HE", "Wooting", "keyboard", "wired", 0x31e3, 0x1400, 6),
+    mk("sim-unknown-a4tech", "A4Tech 2.4G Wireless Device", "A4Tech", "receiver", "receiver", 0x09da, 0x0025, 4),
+  ];
+}
+
 function pickDevices(): DeviceInfo[] {
   const q = new URLSearchParams(location.search).get("demo") ?? "";
   const want = q.split(",").map((x) => x.trim()).filter(Boolean);
@@ -108,7 +124,7 @@ function pickDevices(): DeviceInfo[] {
   const picked = all.filter(([k]) => !want.length || want.includes(k)).map(([, d]) => d);
   const db = want.filter((w) => w.startsWith("db:")).map((w) => w.slice(3));
   const ids = db.includes("*") ? (generated as Any[]).filter((x) => x.layout).map((x) => x.id) : db;
-  return [...picked.filter(() => !db.length || want.some((w) => !w.startsWith("db:"))), ...ids.map(fromDatabase).filter((d): d is DeviceInfo => !!d)];
+  return [...picked.filter(() => !db.length || want.some((w) => !w.startsWith("db:") && w !== "unknown")), ...ids.map(fromDatabase).filter((d): d is DeviceInfo => !!d), ...(want.includes("unknown") ? unknownDevices() : [])];
 }
 
 export function installDemo() {
@@ -230,6 +246,7 @@ export function installDemo() {
   setInterval(() => {
     if (!paused) t += 0.1;
     for (const d of devices) {
+      if (!d.layout) continue; // no drawing: nothing to preview (peripherals without a driver)
       const tg = target[d.id];
       const native = tg?.kind === "native" ? tg.lighting : null;
       const pv = preview[d.id];
@@ -307,7 +324,20 @@ export function installDemo() {
       case "profile_apply": return null;
       case "open_project_page": return null;
       case "list_devices": return devices;
-      case "app_info": return { version: "demo", license: "Apache-2.0", platform: "windows", arch: "x86_64", kind: "installer", beta_platform: new URLSearchParams(location.search).has("linux") };
+      case "diagnostics_report": return {
+        version: "demo", exe: "C:\\Program Files\\Peripheral Studio\\peripheral-studio.exe", platform: "windows x86_64",
+        devices: devices.map((d) => ({ device: d, output: null, chain: null })),
+        decisions: [
+          ...devices.map((d) => ({ id: d.id, vid: d.vid, pid: d.pid, product: d.name, manufacturer: d.vendor, collections: ["if0 0001:0006", "if1 FF00:0001"], outcome: d.adapter ? "driver" : "unsupported", adapter: d.adapter ?? "generic", shown_as: d.name, reason: d.identity.detail })),
+          { id: "ACPI\\X", vid: 0x2808, pid: 0x0218, product: "HIDI2C Device", manufacturer: "Microsoft", collections: ["if-1 0001:0002"], outcome: "ignored", adapter: null, shown_as: null, reason: "part of the computer (not USB or Bluetooth): touchpads, sensors and built-in keys are left out" },
+        ],
+        login: new URLSearchParams(location.search).has("stale") ? [{ source: "startup_folder", location: "Startup\\Peripheral Studio.lnk", target: "C:\\old\\bin\\Peripheral Studio.exe", this_copy: false }] : [],
+        log_file: "demo.log", log: ["[demo] simulated log"],
+      };
+      case "diagnostics_text": return "{ \"demo\": true }";
+      case "diagnostics_rescan": case "diagnostics_retry": case "diagnostics_export": return null;
+      case "login_use_this_copy": return [];
+      case "app_info": return { version: new URLSearchParams(location.search).get("version") ?? "demo", license: "Apache-2.0", platform: "windows", arch: "x86_64", kind: "installer", beta_platform: new URLSearchParams(location.search).has("linux") };
       case "f75_effects": throw new Error("demo: use the built-in effect list");
       case "settings_get": return settings;
       case "hardware_output_set": {

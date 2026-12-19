@@ -144,6 +144,7 @@ fn keyboard_rows_expand_with_widths_and_gaps() {
             Row { y: 0.0, x: 0.0, keys: vec!["Esc".into(), ":0.25".into(), "F1".into()], h: 1.0 },
             Row { y: 1.0, x: 0.0, keys: vec!["Tab:1.5".into(), "Q".into()], h: 1.0 },
         ],
+        keys: vec![],
         extras: vec![],
         margin: 0.4,
         radius: 0.3,
@@ -231,4 +232,39 @@ fn community_definitions_are_checked_strictly() {
     let mut a = v.clone();
     a["protocol"] = serde_json::json!({ "family": "adapter", "adapter": "aula-f75" });
     assert!(crate::parse_external(&a.to_string()).unwrap_err().contains("adapter"));
+}
+
+#[test]
+fn f87_pro_leds_match_the_map_calibrated_on_a_real_keyboard() {
+    // research/devices/aula-light-indexes.json holds two independent maps for the F87 Pro: the
+    // official app's (used for the definition) and one calibrated key by key on hardware.
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../research/devices/aula-light-indexes.json");
+    let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let cal = v["models"]["aula-f87-pro"]["calibrated"]["index_to_key"].as_object().unwrap();
+    let l = keyboard_layout(get("aula-f87-pro").unwrap(), Some("ANSI")).unwrap();
+    let ours: BTreeSet<u16> = l.keys.iter().filter_map(|k| k.led).collect();
+    let theirs: BTreeSet<u16> = cal.keys().map(|k| k.parse().unwrap()).collect();
+    assert_eq!(ours, theirs, "same 87 LEDs");
+    for (label, led) in [("Esc", 0), ("F1", 12), ("Space", 35), ("Fn", 59), ("Enter", 81), ("Pause", 96)] {
+        let k = l.keys.iter().find(|k| k.label == label).unwrap_or_else(|| panic!("{label}"));
+        assert_eq!(k.led, Some(led), "{label}");
+        assert!(cal[&led.to_string()].as_str().unwrap().eq_ignore_ascii_case(label), "{label} on the calibrated map");
+    }
+}
+
+#[test]
+fn live_aula_keyboards_fit_the_live_frame_and_drive_only_by_cable() {
+    for id in ["aula-f87", "aula-f87-pro", "aula-f99", "aula-f99-pro", "aula-f108", "aula-h108"] {
+        let d = get(id).unwrap();
+        assert!(matches!(d.protocol, Protocol::AulaLive), "{id}");
+        assert!(d.soft_lighting(), "{id} has working lighting");
+        assert!(!d.model_ids.is_empty(), "{id} is identified by its model id");
+        let l = keyboard_layout(d, Some("ANSI")).unwrap();
+        assert!(l.keys.iter().all(|k| k.led.is_some_and(|s| s < 126)), "{id}: every key has a slot in the 126-slot frame");
+        assert!(d.limitations.iter().any(|t| t.contains("cable only")), "{id} states the cable-only limit");
+    }
+    assert!(!get("aula-f75-max").unwrap().keyboards.is_empty() && get("aula-f75-max").unwrap().soft_lighting());
+    for id in ["aula-f108-pro", "aula-s75-pro", "aula-f98-pro"] {
+        assert!(!get(id).unwrap().controllable(), "{id} stays detection only");
+    }
 }

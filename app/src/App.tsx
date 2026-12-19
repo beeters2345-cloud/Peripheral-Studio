@@ -32,13 +32,16 @@ export default function App() {
 
   // Start-up: the real first contacts with the core, reported as they happen.
   const [attempt, setAttempt] = useState(0);
-  const [beta, setBeta] = useState(false);
+  // Tooltip of the title bar's BETA badge, or null: a beta build, or a beta operating system.
+  const [beta, setBeta] = useState<string | null>(null);
   const bootTasks = useMemo<BootTask[]>(() => backend ? [
-    { id: "core", label: "Connecting to the Peripheral Studio core", run: async () => { const i = await appInfo(); setBeta(!!i?.beta_platform); return i ? `Version ${i.version}${i.beta_platform ? ` (${i.platform === "macos" ? "macOS" : "Linux"} beta)` : ""}` : undefined; } },
+    { id: "core", label: "Connecting to the Peripheral Studio core", run: async () => { const i = await appInfo(); setBeta(i?.version?.includes("-")
+        ? `Beta build ${i.version}: a preview that may contain bugs. Settings › Updates › Release channel chooses Stable or Beta.`
+        : i?.beta_platform ? "Support for this operating system is a beta: some features are unavailable and device support is not yet verified on hardware" : null); return i ? `Version ${i.version}${i.beta_platform ? ` (${i.platform === "macos" ? "macOS" : "Linux"} beta)` : ""}` : undefined; } },
     { id: "devices", label: "Detecting connected devices", run: async () => {
       const list = await listDevices();
       setDevices(list);
-      return list.length ? `${list.length} supported device${list.length === 1 ? "" : "s"} found` : "No supported devices connected";
+      return list.length ? `${list.length} peripheral${list.length === 1 ? "" : "s"} found` : "No peripherals connected";
     } },
     { id: "settings", label: "Loading lighting settings and permissions", optional: true, run: async () => { await api.settings(); } },
   ] : [], [backend]);

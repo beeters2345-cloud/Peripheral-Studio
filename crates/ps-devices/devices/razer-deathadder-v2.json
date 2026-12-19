@@ -14,9 +14,9 @@
  "protocol": {
   "family": "razer",
   "transaction_id": "0x1F",
-  "frame": "none",
+  "frame": "extended",
   "rows": 1,
-  "cols": 0,
+  "cols": 2,
   "max_dpi": 20000,
   "polling": [
    125,
@@ -34,8 +34,12 @@
  "status": "partial",
  "features": {
   "lighting": {
-   "status": "not_implemented",
-   "note": "The documented zone list does not fit the documented frame size."
+   "status": "unverified",
+   "note": "Software-rendered effects streamed as volatile frames, as on the verified Naga Pro."
+  },
+  "zones": {
+   "status": "unverified",
+   "note": "2 independently addressable LEDs in 2 zone(s)."
   },
   "dpi": {
    "status": "unverified",
@@ -128,8 +132,30 @@
   ],
   "accuracy": "approximate"
  },
- "zones": [],
+ "zones": [
+  {
+   "id": "wheel",
+   "label": "Scroll wheel",
+   "led": 0,
+   "x": 27.9,
+   "y": 18.9,
+   "w": 6,
+   "h": 13,
+   "shape": "rect"
+  },
+  {
+   "id": "logo",
+   "label": "Logo",
+   "led": 1,
+   "x": 23.9,
+   "y": 94.6,
+   "w": 14,
+   "h": 14,
+   "shape": "ellipse"
+  }
+ ],
  "limitations": [
+  "OpenRazer and OpenRGB disagree on this model's LED count (1 or 2); Peripheral Studio follows OpenRGB's zone list. Check every zone with Identify lighting zones.",
   "The sources disagree on the transaction id (0x1F or 0X3F); the read-only identity check tries both.",
   "Button remapping and macros are not implemented yet."
  ],

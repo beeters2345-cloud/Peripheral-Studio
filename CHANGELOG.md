@@ -7,6 +7,25 @@ into its GitHub release notes and into the in-app "What's new" notice.
 
 ## [Unreleased]
 
+### Added (second pass)
+- Live per-key lighting for the AULA F87, F87 Pro, F99, F99 Pro, F108 and H108 over the cable (live frames only; nothing written to the keyboard's stored settings).
+- AULA F75 Max live per-key lighting over the cable (new SONiX driver).
+- A4Tech Bloody W60 Pro, W70 Max, W90 Max, W90 Pro, W95 Max and the MP-50RS mousepad (direct colour; volatile).
+- Quick key selections (WASD, arrows, function row and more) on every keyboard, not only the F75.
+- Note: none of these has been tested on the device yet.
+
+### Added
+- Razer keyboards and keypads: 53 models, including the BlackWidow, Huntsman, Ornata, Cynosa and DeathStalker ranges and the Tartarus V2 and Pro, each with a drawing in which every key lights its own LED. They get the full lighting page, Chroma Studio, Ambient, audio and calibration, like the Naga Pro.
+- Lighting for more Razer mice: DeathAdder V2, DeathAdder V2 Lite, Naga X, and older models lit LED by LED (DeathAdder Chroma, Naga Epic Chroma, Mamba 2012).
+- Razer Mouse Dock, Mouse Dock Pro, Mouse Dock V2 Pro and Mouse Bungee V3 Chroma.
+- AULA F87, F87 Pro, F108, H108, S75 Pro, F108 Pro and F98 Pro are drawn from the official apps' key positions.
+- `docs/device-support.md`: what each support class means, and why some devices still have no controls.
+
+### Changed
+- Razer mice without any controllable LED (such as the Viper V2 Pro and DeathAdder V3) now say so instead of showing "partial support".
+
+None of the newly added models has been tested on real hardware yet: they are marked unverified, and nothing is sent to one until you turn on Sync for it.
+
 ## [0.2.1] - 2026-12-18
 
 ### Fixed

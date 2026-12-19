@@ -195,7 +195,7 @@ def products():
     by_pid = {f["pid"]: f for f in FACTS}
     seen, groups = set(), []
     for f in FACTS:
-        if f["pid"] in seen or f["pid"] in SKIP or f["kind"] not in ("mouse", "mousepad"):
+        if f["pid"] in seen or f["pid"] in SKIP or f["kind"] not in ("mouse", "mousepad", "accessory"):
             continue
         group, todo = [], [f["pid"]]
         while todo:
@@ -250,14 +250,40 @@ def build(group, used_ids):
     mt = (rgb or main)["matrix_type"]
     frame = {"extended": "extended", "standard": "standard", "standard_one_row": "standard_one_row"}.get(mt, "none")
     zones_src = (rgb or main)["zones"] or []
+    orgb = (rgb or {}).get("openrgb") or {}
+    # OpenRazer's daemon sometimes lists a matrix too small for OpenRGB's zone list (DeathAdder V2:
+    # 1x1 against two LEDs); then the frame size OpenRGB sends with that zone list is used.
     rows = (rgb or main)["matrix_rows"] or 1
     cols = (rgb or main)["matrix_cols"] or 0
+    need = sum(z.get("leds", 1) for z in zones_src)
+    if orgb.get("rows") and orgb.get("cols") and need > rows * cols and need <= orgb["rows"] * orgb["cols"]:
+        rows, cols = orgb["rows"], orgb["cols"]
     partial = False
+    led_ids = []
+    if "CUSTOM" in (orgb.get("matrix_type") or ""):
+        # OpenRGB drives these LED by LED (03/01 colour, 03/02 effect, 03/00 state): one LED id per
+        # zone, in OpenRGB's zone order.
+        by_name = {l["name"]: l["id"] for x in group for l in (x.get("led_ids") or [])}
+        want = {"logo": "logo", "scroll wheel": "scroll", "numpad": "backlight"}
+        ids = [by_name.get(want.get(z["name"].lower(), ""), None) for z in zones_src]
+        if zones_src and all(ids):
+            frame, rows, cols, led_ids = "per_led", 1, len(ids), ids
+    if frame != "none" and not zones_src:
+        # No zone list, but the LEDs are named: one zone per named LED, in the listed order.
+        named = [l for l in (main.get("led_ids") or []) if not l["name"].startswith("matrix")]
+        nice = {"logo": "Logo", "scroll": "Scroll Wheel", "left": "Left LED strip", "right": "Right LED strip", "backlight": "Numpad"}
+        if named and len(named) == rows * cols and all(l["name"] in nice for l in named):
+            zones_src = [{"name": nice[l["name"]], "leds": 1} for l in named]
+            limitations.append("Which frame position drives which LED is taken from the order OpenRazer lists them in: check each zone with Identify lighting zones.")
 
     # Lighting
     zones = []
     if frame != "none" and zones_src:
-        if kind == "mouse":
+        if kind == "accessory":
+            W, H = 90, 90
+            n = sum(z.get("leds", 1) for z in zones_src)
+            zones, used = ring_zones(n, W, H), n
+        elif kind == "mouse":
             L, W = (g["length_mm"], g["width_mm"]) if g else (125, 66)
             zones, used = mouse_zones(zones_src, g, L, W, (g or {}).get("handedness", "right"))
         else:
@@ -270,12 +296,16 @@ def build(group, used_ids):
             feat("lighting", "not_implemented", "The documented zone list does not fit the documented frame size.")
             partial = True
         else:
-            feat("lighting", "unverified", "Software-rendered effects streamed as volatile frames, as on the verified Naga Pro.")
+            feat("lighting", "unverified", "Software-rendered effects streamed as volatile LED colours (not stored in the device)." if frame == "per_led"
+                 else "Software-rendered effects streamed as volatile frames, as on the verified Naga Pro.")
             feat("zones", "unverified", f"{len(zones)} independently addressable LEDs in {len(zones_src)} zone(s).")
     else:
         no_rgb = g and ("no rgb" in g.get("confidence", "").lower() or not g.get("lighting"))
-        if no_rgb:
-            feat("lighting", "unsupported", "This model has no RGB lighting.")
+        daemon = [x for x in group if x.get("openrazer_daemon")]
+        lighting_methods = any(re.search(r"logo|scroll|backlight|matrix|effect|brightness|_led|left|right", m)
+                               for x in daemon for m in x["openrazer_daemon"].get("methods", []))
+        if no_rgb or (daemon and not lighting_methods and not any(x.get("led_ids") for x in group)):
+            feat("lighting", "unsupported", "This model has no controllable lighting (OpenRazer exposes no LED for it).")
         elif main.get("led_ids"):
             feat("lighting", "not_implemented", "Only whole-zone firmware effects are documented for this model; Peripheral Studio streams per-LED frames.")
             partial = True
@@ -319,6 +349,8 @@ def build(group, used_ids):
         feat("macros", "not_implemented")
     if not features.get("lighting", {}).get("status") == "unverified" and "dpi" not in features and "polling" not in features and "battery" not in features:
         partial = True
+    if kind == "accessory" and "lighting" not in features:
+        partial = True
 
     overrides = {}
     for x in group:
@@ -338,6 +370,7 @@ def build(group, used_ids):
     control = [int(dt.get("interface", "0x00"), 16), int(dt.get("usage_page", "0x01"), 16), int(dt.get("usage", "0x02"), 16)]
     waits = [WAIT_US.get((x["openrazer"] or {}).get("wait")) for x in group if x["connection"] != "wired"]
     params = {"family": "razer", "transaction_id": tid.upper().replace("0X", "0x"), "frame": frame if zones else "none", "rows": rows, "cols": cols if zones else 0,
+              **({"led_ids": led_ids} if led_ids and zones else {}),
               "max_dpi": max_dpi if "dpi" in features and features["dpi"]["status"] == "unverified" else 0, "polling": polling, "battery": bool(s["battery"]),
               "control": control}
     if alt:
@@ -358,11 +391,25 @@ def build(group, used_ids):
         limitations.append("Button remapping and macros are not implemented yet.")
 
     status = "partial" if partial else "implemented_unverified"
+    if kind == "accessory" and not g:
+        limitations.append("The drawing is a generic round base: this accessory's dimensions have not been researched yet, and its LED positions are spread evenly.")
     d = {"id": did, "vendor": "Razer", "model": model, "family": model.split()[0], "kind": kind, "usb": usb,
          "protocol": params, "status": status, "features": features,
          **drawing(kind, g, model, zones, limitations),
          "zones": zones, "limitations": limitations, "sources": sources, "generated": MARK}
     return did, d
+
+def ring_zones(n, W, H):
+    """n LEDs on a circle around the base, clockwise from the top (positions not researched)."""
+    if n == 1:
+        return [dict(id="base", label="Base lighting", led=0, x=0, y=0, w=W, h=H, shape="ring")]
+    cx, cy, r = W / 2, H / 2, W / 2 - 6
+    out = []
+    for i in range(n):
+        a = -math.pi / 2 + 2 * math.pi * i / n
+        x, y = cx + r * math.cos(a), cy + r * math.sin(a)
+        out.append(dict(id=f"led-{i + 1}", label=f"Base LED {i + 1}", led=i, x=r1(x - 2.5), y=r1(y - 2.5), w=5, h=5, shape="led"))
+    return out
 
 def pad_size(g):
     if g:
@@ -389,6 +436,10 @@ def drawing(kind, g, model, zones, limitations):
         elif not g:
             limitations.append("The drawing is a generic outline: this model's dimensions have not been researched yet.")
         return {"size": [W, L], "art": {"kind": "mouse", "outline": outline, "parts": parts, "accuracy": acc}}
+    if kind == "accessory":
+        W = H = 90
+        return {"size": [W, H], "art": {"kind": "dock", "outline": f"M{W / 2} 0A{W / 2} {H / 2} 0 1 1 {W / 2} {H}A{W / 2} {H / 2} 0 1 1 {W / 2} 0Z",
+                                        "parts": [], "accuracy": "approximate"}}
     W, H = pad_size(g)
     if not g:
         limitations.append("The drawing uses a generic size: this mousepad's dimensions have not been researched yet.")

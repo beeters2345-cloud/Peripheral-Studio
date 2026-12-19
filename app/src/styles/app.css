@@ -995,3 +995,16 @@ input.text:focus { outline: none; border-color: var(--accent); }
 .onb-dots span { width: 6px; height: 6px; border-radius: 50%; background: var(--line-strong); transition: background var(--dur-hover); }
 .onb-dots span.on { background: var(--accent); }
 button.link { color: var(--text); text-decoration: underline; text-underline-offset: 2px; }
+
+/* Settings → Diagnostics */
+.diag-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+.diag-toggle { display: inline-flex; align-items: center; gap: 8px; margin-left: 8px; color: var(--text-2); }
+.diag-device { padding: 16px 0; border-top: 1px solid var(--line); }
+.diag-device:first-of-type { border-top: 0; padding-top: 4px; }
+.diag-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.diag-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: var(--fs-md); }
+.diag-table th { text-align: left; color: var(--text-3); font-weight: 500; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); }
+.diag-table td { vertical-align: top; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); color: var(--text); user-select: text; overflow-wrap: anywhere; }
+.diag-table td.small, .diag-cols { color: var(--text-2); }
+.diag-cols { margin-top: 4px; font-size: var(--fs-sm); }
+.diag-log { margin: 0; max-height: 320px; overflow: auto; font-size: var(--fs-sm); line-height: 1.5; color: var(--text-2); white-space: pre-wrap; user-select: text; }
