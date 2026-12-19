@@ -11,8 +11,9 @@ Instructions for Claude Code sessions in this repository. They apply to every se
 | `alpha` | Alpha | `vX.Y.Z-alpha.N` prereleases, published automatically on every push (`prerelease.yml`) |
 
 Alphas are always numbered above every published beta (while betas of 0.3.0 are out, alphas are
-0.4.0-alpha.N), so Alpha users are offered each new alpha. The app's Alpha channel also reads the
-beta and stable feeds; Beta reads beta and stable; Stable only stable.
+0.4.0-alpha.N). In the app, users choose between two options: **Stable** (reads only the stable
+feed) and **Latest Release** (reads the alpha, beta and stable feeds and takes the newest by
+semver). GitHub keeps all three lines, branches, workflows and download categories.
 
 - **Never merge into `main`, never create a stable tag and never publish a stable release without
   the owner's explicit authorisation in chat.**

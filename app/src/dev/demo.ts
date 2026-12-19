@@ -263,11 +263,14 @@ export function installDemo() {
   // Demo only (development `?demo` build, never shipped): a simulated update so the update UI can
   // be reviewed without a release. `demoUpdate()` in the console runs check → download → ready.
   const now = () => Date.now();
+  // ?version=0.4.0-alpha.3 runs as that release; ?channel=beta as a former Beta user (migration notice).
+  const uq = new URLSearchParams(location.search);
+  const oldChannel = uq.get("channel");
   const upd: Any = {
-    current: "0.1.0", platform: "windows", arch: "x86_64", kind: "installer", portable: false,
+    current: uq.get("version") ?? "0.1.0", platform: "windows", arch: "x86_64", kind: "installer", portable: false,
     release_page: "https://github.com/beeters2345-cloud/Peripheral-Studio/releases",
     status: { phase: "up_to_date", version: null, notes: null, received: 0, total: null, since: now(), error: null, retry_at: null, message: null },
-    stored: { prefs: { channel: "stable", auto_check: true, auto_download: true, install_on_quit: true, notify_ready: true, show_notes: true }, last_check: Math.floor(now() / 1000) - 600, last_success: Math.floor(now() / 1000) - 600, latest: "0.1.0", latest_notes: null, staged: null, paused_version: null, dismissed: null,
+    stored: { beta_notice: oldChannel === "beta", prefs: { channel: oldChannel === "beta" || oldChannel === "alpha" || oldChannel === "latest" ? "latest" : "stable", auto_check: true, auto_download: true, install_on_quit: true, notify_ready: true, show_notes: true }, last_check: Math.floor(now() / 1000) - 600, last_success: Math.floor(now() / 1000) - 600, latest: "0.1.0", latest_notes: null, staged: null, paused_version: null, dismissed: null,
       history: [{ from: "0.0.9", to: "0.1.0", at: Math.floor(now() / 1000) - 86400, outcome: "installed", detail: "" }] },
   };
   const demoNotes = "### Added\n- Demo release notes for the simulated update.\n\n### Fixed\n- Nothing real: this is the `?demo` build.";
@@ -335,8 +338,11 @@ export function installDemo() {
       case "community_check": case "community_read_folder": case "community_import_folder": case "community_export": case "community_write_folder": throw "Not available in the demo.";
       case "update_state": return upd;
       case "update_check": (globalThis as Any).demoUpdate(); return upd;
-      case "update_set_prefs": upd.stored.prefs = args.prefs; return upd;
+      case "update_set_prefs": if (upd.stored.prefs.channel !== args.prefs.channel) upd.stored.beta_notice = false; upd.stored.prefs = args.prefs; return upd;
       case "update_later": upd.stored.dismissed = upd.status.version; return null;
+      case "update_stable_offer": return /-/.test(upd.current) ? "0.2.1" : null;
+      case "update_install_stable": setUpd({ phase: "installing", version: "0.2.1", since: now() }); return null;
+      case "update_beta_notice": upd.stored.beta_notice = false; if (args.stable) upd.stored.prefs.channel = "stable"; return upd;
       case "update_restart": setUpd({ phase: "installing", since: now() }); return null;
       case "update_startup_ok": return new URLSearchParams(location.search).has("updated") ? { from: "0.0.9", to: "0.1.0", notes: demoNotes } : null;
       case "update_ack": return null;

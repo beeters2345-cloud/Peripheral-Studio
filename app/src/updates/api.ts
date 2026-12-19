@@ -5,7 +5,10 @@ import { listen } from "@tauri-apps/api/event";
 import { useEffect, useState } from "react";
 import { hasBackend } from "../backend";
 
-export type Channel = "stable" | "beta" | "alpha";
+/** What the user receives: Stable releases only, or the newest of all (alpha, beta, stable). */
+export type Channel = "stable" | "latest";
+/** The release line a version is published on (shown as a badge). */
+export type Track = "stable" | "beta" | "alpha";
 export type InstallKind = "installer" | "appimage" | "macapp" | "deb" | "rpm" | "portable" | "development";
 export type Phase = "idle" | "checking" | "up_to_date" | "available" | "downloading" | "verifying" | "ready" | "installing" | "error" | "disabled";
 
@@ -41,6 +44,8 @@ export interface Snapshot {
     history: HistoryEntry[];
     paused_version: string | null;
     dismissed: string | null;
+    /** A Beta user moved to Latest Release who has not yet been told that alphas are included. */
+    beta_notice: boolean;
   };
 }
 
@@ -52,6 +57,12 @@ export const updates = {
   setPrefs: (prefs: Prefs) => call<Snapshot | null>("update_set_prefs", { prefs }),
   restart: () => call<void>("update_restart"),
   later: () => call<void>("update_later"),
+  /** The latest Stable version when it is older than this pre-release build, else null. */
+  stableOffer: () => call<string | null>("update_stable_offer"),
+  /** Installs that older Stable version (after the user chose Stable and confirmed). */
+  installStable: () => call<void>("update_install_stable"),
+  /** The migrated Beta user's answer: keep Latest Release, or go back to Stable. */
+  betaNotice: (stable: boolean) => call<Snapshot | null>("update_beta_notice", { stable }),
   startupOk: () => call<Updated | null>("update_startup_ok"),
   ack: () => call<void>("update_ack"),
   changelog: () => call<string | null>("changelog_text"),

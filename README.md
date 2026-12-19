@@ -52,7 +52,7 @@ The table above is the **Stable** release. Two earlier channels are available fo
 | **Beta** | Early access | Upcoming features, improvements and hardware support before their stable release; some bugs may be present | [Download Beta](https://beeters2345-cloud.github.io/Peripheral-Studio/#beta) |
 | **Alpha** | Experimental | The newest builds, unfinished features and experimental hardware drivers; may be unstable | [Download Alpha](https://beeters2345-cloud.github.io/Peripheral-Studio/#alpha) |
 
-The [downloads page](https://beeters2345-cloud.github.io/Peripheral-Studio/) shows the latest version of each channel with its date, Windows installer, release notes, known issues and earlier versions. An installed copy stays on the channel it was installed from and updates itself; change it any time in **Settings › Updates › Release channel**.
+The [downloads page](https://beeters2345-cloud.github.io/Peripheral-Studio/) shows the latest version of each channel with its date, Windows installer, release notes, known issues and earlier versions. In the app, **Settings › Updates › Release channel** offers two choices: **Stable** (fully tested releases only) or **Latest Release** (the newest version published, whether alpha, beta or stable). A beta or alpha installed from the downloads page starts on Latest Release; you can switch to Stable at any time.
 
 All versions are on the [Releases page](https://github.com/beeters2345-cloud/Peripheral-Studio/releases). More detail is in [docs/installing.md](docs/installing.md).
 

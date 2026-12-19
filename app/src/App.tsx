@@ -38,9 +38,9 @@ export default function App() {
   const [beta, setBeta] = useState<string | null>(null);
   const bootTasks = useMemo<BootTask[]>(() => backend ? [
     { id: "core", label: "Connecting to the Peripheral Studio core", run: async () => { const i = await appInfo(); setBeta(/-alpha\b/i.test(i?.version ?? "")
-        ? `Alpha build ${i!.version}: experimental, may be unstable. Settings › Updates › Release channel chooses Stable, Beta or Alpha.`
+        ? `Alpha release ${i!.version}: experimental, may be unstable. Settings › Updates › Release channel chooses Stable or Latest Release.`
         : i?.version?.includes("-")
-        ? `Beta build ${i.version}: a preview that may contain bugs. Settings › Updates › Release channel chooses Stable, Beta or Alpha.`
+        ? `Beta release ${i.version}: a preview that may contain bugs. Settings › Updates › Release channel chooses Stable or Latest Release.`
         : i?.beta_platform ? "Support for this operating system is a beta: some features are unavailable and device support is not yet verified on hardware" : null); return i ? `Version ${i.version}${i.beta_platform ? ` (${i.platform === "macos" ? "macOS" : "Linux"} beta)` : ""}` : undefined; } },
     { id: "devices", label: "Detecting connected devices", run: async () => {
       const list = await listDevices();

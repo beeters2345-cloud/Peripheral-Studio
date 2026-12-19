@@ -6,7 +6,7 @@ import { Card } from "../components/Blocks";
 import { Button, Segmented, Toggle } from "../components/Controls";
 import { Progress } from "../components/Activity";
 import { Refresh } from "../components/Icons";
-import { ago, clock, KIND_LABEL, mb, transfer, updates, useUpdateStatus, type Channel, type Prefs, type Snapshot, type Status, type Updated } from "./api";
+import { ago, clock, KIND_LABEL, mb, transfer, updates, useUpdateStatus, type Channel, type Prefs, type Snapshot, type Status, type Track, type Updated } from "./api";
 
 interface Ctx { snap: Snapshot | null; set: (s: Snapshot | null) => void; openNotes: (v?: string) => void }
 const UpdatesContext = createContext<Ctx>({ snap: null, set: () => {}, openNotes: () => {} });
@@ -131,6 +131,9 @@ export function UpdatesProvider({ ready, children }: { ready: boolean; children:
   const readyVersion = s?.phase === "ready" ? s.version : null;
   const showReady = !!readyVersion && snap?.stored.prefs.notify_ready !== false && snap?.stored.dismissed !== readyVersion && hidden !== readyVersion && snap?.kind !== "portable";
   const showNotes = snap?.stored.prefs.show_notes !== false;
+  // Former Beta users, once, after start-up (and not on top of the "updated" notice).
+  const [betaLater, setBetaLater] = useState(false);
+  const showBeta = ready && !updated && !betaLater && !!snap?.stored.beta_notice && snap.stored.prefs.channel === "latest";
   return (
     <UpdatesContext.Provider value={ctx}>
       {children}
@@ -139,7 +142,43 @@ export function UpdatesProvider({ ready, children }: { ready: boolean; children:
         ? <UpdatedNotice u={updated} onClose={() => setUpdated(null)} onFull={() => { setUpdated(null); setNotesFor(undefined); }} />
         : <UpdatedToast u={updated} onClose={() => setUpdated(null)} onNotes={() => { setUpdated(null); setNotesFor(updated.to); }} />)}
       {notesFor !== null && <ChangelogModal version={notesFor} onClose={() => setNotesFor(null)} />}
+      {showBeta && (
+        <div className="modal-back">
+          <div className="modal" role="dialog" aria-label="Release channels have changed">
+            <div className="card-title">Release channels have changed</div>
+            <BetaNoticeText />
+            <div className="modal-actions">
+              <Button onClick={() => setBetaLater(true)}>Decide Later</Button>
+              <Button onClick={() => updates.betaNotice(true).then(set)}>Use Stable</Button>
+              <Button primary onClick={() => updates.betaNotice(false).then(set)}>Keep Latest Release</Button>
+            </div>
+          </div>
+        </div>
+      )}
     </UpdatesContext.Provider>
+  );
+}
+
+function BetaNoticeText() {
+  return (
+    <>
+      <p className="small">The Beta channel has been replaced by <strong>Latest Release</strong>, which delivers the newest version published, including <strong>Alpha</strong> releases as well as Beta and Stable ones. Alpha releases are experimental and may be unstable.</p>
+      <p className="small">Until you choose, you keep receiving Beta and Stable releases only. Choose <strong>Stable</strong> for fully tested releases. Your settings, profiles and calibration are not affected either way.</p>
+    </>
+  );
+}
+
+/** The same choice inside Settings › Updates while it is open. */
+function BetaNotice() {
+  const { set } = useUpdates();
+  return (
+    <div className="upd-note">
+      <BetaNoticeText />
+      <div className="row wrap upd-actions">
+        <Button onClick={() => updates.betaNotice(true).then(set)}>Use Stable</Button>
+        <Button primary onClick={() => updates.betaNotice(false).then(set)}>Keep Latest Release</Button>
+      </div>
+    </div>
   );
 }
 
@@ -218,21 +257,19 @@ export function UpdateIndicator({ onOpen }: { onOpen: () => void }) {
 // ---- Settings → Updates ----------------------------------------------------------------------
 
 const CHANNELS: { id: Channel; label: string; title: string }[] = [
-  { id: "stable", label: "Stable", title: "Recommended: fully tested releases for everyday use" },
-  { id: "beta", label: "Beta", title: "Early access: upcoming features, improvements and hardware support before their stable release. Some bugs may be present" },
-  { id: "alpha", label: "Alpha", title: "Experimental: the newest builds, unfinished features and hardware drivers. May contain significant bugs or instability" },
+  { id: "stable", label: "Stable", title: "Receive fully tested, stable releases recommended for everyday use." },
+  { id: "latest", label: "Latest Release", title: "Receive the newest available version, including Alpha, Beta and Stable releases." },
 ];
 
 const CHANNEL_NOTE: Record<Channel, string> = {
-  stable: "Recommended. Fully tested releases for everyday use.",
-  beta: "Early access. Upcoming features, improvements and hardware support before their stable release; some bugs may be present. Newer stable releases are offered too.",
-  alpha: "Experimental. The newest builds, unfinished features and hardware drivers; expect significant bugs or instability. Newer betas and stable releases are offered too.",
+  stable: "Receive fully tested, stable releases recommended for everyday use.",
+  latest: "Receive the newest available version, including Alpha, Beta and Stable releases.",
 };
 
-const RANK: Record<Channel, number> = { stable: 0, beta: 1, alpha: 2 };
+const TRACK_LABEL: Record<Track, string> = { stable: "Stable", beta: "Beta", alpha: "Alpha" };
 
-/** The channel a version belongs to: 0.4.0-alpha.1 → alpha, 0.3.0-beta.2 → beta, 0.3.0 → stable. */
-export function channelOf(version: string): Channel {
+/** The release line a version is published on: 0.4.0-alpha.1 → alpha, 0.3.0-beta.2 → beta, 0.3.0 → stable. */
+export function trackOf(version: string): Track {
   return /-alpha\b/i.test(version) ? "alpha" : /-(beta|rc)\b/i.test(version) ? "beta" : version.includes("-") ? "alpha" : "stable";
 }
 
@@ -240,6 +277,8 @@ export function UpdatesSettings() {
   const { snap, set, openNotes } = useUpdates();
   const [err, setErr] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<Channel | null>(null);
+  // After choosing Stable on a pre-release build: the older Stable version on offer, if any.
+  const [stableOffer, setStableOffer] = useState<{ version: string | null; asked: boolean; installing: boolean; error: string | null } | null>(null);
   if (!snap) {
     return <div className="stack"><Card title="Updates"><p className="card-desc">Updates are managed by the desktop app. This preview has no update service.</p></Card></div>;
   }
@@ -288,7 +327,7 @@ export function UpdatesSettings() {
         </div>
       }>
         <dl className="kv">
-          <dt>Installed version</dt><dd>{snap.current}</dd>
+          <dt>Installed version</dt><dd>{snap.current}{trackOf(snap.current) !== "stable" && <> <span className="badge" title={`A${trackOf(snap.current) === "alpha" ? "n alpha" : " beta"} release`}>{TRACK_LABEL[trackOf(snap.current)]}</span></>}</dd>
           <dt>Latest available</dt><dd>{latest ?? "Unknown until the first check"}</dd>
           <dt>Platform</dt><dd>{snap.platform === "windows" ? "Windows" : snap.platform === "linux" ? "Linux (beta)" : snap.platform} · {snap.arch}</dd>
           <dt>Installation</dt><dd>{KIND_LABEL[snap.kind]}</dd>
@@ -332,17 +371,35 @@ export function UpdatesSettings() {
             <span className="flabel">Release channel</span>
             <span className="fnote">{CHANNEL_NOTE[p.channel]}</span>
           </div>
-          <Segmented items={CHANNELS} value={p.channel} onChange={(c) => (RANK[c] > RANK[p.channel] ? setConfirm(c) : save({ channel: c }))} />
+          <Segmented items={CHANNELS} value={p.channel} onChange={(c) => {
+            if (c === p.channel) return;
+            if (c === "latest") { setConfirm("latest"); return; }
+            save({ channel: "stable" }).then(() => {
+              if (trackOf(snap.current) === "stable" || dev) return;
+              // A pre-release build may be ahead of Stable: offer the Stable version, never install it silently.
+              setStableOffer({ version: null, asked: false, installing: false, error: null });
+              updates.stableOffer().then((v) => setStableOffer(v ? { version: v, asked: true, installing: false, error: null } : null))
+                .catch((e) => setStableOffer({ version: null, asked: false, installing: false, error: String(e?.message ?? e) }));
+            });
+          }} />
         </div>
-        {RANK[channelOf(snap.current)] > RANK[p.channel] && (
+        {stored.beta_notice && p.channel === "latest" && <BetaNotice />}
+        {p.channel === "stable" && trackOf(snap.current) !== "stable" && (
           <p className="small upd-note">
-            You are running {snap.current}, a{channelOf(snap.current) === "alpha" ? "n alpha" : " beta"} build, which is newer than the
-            latest {p.channel} release. Peripheral Studio never downgrades by itself: you stay on this version until a newer {p.channel} release is
-            published. To go back now, install the {p.channel} version from the Releases page; your settings are kept and were backed up before
-            each update.{" "}
-            <button className="link" onClick={() => updates.open(p.channel === "stable" ? `${snap.release_page}/latest` : snap.release_page)}>Open the Releases page</button>
+            You are running {snap.current}, a{trackOf(snap.current) === "alpha" ? "n alpha" : " beta"} release. Peripheral Studio never
+            downgrades by itself: you stay on this version until a newer Stable release is published
+            {selfInstalls ? <>, or you install the latest Stable version now.{" "}
+              <button className="link" disabled={!!stableOffer && !stableOffer.error && !stableOffer.asked} onClick={() => {
+                setStableOffer({ version: null, asked: false, installing: false, error: null });
+                updates.stableOffer().then((v) => setStableOffer({ version: v, asked: true, installing: false, error: v ? null : "No Stable version older than this one is published, so there is nothing to go back to." }))
+                  .catch((e) => setStableOffer({ version: null, asked: false, installing: false, error: String(e?.message ?? e) }));
+              }}>Install the latest Stable version</button></>
+              : <>. To go back now, install the Stable version from the Releases page.{" "}
+              <button className="link" onClick={() => updates.open(`${snap.release_page}/latest`)}>Open the Releases page</button></>}
           </p>
         )}
+        {stableOffer?.error && !stableOffer.asked && <p className="small upd-err">Could not look up the Stable version: {stableOffer.error}</p>}
+        {stableOffer?.asked && !stableOffer.version && stableOffer.error && <p className="small upd-note">{stableOffer.error}</p>}
         <div className="setting-row">
           <div className="setting-text"><span className="flabel">Tell me when an update is ready</span><span className="fnote">A small notice in the window. The tray menu always offers "Restart to update" once one is ready.</span></div>
           <Toggle checked={p.notify_ready !== false} disabled={dev} onChange={(v) => save({ notify_ready: v })} />
@@ -372,27 +429,33 @@ export function UpdatesSettings() {
         </p>
       </Card>
 
-      {confirm === "beta" && (
+      {confirm === "latest" && (
         <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && setConfirm(null)}>
-          <div className="modal" role="dialog" aria-label="Switch to the beta channel">
-            <div className="card-title">Switch to Beta?</div>
-            <p className="small">Beta releases are previews and may contain bugs. Once you install a beta, going back to Stable means waiting for the next stable release, which is never older than your beta. Your settings are kept and backed up before each update.</p>
+          <div className="modal" role="dialog" aria-label="Switch to Latest Release">
+            <div className="card-title">Receive the latest releases?</div>
+            <p className="small">You will receive the newest version published, including Alpha and Beta releases. These are experimental builds: they may contain bugs, crashes, unfinished features or unstable hardware support.</p>
+            <p className="small">Your settings and profiles are backed up before every update. You can return to Stable at any time; Peripheral Studio never downgrades by itself, and offers to install the latest Stable version when you switch back.</p>
             <div className="modal-actions">
               <Button onClick={() => setConfirm(null)}>Cancel</Button>
-              <Button primary onClick={() => { setConfirm(null); save({ channel: "beta" }); }}>Use Beta</Button>
+              <Button primary onClick={() => { setConfirm(null); save({ channel: "latest" }); }}>Use Latest Release</Button>
             </div>
           </div>
         </div>
       )}
-      {confirm === "alpha" && (
-        <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && setConfirm(null)}>
-          <div className="modal" role="dialog" aria-label="Switch to the alpha channel">
-            <div className="card-title">Enable Alpha updates?</div>
-            <p className="small">Alpha builds contain experimental features and hardware support that may be unstable. You may experience unexpected behaviour, crashes or incomplete functionality.</p>
-            <p className="small">Your settings and profiles are backed up before every update. Leaving Alpha later never downgrades by itself: you stay on your build until a newer beta or stable release is published, or you install one from the Releases page.</p>
+      {stableOffer?.asked && stableOffer.version && (
+        <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && !stableOffer.installing && setStableOffer(null)}>
+          <div className="modal" role="dialog" aria-label="Install the latest Stable version">
+            <div className="card-title">Install Stable {stableOffer.version}?</div>
+            <p className="small">You are running {snap.current}, which is newer than the latest Stable release. You can keep it until a newer Stable release arrives, or install Stable {stableOffer.version} now. That replaces this version with an older one.</p>
+            <p className="small">Your settings, profiles, calibration and devices are backed up first and kept. Features that only exist in {snap.current} (for example community effects) are not available in {stableOffer.version}, and layers using them may need to be set up again.</p>
+            {stableOffer.installing && snap.status.phase !== "error" && <UpdateProgress s={snap.status} />}
+            {stableOffer.error && <p className="small upd-err">{stableOffer.error}</p>}
             <div className="modal-actions">
-              <Button onClick={() => setConfirm(null)}>Cancel</Button>
-              <Button primary onClick={() => { setConfirm(null); save({ channel: "alpha" }); }}>Enable Alpha Updates</Button>
+              <Button onClick={() => setStableOffer(null)} disabled={stableOffer.installing && !stableOffer.error}>Keep {snap.current}</Button>
+              <Button primary disabled={stableOffer.installing && !stableOffer.error} onClick={() => {
+                setStableOffer({ ...stableOffer, installing: true, error: null });
+                updates.installStable().catch((e) => setStableOffer((o) => o && { ...o, installing: false, error: String(e?.message ?? e) }));
+              }}>Install Stable {stableOffer.version}</Button>
             </div>
           </div>
         </div>

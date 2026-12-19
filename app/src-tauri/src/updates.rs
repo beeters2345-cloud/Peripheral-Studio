@@ -41,25 +41,50 @@ const HISTORY: usize = 20;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, Default)]
+/// What the user chose to receive (Settings › Updates › Release channel). GitHub still publishes
+/// three lines (stable, beta and alpha releases, see [`Track`]); users choose between two options.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
-/// Ordered from the most stable to the most experimental.
 pub enum Channel {
+    /// Stable releases only.
     #[default]
     Stable,
+    /// The newest published version of all: alpha, beta or stable, by semantic version.
+    /// Earlier versions stored "beta" or "alpha"; both read as Latest Release.
+    #[serde(alias = "beta", alias = "alpha")]
+    Latest,
+}
+
+/// The release line a version is published on: `0.4.0-alpha.1` alpha, `0.3.0-beta.2` beta,
+/// `0.3.0` stable. Any other pre-release counts as alpha. Ordered from stable to experimental.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Track {
+    Stable,
     Beta,
-    /// Experimental builds; also offered betas and stable releases (the newest of all wins).
     Alpha,
 }
 
-/// The channel a version is published on: `0.4.0-alpha.1` alpha, `0.3.0-beta.2` beta,
-/// `0.3.0` stable. Any other pre-release counts as alpha.
-pub fn channel_of(version: &str) -> Channel {
+pub fn track_of(version: &str) -> Track {
     match version.split_once('-').map(|(_, pre)| pre.split('.').next().unwrap_or("").to_ascii_lowercase()) {
-        None => Channel::Stable,
-        Some(p) if p == "beta" || p == "rc" => Channel::Beta,
-        Some(_) => Channel::Alpha,
+        None => Track::Stable,
+        Some(p) if p == "beta" || p == "rc" => Track::Beta,
+        Some(_) => Track::Alpha,
     }
+}
+
+/// Reads `updates.json`, migrating the three-channel preference of earlier versions: "stable"
+/// stays Stable, "alpha" becomes Latest Release, and "beta" becomes Latest Release with
+/// [`Stored::beta_notice`] set, so the user is told they will now also receive alphas (and
+/// can choose Stable) before any alpha is offered.
+pub fn load_stored(bytes: &[u8]) -> Option<Stored> {
+    let raw: serde_json::Value = serde_json::from_slice(bytes).ok()?;
+    let was_beta = raw.pointer("/prefs/channel").and_then(|v| v.as_str()) == Some("beta");
+    let mut s: Stored = serde_json::from_value(raw).ok()?;
+    if was_beta {
+        s.beta_notice = true;
+    }
+    Some(s)
 }
 
 /// How this copy was installed; decides what the updater may do.
@@ -134,7 +159,7 @@ impl Default for Prefs {
 /// Applies the update choices made in the installer to `updates.json` (before the app starts).
 pub fn apply_install_prefs(ip: &crate::shell::InstallPrefs) {
     let file = ps_profiles::paths::data_root().join("updates.json");
-    let mut stored: Stored = std::fs::read(&file).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+    let mut stored: Stored = std::fs::read(&file).ok().and_then(|b| load_stored(&b)).unwrap_or_default();
     let p = &mut stored.prefs;
     if let Some(v) = ip.auto_check {
         p.auto_check = v;
@@ -149,7 +174,8 @@ pub fn apply_install_prefs(ip: &crate::shell::InstallPrefs) {
         p.show_notes = v;
     }
     if let Some(v) = ip.prereleases {
-        p.channel = if v { Channel::Beta } else { Channel::Stable };
+        p.channel = if v { Channel::Latest } else { Channel::Stable };
+        stored.beta_notice = false;
     }
     if let Some(d) = file.parent() {
         let _ = std::fs::create_dir_all(d);
@@ -181,6 +207,16 @@ pub struct Staged {
     pub notes: String,
     #[serde(default)]
     pub size: u64,
+    /// An older stable version the user chose to install after switching to Stable.
+    #[serde(default)]
+    pub downgrade: bool,
+}
+
+impl Staged {
+    /// Still worth keeping: newer than this build, or a downgrade the user asked for.
+    fn usable(&self) -> bool {
+        if self.downgrade { newer(VERSION, &self.version) } else { newer(&self.version, VERSION) }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -221,6 +257,9 @@ pub struct Stored {
     pub dismissed: Option<String>,
     /// The last check or download error, for diagnostics; cleared by a successful step.
     pub last_error: Option<String>,
+    /// A Beta user moved to Latest Release has not yet been told that alphas are now included.
+    /// Until they answer, alphas are not offered (the old Beta behaviour continues).
+    pub beta_notice: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Default, PartialEq)]
@@ -286,6 +325,22 @@ fn now_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
 }
 
+/// Index of the newest of the offered versions (one per feed), by semantic version; the first
+/// wins a tie. The updater only offers versions newer than this build (older ones only for an
+/// explicit downgrade), so this never picks an older version.
+pub fn newest<'a>(versions: impl IntoIterator<Item = &'a str>) -> Option<usize> {
+    let mut best: Option<(usize, &str)> = None;
+    for (i, v) in versions.into_iter().enumerate() {
+        if Version::parse(v.trim_start_matches('v')).is_err() {
+            continue;
+        }
+        if best.is_none_or(|(_, b)| newer(v, b)) {
+            best = Some((i, v));
+        }
+    }
+    best.map(|(i, _)| i)
+}
+
 /// `a` newer than `b` (semver, prereleases ordered below their release).
 pub fn newer(a: &str, b: &str) -> bool {
     match (Version::parse(a.trim_start_matches('v')), Version::parse(b.trim_start_matches('v'))) {
@@ -294,21 +349,23 @@ pub fn newer(a: &str, b: &str) -> bool {
     }
 }
 
-/// The feed URLs for a channel. Alpha users also see betas and stable releases, beta users
-/// also see stable releases (the newest of all of them wins, by semantic version); stable users
-/// never see a pre-release, and beta users never see an alpha. Each operating system has
-/// its own feed (`stable-windows.json`, `beta-linux.json`, ...), so a release that only ships
-/// some platforms never points the others at a version that does not exist for them.
-pub fn feeds(channel: Channel) -> Vec<String> {
-    feeds_for(channel, std::env::consts::OS)
+/// The feed URLs for a channel. Stable reads only the stable feed: never a pre-release. Latest
+/// Release reads the alpha, beta and stable feeds and takes the newest version of all of them
+/// (semantic version), so a newly promoted stable release is offered as soon as it is the newest.
+/// `alphas: false` leaves the alpha feed out (a migrated Beta user who has not answered yet).
+/// Each operating system has its own feed (`stable-windows.json`, `beta-linux.json`, ...), so a
+/// release that only ships for some systems never reaches the others. Each feed always names the
+/// newest release of its line, so no list of releases is ever paged through.
+pub fn feeds(channel: Channel, alphas: bool) -> Vec<String> {
+    feeds_for(channel, std::env::consts::OS, alphas)
 }
 
-fn feeds_for(channel: Channel, os: &str) -> Vec<String> {
+fn feeds_for(channel: Channel, os: &str, alphas: bool) -> Vec<String> {
     let base = feed_base();
     match channel {
         Channel::Stable => vec![format!("{base}/stable-{os}.json")],
-        Channel::Beta => vec![format!("{base}/beta-{os}.json"), format!("{base}/stable-{os}.json")],
-        Channel::Alpha => vec![format!("{base}/alpha-{os}.json"), format!("{base}/beta-{os}.json"), format!("{base}/stable-{os}.json")],
+        Channel::Latest if !alphas => vec![format!("{base}/beta-{os}.json"), format!("{base}/stable-{os}.json")],
+        Channel::Latest => vec![format!("{base}/alpha-{os}.json"), format!("{base}/beta-{os}.json"), format!("{base}/stable-{os}.json")],
     }
 }
 
@@ -400,7 +457,7 @@ impl Updates {
         let kind = InstallKind::detect();
         let file = ps_profiles::paths::data_root().join("updates.json");
         let cache = ps_profiles::paths::cache_root().join("updates");
-        let stored: Stored = std::fs::read(&file).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        let stored: Stored = std::fs::read(&file).ok().and_then(|b| load_stored(&b)).unwrap_or_default();
         let status = Status { phase: if kind == InstallKind::Development { Phase::Disabled } else { Phase::Idle }, since: now_ms(), ..Default::default() };
         Arc::new(Self {
             app,
@@ -512,16 +569,16 @@ impl Updates {
                     s.just_updated = Some(Updated { from: prev, to: VERSION.into(), notes: crate::changelog::section(VERSION).unwrap_or_default() });
                 }
             }
-            if s.staged.as_ref().is_some_and(|st| !newer(&st.version, VERSION)) {
+            if s.staged.as_ref().is_some_and(|st| !st.usable()) {
                 s.staged = None;
             }
             // A beta or alpha installed from GitHub by hand (a new version on its first start)
-            // keeps receiving its own channel: without this, an alpha installed over a Stable
-            // copy would never be offered the next alpha. A later switch to a more stable
-            // channel is kept, because it happens while the version stays the same.
-            if s.last_run_version.as_deref() != Some(VERSION) && channel_of(VERSION) > s.prefs.channel {
-                log::info!("updates: {VERSION} is a {:?} build: release channel {:?} → {:?}", channel_of(VERSION), s.prefs.channel, channel_of(VERSION));
-                s.prefs.channel = channel_of(VERSION);
+            // keeps receiving pre-releases: without this, an alpha installed over a Stable copy
+            // would never be offered the next alpha. A later switch to Stable is kept, because it
+            // happens while the version stays the same.
+            if s.last_run_version.as_deref() != Some(VERSION) && track_of(VERSION) != Track::Stable && s.prefs.channel == Channel::Stable {
+                log::info!("updates: {VERSION} is a {:?} build: release channel Stable → Latest Release", track_of(VERSION));
+                s.prefs.channel = Channel::Latest;
             }
             s.last_run_version = Some(VERSION.into());
             if self.kind == InstallKind::Development { None } else { s.just_updated.clone() }
@@ -536,18 +593,18 @@ impl Updates {
 
     /// Deletes cached packages that are installed already or no longer staged.
     fn cleanup(&self) {
-        let keep = self.stored.lock().ok().and_then(|s| s.staged.clone()).filter(|st| newer(&st.version, VERSION)).map(|st| PathBuf::from(st.file));
+        let keep = self.stored.lock().ok().and_then(|s| s.staged.clone()).filter(Staged::usable).map(|st| PathBuf::from(st.file));
         prune_cache(&self.cache, keep.as_deref());
     }
 
     /// Restores a verified staged package after a restart, or discards a corrupt one.
     async fn restore_staged(&self) -> Option<Update> {
         let st = self.stored.lock().ok()?.staged.clone()?;
-        if !newer(&st.version, VERSION) {
+        if !st.usable() {
             self.edit(|s| s.staged = None);
             return None;
         }
-        let updater = self.app.updater_builder().build().ok()?;
+        let updater = self.builder(st.downgrade).build().ok()?;
         let update = updater.restore_update(st.raw.clone()).ok().flatten();
         let ok = match (&update, std::fs::read(&st.file)) {
             (Some(u), Ok(bytes)) => u.verify(&bytes).is_ok(),
@@ -623,19 +680,26 @@ impl Updates {
         r
     }
 
-    async fn fetch(&self, channel: Channel) -> Result<Option<Update>, tauri_plugin_updater::Error> {
-        let mut best: Option<Update> = None;
+    /// The updater; `downgrade` accepts only versions older than this build (an explicit
+    /// "install the latest Stable version" after leaving Latest Release). Signatures and the
+    /// signed version are checked either way.
+    fn builder(&self, downgrade: bool) -> tauri_plugin_updater::UpdaterBuilder {
+        let b = self.app.updater_builder();
+        if downgrade { b.version_comparator(|current, release| release.version < current) } else { b }
+    }
+
+    /// The newest version offered by `urls` (each feed names one release).
+    async fn fetch(&self, urls: Vec<String>, downgrade: bool) -> Result<Option<Update>, tauri_plugin_updater::Error> {
+        let mut offers: Vec<Update> = Vec::new();
         let mut last_err = None;
         let mut any_ok = false;
-        for url in feeds(channel) {
+        for url in urls {
             let url = url.parse().map_err(|_| tauri_plugin_updater::Error::ReleaseNotFound)?;
-            let updater = self.app.updater_builder().endpoints(vec![url])?.timeout(Duration::from_secs(30)).build()?;
+            let updater = self.builder(downgrade).endpoints(vec![url])?.timeout(Duration::from_secs(30)).build()?;
             match updater.check().await {
                 Ok(Some(u)) => {
                     any_ok = true;
-                    if best.as_ref().is_none_or(|b| newer(&u.version, &b.version)) {
-                        best = Some(u);
-                    }
+                    offers.push(u);
                 }
                 Ok(None) => any_ok = true,
                 Err(e) => last_err = Some(e),
@@ -643,15 +707,15 @@ impl Updates {
         }
         match (any_ok, last_err) {
             (false, Some(e)) => Err(e),
-            _ => Ok(best),
+            _ => Ok(newest(offers.iter().map(|u| u.version.as_str())).map(|i| offers.swap_remove(i))),
         }
     }
 
     async fn check_inner(&self, manual: bool) -> Result<(), bool> {
-        let channel = self.stored.lock().map(|s| s.prefs.channel).unwrap_or_default();
+        let (channel, alphas) = self.stored.lock().map(|s| (s.prefs.channel, !s.beta_notice)).unwrap_or_default();
         self.phase(Phase::Checking, None);
         self.edit(|s| s.last_check = Some(now_s()));
-        let update = match self.fetch(channel).await {
+        let update = match self.fetch(feeds(channel, alphas), false).await {
             Ok(u) => u,
             Err(tauri_plugin_updater::Error::ReleaseNotFound) => {
                 self.edit(|s| s.last_success = Some(now_s()));
@@ -685,7 +749,7 @@ impl Updates {
         });
         // Already downloaded and still valid?
         let staged = self.stored.lock().ok().and_then(|s| s.staged.clone());
-        if let Some(st) = staged.filter(|st| st.version == update.version) {
+        if let Some(st) = staged.filter(|st| st.version == update.version && !st.downgrade) {
             if std::fs::read(&st.file).ok().is_some_and(|b| update.verify(&b).is_ok()) {
                 self.set_status(|s| *s = Status { phase: Phase::Ready, version: Some(st.version), notes: Some(notes), since: now_ms(), ..Default::default() });
                 return Ok(());
@@ -695,13 +759,13 @@ impl Updates {
         let paused = paused.as_deref() == Some(update.version.as_str());
         self.set_status(|s| *s = Status { phase: Phase::Available, version: Some(update.version.clone()), notes: Some(notes.clone()), since: now_ms(), ..Default::default() });
         if self.kind.self_installs() && (manual || (auto_dl && !paused)) {
-            return self.download(update, notes).await;
+            return self.download(update, notes, false).await;
         }
         Ok(())
     }
 
     /// Downloads and verifies `update` and keeps it in the cache.
-    async fn download(&self, update: Update, notes: String) -> Result<(), bool> {
+    async fn download(&self, update: Update, notes: String, downgrade: bool) -> Result<(), bool> {
         let version = update.version.clone();
         self.set_status(|s| *s = Status { phase: Phase::Downloading, version: Some(version.clone()), notes: Some(notes.clone()), since: now_ms(), ..Default::default() });
         let mut received = 0u64;
@@ -757,11 +821,11 @@ impl Updates {
         }
         let size = bytes.len() as u64;
         self.edit(|s| {
-            s.staged = Some(Staged { version: version.clone(), file: file.to_string_lossy().into_owned(), raw: update.raw_json.clone(), notes: notes.clone(), size });
+            s.staged = Some(Staged { version: version.clone(), file: file.to_string_lossy().into_owned(), raw: update.raw_json.clone(), notes: notes.clone(), size, downgrade });
         });
         self.cleanup();
         self.set_status(|s| *s = Status { phase: Phase::Ready, version: Some(version), notes: Some(notes), received: size, total: Some(size), since: now_ms(), ..Default::default() });
-        if auto_install_for_test() {
+        if auto_install_for_test() && !downgrade {
             if let Err(e) = self.install(true).await {
                 log::error!("test auto-install failed: {e}");
             }
@@ -776,6 +840,8 @@ impl Updates {
             let changed = s.prefs.channel != p.channel;
             s.prefs = p;
             if changed {
+                // Choosing a channel answers the "now also alphas" question.
+                s.beta_notice = false;
                 // A package from the other channel is no longer what the user asked for.
                 s.staged = None;
                 s.dismissed = None;
@@ -829,12 +895,11 @@ impl Updates {
         };
         let result = if cfg!(windows) {
             let updater = self
-                .app
-                .updater_builder()
+                .builder(st.downgrade)
                 .on_before_exit(release)
                 .build()
                 .map_err(|e| e.to_string())?;
-            let u = updater.restore_update(st.raw.clone()).map_err(|e| e.to_string())?.ok_or("The update is no longer newer than this version.")?;
+            let u = updater.restore_update(st.raw.clone()).map_err(|e| e.to_string())?.ok_or(if st.downgrade { "That stable version is no longer older than this one." } else { "The update is no longer newer than this version." })?;
             // Passive NSIS install; it relaunches the app when `restart`.
             u.restart_after_install(restart).install(&bytes)
         } else {
@@ -857,6 +922,64 @@ impl Updates {
                 Err(msg)
             }
         }
+    }
+
+    /// The latest Stable version, when it is older than this build (a pre-release that has moved
+    /// ahead of Stable). `None` when Stable is not older or cannot be reached.
+    pub async fn stable_offer(&self) -> Result<Option<String>, String> {
+        if !self.checks_enabled() || track_of(VERSION) == Track::Stable {
+            return Ok(None);
+        }
+        match self.fetch(feeds(Channel::Stable, false), true).await {
+            Ok(u) => Ok(u.map(|u| u.version)),
+            Err(tauri_plugin_updater::Error::ReleaseNotFound) => Ok(None),
+            Err(e) => Err(friendly(&e)),
+        }
+    }
+
+    /// Installs the latest Stable version although it is older than this build: only after
+    /// the user chose Stable and confirmed it. Downloads, verifies (signature and signed
+    /// version), backs up the settings and restarts into it, like any update.
+    pub async fn install_stable(&self) -> Result<(), String> {
+        if !self.kind.self_installs() {
+            return Err("This copy cannot install other versions itself. Download the Stable version from the Releases page.".into());
+        }
+        if self.stored.lock().map(|s| s.prefs.channel != Channel::Stable).unwrap_or(true) {
+            return Err("Choose the Stable channel first.".into());
+        }
+        if self.busy.swap(true, Ordering::SeqCst) {
+            return Err("An update check or download is already running. Try again in a moment.".into());
+        }
+        let found = self.fetch(feeds(Channel::Stable, false), true).await;
+        let r = match found {
+            Ok(Some(update)) => {
+                let notes = update.body.clone().unwrap_or_default();
+                self.download(update, notes, true).await.map_err(|_| self.status.lock().ok().and_then(|s| s.error.clone()).unwrap_or_else(|| "The download failed.".into()))
+            }
+            Ok(None) | Err(tauri_plugin_updater::Error::ReleaseNotFound) => Err("There is no stable version older than this one to install.".into()),
+            Err(e) => Err(friendly(&e)),
+        };
+        self.busy.store(false, Ordering::SeqCst);
+        r?;
+        let r = self.install(true).await;
+        if r.is_err() {
+            // Never leave an older version waiting to be installed by itself later.
+            self.edit(|s| s.staged = s.staged.take().filter(|st| !st.downgrade));
+            self.cleanup();
+        }
+        r
+    }
+
+    /// The migrated Beta user's answer: keep Latest Release (alphas included from now on) or
+    /// go back to Stable releases only.
+    pub fn answer_beta_notice(&self, stable: bool) {
+        self.edit(|s| {
+            s.beta_notice = false;
+            if stable {
+                s.prefs.channel = Channel::Stable;
+            }
+        });
+        self.poke();
     }
 
     /// Called on exit: finishes a staged update after Later, when the user quit from the tray.
@@ -905,6 +1028,24 @@ pub async fn update_restart(u: U<'_>) -> Result<(), String> {
 }
 
 #[tauri::command]
+pub async fn update_stable_offer(u: U<'_>) -> Result<Option<String>, String> {
+    let u = u.inner().clone();
+    u.stable_offer().await
+}
+
+#[tauri::command]
+pub async fn update_install_stable(u: U<'_>) -> Result<(), String> {
+    let u = u.inner().clone();
+    u.install_stable().await
+}
+
+#[tauri::command]
+pub fn update_beta_notice(u: U<'_>, stable: bool) -> Snapshot {
+    u.answer_beta_notice(stable);
+    u.snapshot()
+}
+
+#[tauri::command]
 pub fn update_later(u: U<'_>) {
     u.dismiss();
 }
@@ -946,25 +1087,82 @@ mod tests {
 
     #[test]
     fn channels_never_mix_unless_chosen() {
-        let s = feeds_for(Channel::Stable, "windows");
-        assert_eq!(s.len(), 1);
+        let s = feeds_for(Channel::Stable, "windows", true);
+        assert_eq!(s.len(), 1, "stable users read only the stable feed");
         assert!(s[0].ends_with("/stable-windows.json") && s[0].starts_with("https://github.com/"));
-        let b = feeds_for(Channel::Beta, "linux");
-        assert!(b.iter().any(|u| u.ends_with("/beta-linux.json")) && b.iter().any(|u| u.ends_with("/stable-linux.json")));
-        assert!(feeds(Channel::Stable)[0].ends_with(&format!("-{}.json", std::env::consts::OS)));
-        assert!(!b.iter().any(|u| u.contains("alpha-")), "beta users are never offered an alpha");
-        assert_eq!(channel_of("0.3.0"), Channel::Stable);
-        assert_eq!(channel_of("0.3.0-beta.2"), Channel::Beta);
-        assert_eq!(channel_of("0.4.0-alpha.1"), Channel::Alpha);
-        assert!(Channel::Alpha > Channel::Beta && Channel::Beta > Channel::Stable);
-        let a = feeds_for(Channel::Alpha, "windows");
+        assert!(feeds(Channel::Stable, true)[0].ends_with(&format!("-{}.json", std::env::consts::OS)));
+        let a = feeds_for(Channel::Latest, "windows", true);
         for f in ["alpha-windows.json", "beta-windows.json", "stable-windows.json"] {
-            assert!(a.iter().any(|u| u.ends_with(f)), "alpha users see {f}");
+            assert!(a.iter().any(|u| u.ends_with(f)), "Latest Release reads {f}");
         }
+        let b = feeds_for(Channel::Latest, "linux", false);
+        assert!(b.iter().any(|u| u.ends_with("/beta-linux.json")) && b.iter().any(|u| u.ends_with("/stable-linux.json")));
+        assert!(!b.iter().any(|u| u.contains("alpha-")), "a migrated Beta user who has not answered is not offered an alpha");
+        assert_eq!(track_of("0.3.0"), Track::Stable);
+        assert_eq!(track_of("0.3.0-beta.2"), Track::Beta);
+        assert_eq!(track_of("0.3.0-rc.1"), Track::Beta);
+        assert_eq!(track_of("0.4.0-alpha.1"), Track::Alpha);
         assert!(newer("0.4.0-alpha.1", "0.3.0-beta.1"), "an alpha of the next version is newer than the current beta");
         assert!(newer("0.3.0-beta.1", "0.3.0-alpha.9"), "beta after alpha of the same version");
         assert!(newer("0.3.0-alpha.10", "0.3.0-alpha.9"), "numeric, not alphabetical");
         assert!(!newer("0.3.0-beta.2", "0.4.0-alpha.1"), "a later beta of an older version is no update for an alpha");
+    }
+
+    /// The example from the request: what each choice receives, and promotions later on.
+    #[test]
+    fn latest_release_takes_the_newest_of_all_lines() {
+        // Offers in feed order: alpha, beta, stable.
+        fn pick<'a>(offers: &[&'a str]) -> Option<&'a str> {
+            newest(offers.iter().copied()).map(|i| offers[i])
+        }
+        assert_eq!(pick(&["0.4.0-alpha.5", "0.3.0-beta.1", "0.2.1"]), Some("0.4.0-alpha.5"));
+        // 0.4.0 stable is published: newer than its own alphas.
+        assert_eq!(pick(&["0.4.0-alpha.5", "0.3.0-beta.1", "0.4.0"]), Some("0.4.0"));
+        // Then 0.5.0-alpha.1.
+        assert_eq!(pick(&["0.5.0-alpha.1", "0.3.0-beta.1", "0.4.0"]), Some("0.5.0-alpha.1"));
+        // A beta overtakes an older alpha line.
+        assert_eq!(pick(&["0.4.0-alpha.5", "0.5.0-beta.1", "0.4.0"]), Some("0.5.0-beta.1"));
+        // Numeric pre-release order, not text order.
+        assert_eq!(pick(&["0.4.0-alpha.10", "0.4.0-alpha.9"]), Some("0.4.0-alpha.10"));
+        // Unreadable versions are ignored; nothing offered, nothing picked.
+        assert_eq!(pick(&["garbage", "0.2.1"]), Some("0.2.1"));
+        assert_eq!(pick(&[]), None);
+        // Stable reads only the stable feed: 0.2.1, whatever the pre-releases are.
+        assert_eq!(feeds_for(Channel::Stable, "windows", true).len(), 1);
+        // Never older: an offer is only made when newer than the running build.
+        assert!(!newer("0.2.1", "0.4.0-alpha.5") && !newer("0.4.0-alpha.5", "0.4.0"));
+    }
+
+    #[test]
+    fn three_channel_preferences_migrate() {
+        let read = |j: &str| load_stored(j.as_bytes()).unwrap();
+        let s = read(r#"{"prefs":{"channel":"stable"},"history":[{"from":"0.1.0","to":"0.2.0","at":1,"outcome":"installed"}]}"#);
+        assert_eq!(s.prefs.channel, Channel::Stable);
+        assert!(!s.beta_notice && s.history.len() == 1, "nothing else changes");
+        let b = read(r#"{"prefs":{"channel":"beta","auto_download":false}}"#);
+        assert_eq!(b.prefs.channel, Channel::Latest);
+        assert!(b.beta_notice, "Beta users are told that alphas are now included");
+        assert!(!b.prefs.auto_download, "other preferences are kept");
+        let a = read(r#"{"prefs":{"channel":"alpha"}}"#);
+        assert_eq!(a.prefs.channel, Channel::Latest);
+        assert!(!a.beta_notice, "Alpha users already received alphas");
+        // Written back as "latest", and read again without a second notice.
+        let again = read(&serde_json::to_string(&Stored { beta_notice: false, ..b }).unwrap());
+        assert_eq!(again.prefs.channel, Channel::Latest);
+        assert!(!again.beta_notice);
+        assert_eq!(serde_json::to_value(Channel::Latest).unwrap(), "latest");
+        // Garbage is ignored rather than trusted.
+        assert!(load_stored(b"not json").is_none());
+    }
+
+    #[test]
+    fn staged_downgrades_are_kept_only_when_asked_for() {
+        let st = |v: &str, downgrade: bool| Staged { version: v.into(), file: String::new(), raw: serde_json::Value::Null, notes: String::new(), size: 0, downgrade };
+        assert!(st("999.0.0", false).usable(), "a newer version is kept");
+        assert!(!st("0.0.1", false).usable(), "an older version is never kept by itself");
+        assert!(st("0.0.1", true).usable(), "an older version the user chose is kept");
+        assert!(!st(VERSION, true).usable(), "the running version is never a downgrade");
+        assert!(!st("999.0.0", true).usable(), "a 'downgrade' that is newer is invalid");
     }
 
     #[test]
@@ -987,7 +1185,7 @@ mod tests {
     #[test]
     fn stored_state_reads_older_files_with_defaults() {
         let s: Stored = serde_json::from_str(r#"{"prefs":{"channel":"beta"}}"#).unwrap();
-        assert_eq!(s.prefs.channel, Channel::Beta);
+        assert_eq!(s.prefs.channel, Channel::Latest);
         assert!(s.prefs.auto_check && s.prefs.auto_download && s.prefs.install_on_quit);
         let empty: Stored = serde_json::from_str("{}").unwrap();
         assert_eq!(empty.prefs.channel, Channel::Stable, "stable is the default channel");

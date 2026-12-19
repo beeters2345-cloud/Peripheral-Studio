@@ -19,6 +19,12 @@ into its GitHub release notes and into the in-app "What's new" notice.
 ### Not yet available
 - Integrations: shown as planned only. Community packages cannot run code, so integrations wait for a sandbox.
 
+### Changed (release channels)
+- Settings › Updates › Release channel now offers two choices: **Stable** (fully tested releases only) and **Latest Release** (the newest version published, whether alpha, beta or stable, chosen by semantic version). GitHub still publishes stable, beta and alpha releases; the installed version shows its Alpha or Beta badge.
+- Existing preferences move over automatically: Stable stays Stable, Alpha becomes Latest Release, and Beta becomes Latest Release after a one-time notice that alphas are now included, with the option to choose Stable (until you answer, only betas and stable releases are offered). Settings, profiles and calibration are unchanged.
+- Choosing Latest Release asks for confirmation. Choosing Stable on a beta or alpha offers to install the latest Stable version, even when that is older; it is never installed without your confirmation, and your settings are backed up first.
+- The downloads page reads every page of GitHub's release list, so older stable releases stay listed after many pre-releases.
+
 ### Fixed (RGB performance)
 - AULA F75 Max: animations were slow, jerky and uneven. A frame offered while the keyboard was still within its frame time was treated as sent and thrown away, and the frame time was counted from the end of the previous write instead of its start, so the keyboard showed about one frame every 150 ms. Frames are now kept until the keyboard is ready and paced start to start: about 14 frames per second at even steps (measured on a simulated link with the reference driver's timings; the keyboard itself still needs a re-test).
 - Lower background CPU use: a device's output thread now sleeps until a new frame is ready instead of checking every millisecond (the Naga Pro's output thread used 1.6 % of a CPU core in the tray on 0.4.0-alpha.1).
