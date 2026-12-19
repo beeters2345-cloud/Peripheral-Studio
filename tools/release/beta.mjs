@@ -1,6 +1,6 @@
 // Beta releases: the next version number, the release commit's files, and the release notes.
 //
-//   node tools/release/beta.mjs next                 → e.g. 0.3.0-beta.2 (from Cargo.toml and git tags)
+//   node tools/release/beta.mjs next [beta|alpha]    → e.g. 0.3.0-beta.2 or 0.4.0-alpha.1 (from Cargo.toml and git tags)
 //   node tools/release/beta.mjs stamp <version>      → writes the version into Cargo.toml, app/package.json
 //                                                      and CHANGELOG.md (a "## [<version>]" section built
 //                                                      from the notes), for the tagged release commit only
@@ -34,17 +34,39 @@ function tags() {
   return git("tag", "--list", "v*").split("\n").filter(Boolean);
 }
 
-export function nextBeta(version, existing) {
-  const v = parse(version);
-  let base;
-  if (v.pre) base = `${v.major}.${v.minor}.${v.patch}`;
-  else if (existing.includes(`v${version}`)) base = `${v.major}.${v.minor + 1}.0`;
-  else base = version;
-  const n = existing
-    .map((t) => new RegExp(`^v${base.replace(/\./g, "\\.")}-beta\\.(\\d+)$`).exec(t))
+const numbered = (existing, base, channel) =>
+  existing
+    .map((t) => new RegExp(`^v${base.replace(/\./g, "\\.")}-${channel}\\.(\\d+)$`).exec(t))
     .filter(Boolean)
     .map((m) => +m[1]);
+
+/** The version betas currently lead up to: the next minor after the last stable release. */
+function betaBase(version, existing) {
+  const v = parse(version);
+  if (v.pre) return `${v.major}.${v.minor}.${v.patch}`;
+  if (existing.includes(`v${version}`)) return `${v.major}.${v.minor + 1}.0`;
+  return version;
+}
+
+export function nextBeta(version, existing) {
+  const base = betaBase(version, existing);
+  const n = numbered(existing, base, "beta");
   return `${base}-beta.${n.length ? Math.max(...n) + 1 : 1}`;
+}
+
+/**
+ * Alphas are always newer than every published beta, so alpha users are offered each new alpha
+ * (semantic versions order X.Y.Z-alpha before X.Y.Z-beta). While betas of X.Y.0 are out, alphas
+ * are X.(Y+1).0-alpha.N; before the first beta of a version, alphas share its number.
+ */
+export function nextAlpha(version, existing) {
+  let base = betaBase(version, existing);
+  if (numbered(existing, base, "beta").length) {
+    const b = parse(base);
+    base = `${b.major}.${b.minor + 1}.0`;
+  }
+  const n = numbered(existing, base, "alpha");
+  return `${base}-alpha.${n.length ? Math.max(...n) + 1 : 1}`;
 }
 
 /** The release tag before this one (any version tag older than `version`, by semver). */
@@ -139,7 +161,11 @@ export function notes(version, prev) {
   }
   const hw = checklist();
   const out = [];
-  out.push(`**Beta ${version}** — a preview for testing. ${prev ? `Changes since ${prev}.` : "First beta."} Installed copies on the Beta channel update to it automatically; Stable users are not offered it.`);
+  if (/-alpha/.test(version)) {
+    out.push(`**Alpha ${version}** — an experimental build: new features and hardware drivers that may be unfinished or unstable. ${prev ? `Changes since ${prev}.` : ""} Installed copies on the Alpha channel update to it automatically; Beta and Stable users are not offered it.`);
+  } else {
+    out.push(`**Beta ${version}** — a preview for testing. ${prev ? `Changes since ${prev}.` : "First beta."} Installed copies on the Beta or Alpha channel update to it automatically; Stable users are not offered it.`);
+  }
   out.push("");
   for (const [k, title] of SECTIONS) {
     if (!by[k].length) continue;
@@ -158,7 +184,7 @@ export function notes(version, prev) {
   for (const r of hw.unverified) out.push(`- Not yet tested on the device: ${r}.`);
   out.push("");
   out.push("### Known issues and remaining limitations");
-  out.push("- Beta builds are previews: report problems with Settings › Diagnostics › Copy report.");
+  out.push(`- ${/-alpha/.test(version) ? "Alpha builds are experimental" : "Beta builds are previews"}: report problems with Settings › Diagnostics › Copy report.`);
   for (const b of hw.blocked) out.push(`- ${b}`);
   out.push("");
   return out.join("\n");
@@ -195,12 +221,12 @@ function stamp(version) {
 
 function main() {
   const [cmd, ...a] = process.argv.slice(2);
-  if (cmd === "next") console.log(nextBeta(cargoVersion(), tags()));
+  if (cmd === "next") console.log((a[0] === "alpha" ? nextAlpha : nextBeta)(cargoVersion(), tags()));
   else if (cmd === "stamp") stamp(a[0]);
   else if (cmd === "notes") process.stdout.write(notes(a[0], a[1] ?? previousTag(a[0], tags())));
   else if (cmd === "previous") console.log(previousTag(a[0], tags()) ?? "");
   else {
-    console.error("usage: next | stamp <version> | notes <version> [prev] | previous <version>");
+    console.error("usage: next [beta|alpha] | stamp <version> | notes <version> [prev] | previous <version>");
     process.exit(2);
   }
 }

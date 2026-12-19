@@ -17,7 +17,7 @@ use ps_core::{Adapter, Collection, Connection, DeviceInfo, Error, Identity, Ligh
 use ps_devices::{Definition, Protocol};
 use ps_hid::FeatureChannel;
 
-pub use device::{Sonix, Timing};
+pub use device::{FrameResult, Sonix, Timing};
 
 pub const OFFICIAL_APP: &str = "aula f75 max.exe";
 pub const CONFIG_PAGE: u16 = 0xFF13;

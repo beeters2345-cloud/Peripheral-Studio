@@ -46,7 +46,7 @@ export function TabStrip({ tabs, active, devices, onSelect, beta }: {
           </button>
         );
       })}
-      {beta && <span className="beta-badge" title={beta}>Beta</span>}
+      {beta && <span className="beta-badge" title={beta}>{beta.startsWith("Alpha") ? "Alpha" : "Beta"}</span>}
       <div className="drag" data-tauri-drag-region />
       <div className="winctl">
         <button aria-label="Minimize" onClick={() => win.minimize()}><Minimize /></button>

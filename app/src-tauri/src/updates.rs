@@ -41,12 +41,25 @@ const HISTORY: usize = 20;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
+/// Ordered from the most stable to the most experimental.
 pub enum Channel {
     #[default]
     Stable,
     Beta,
+    /// Experimental builds; also offered betas and stable releases (the newest of all wins).
+    Alpha,
+}
+
+/// The channel a version is published on: `0.4.0-alpha.1` alpha, `0.3.0-beta.2` beta,
+/// `0.3.0` stable. Any other pre-release counts as alpha.
+pub fn channel_of(version: &str) -> Channel {
+    match version.split_once('-').map(|(_, pre)| pre.split('.').next().unwrap_or("").to_ascii_lowercase()) {
+        None => Channel::Stable,
+        Some(p) if p == "beta" || p == "rc" => Channel::Beta,
+        Some(_) => Channel::Alpha,
+    }
 }
 
 /// How this copy was installed; decides what the updater may do.
@@ -281,8 +294,9 @@ pub fn newer(a: &str, b: &str) -> bool {
     }
 }
 
-/// The feed URLs for a channel, in order of preference. Beta users also see stable releases
-/// (the newest of both wins); stable users never see a pre-release. Each operating system has
+/// The feed URLs for a channel. Alpha users also see betas and stable releases, beta users
+/// also see stable releases (the newest of all of them wins, by semantic version); stable users
+/// never see a pre-release, and beta users never see an alpha. Each operating system has
 /// its own feed (`stable-windows.json`, `beta-linux.json`, ...), so a release that only ships
 /// some platforms never points the others at a version that does not exist for them.
 pub fn feeds(channel: Channel) -> Vec<String> {
@@ -294,6 +308,7 @@ fn feeds_for(channel: Channel, os: &str) -> Vec<String> {
     match channel {
         Channel::Stable => vec![format!("{base}/stable-{os}.json")],
         Channel::Beta => vec![format!("{base}/beta-{os}.json"), format!("{base}/stable-{os}.json")],
+        Channel::Alpha => vec![format!("{base}/alpha-{os}.json"), format!("{base}/beta-{os}.json"), format!("{base}/stable-{os}.json")],
     }
 }
 
@@ -499,6 +514,14 @@ impl Updates {
             }
             if s.staged.as_ref().is_some_and(|st| !newer(&st.version, VERSION)) {
                 s.staged = None;
+            }
+            // A beta or alpha installed from GitHub by hand (a new version on its first start)
+            // keeps receiving its own channel: without this, an alpha installed over a Stable
+            // copy would never be offered the next alpha. A later switch to a more stable
+            // channel is kept, because it happens while the version stays the same.
+            if s.last_run_version.as_deref() != Some(VERSION) && channel_of(VERSION) > s.prefs.channel {
+                log::info!("updates: {VERSION} is a {:?} build: release channel {:?} → {:?}", channel_of(VERSION), s.prefs.channel, channel_of(VERSION));
+                s.prefs.channel = channel_of(VERSION);
             }
             s.last_run_version = Some(VERSION.into());
             if self.kind == InstallKind::Development { None } else { s.just_updated.clone() }
@@ -929,6 +952,19 @@ mod tests {
         let b = feeds_for(Channel::Beta, "linux");
         assert!(b.iter().any(|u| u.ends_with("/beta-linux.json")) && b.iter().any(|u| u.ends_with("/stable-linux.json")));
         assert!(feeds(Channel::Stable)[0].ends_with(&format!("-{}.json", std::env::consts::OS)));
+        assert!(!b.iter().any(|u| u.contains("alpha-")), "beta users are never offered an alpha");
+        assert_eq!(channel_of("0.3.0"), Channel::Stable);
+        assert_eq!(channel_of("0.3.0-beta.2"), Channel::Beta);
+        assert_eq!(channel_of("0.4.0-alpha.1"), Channel::Alpha);
+        assert!(Channel::Alpha > Channel::Beta && Channel::Beta > Channel::Stable);
+        let a = feeds_for(Channel::Alpha, "windows");
+        for f in ["alpha-windows.json", "beta-windows.json", "stable-windows.json"] {
+            assert!(a.iter().any(|u| u.ends_with(f)), "alpha users see {f}");
+        }
+        assert!(newer("0.4.0-alpha.1", "0.3.0-beta.1"), "an alpha of the next version is newer than the current beta");
+        assert!(newer("0.3.0-beta.1", "0.3.0-alpha.9"), "beta after alpha of the same version");
+        assert!(newer("0.3.0-alpha.10", "0.3.0-alpha.9"), "numeric, not alphabetical");
+        assert!(!newer("0.3.0-beta.2", "0.4.0-alpha.1"), "a later beta of an older version is no update for an alpha");
     }
 
     #[test]

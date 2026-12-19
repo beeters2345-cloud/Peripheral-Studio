@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Download Peripheral Studio</title>
+<meta name="description" content="Download Peripheral Studio: Stable, Beta and Alpha releases for Windows.">
+<link rel="icon" href="icon.png">
+<style>
+  /* The app's own tokens (app/src/styles/tokens.css). */
+  :root {
+    --bg-chrome: #191919; --bg-content: #222222; --bg-card: #111111; --bg-card-hover: #161616;
+    --dot: rgba(255, 255, 255, 0.07); --line: #2e2e2e; --line-strong: #444444;
+    --text: #ffffff; --text-2: #b4b4b4; --text-3: #727272; --accent: #ffffff; --danger: #e5484d;
+    --font: "Segoe UI Variable Text", "Segoe UI", Roboto, system-ui, sans-serif;
+    --fs-xs: 11px; --fs-sm: 12px; --fs-md: 13px; --fs-lg: 15px; --tracking: 0.04em; --radius: 2px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg-content); color: var(--text); font-family: var(--font); font-size: var(--fs-md);
+    -webkit-font-smoothing: antialiased; min-height: 100vh;
+    background-image: radial-gradient(var(--dot) 1px, transparent 1px); background-size: 16px 16px;
+  }
+  a { color: var(--text); }
+  header { background: var(--bg-chrome); height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 20px; }
+  header img { width: 18px; height: 18px; }
+  header .name { letter-spacing: var(--tracking); text-transform: uppercase; font-size: var(--fs-sm); }
+  header nav { margin-left: auto; display: flex; gap: 18px; }
+  header nav a { color: var(--text-2); text-decoration: none; font-size: var(--fs-sm); letter-spacing: var(--tracking); text-transform: uppercase; }
+  header nav a:hover { color: var(--text); }
+  main { max-width: 980px; margin: 0 auto; padding: 36px 20px 60px; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 6px; }
+  .lead { color: var(--text-2); margin: 0 0 28px; line-height: 1.5; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--bg-card); border-radius: var(--radius); padding: 22px 24px; display: flex; flex-direction: column; min-height: 100%; border: 1px solid transparent; }
+  .card.primary { border-color: var(--line-strong); }
+  .card-title { font-size: var(--fs-sm); letter-spacing: var(--tracking); text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+  .badge { font-size: var(--fs-xs); letter-spacing: var(--tracking); text-transform: uppercase; padding: 1px 6px; border: 1px solid var(--line-strong); border-radius: 3px; color: var(--text-2); }
+  .card p { color: var(--text-2); line-height: 1.5; margin: 10px 0 0; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 16px 0 0; font-size: var(--fs-sm); }
+  dt { color: var(--text-3); }
+  dd { margin: 0; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 16px; margin-top: 18px;
+    border: 1px solid var(--line-strong); border-radius: var(--radius); text-decoration: none; font-size: var(--fs-sm);
+    letter-spacing: var(--tracking); text-transform: uppercase; color: var(--text);
+  }
+  .btn:hover { background: var(--bg-card-hover); border-color: var(--text-2); }
+  .btn.primary { background: var(--accent); color: #000; border-color: var(--accent); }
+  .btn.primary:hover { background: #e6e6e6; }
+  .links { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 12px; font-size: var(--fs-sm); }
+  .links a { color: var(--text-2); }
+  .links a:hover { color: var(--text); }
+  .issues { margin: 14px 0 0; padding: 10px 12px; background: var(--bg-content); border-left: 2px solid var(--text-3); font-size: var(--fs-sm); color: var(--text-2); }
+  .issues ul { margin: 6px 0 0; padding-left: 18px; }
+  .issues li { margin: 2px 0; }
+  details { margin-top: 12px; font-size: var(--fs-sm); }
+  summary { cursor: pointer; color: var(--text-2); }
+  details ul { list-style: none; padding: 0; margin: 8px 0 0; }
+  details li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+  details li span { color: var(--text-3); }
+  .empty { color: var(--text-3); }
+  .spacer { flex: 1; }
+  footer { color: var(--text-3); font-size: var(--fs-sm); margin-top: 28px; line-height: 1.6; }
+  .err { color: var(--danger); }
+</style>
+</head>
+<body>
+<header>
+  <img src="icon.png" alt="">
+  <span class="name">Peripheral Studio</span>
+  <nav>
+    <a href="https://github.com/beeters2345-cloud/Peripheral-Studio">GitHub</a>
+    <a href="https://github.com/beeters2345-cloud/Peripheral-Studio/releases">All releases</a>
+  </nav>
+</header>
+<main>
+  <h1>Download Peripheral Studio</h1>
+  <p class="lead">Lighting and settings for your keyboards, mice and mousepads. Choose a release channel: the app stays on it and updates itself automatically (Settings › Updates › Release channel).</p>
+  <div class="grid">
+    <section class="card primary" id="stable" aria-live="polite"></section>
+    <section class="card" id="beta" aria-live="polite"></section>
+    <section class="card" id="alpha" aria-live="polite"></section>
+  </div>
+  <p id="status" class="lead" style="margin-top:18px"></p>
+  <footer>
+    Windows is the main platform; Linux and macOS packages are betas. Installers are not code-signed yet, so Windows SmartScreen may ask before the first start.
+    Every update package is signed and checked by the app before it installs. This page reads the
+    <a href="https://github.com/beeters2345-cloud/Peripheral-Studio/releases">GitHub Releases</a> list each time it opens.
+  </footer>
+</main>
+<script>
+"use strict";
+const REPO = "beeters2345-cloud/Peripheral-Studio";
+const CHANNELS = {
+  stable: { title: "Stable", badge: "Recommended", text: "Fully tested releases for everyday use. The best choice for most people.", label: "Download Stable" },
+  beta: { title: "Beta", badge: "Early access", text: "Upcoming features, improvements and hardware support before their stable release. Some bugs may be present.", label: "Download Beta" },
+  alpha: { title: "Alpha", badge: "Experimental", text: "The newest builds, unfinished features and experimental hardware drivers. May contain significant bugs or instability.", label: "Download Alpha" },
+};
+
+function channelOf(r) {
+  const t = r.tag_name || "";
+  if (!/^v\d+\.\d+\.\d+/.test(t)) return null;           // e.g. the update-feed release
+  if (/-alpha\b/i.test(t)) return "alpha";
+  if (/-(beta|rc)\b/i.test(t)) return "beta";
+  if (t.includes("-")) return "alpha";
+  return r.prerelease ? "beta" : "stable";
+}
+
+function parse(v) {
+  const m = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.]+))?/.exec(v);
+  return m ? { n: [+m[1], +m[2], +m[3]], pre: m[4] || null } : null;
+}
+// Semantic version order (numeric parts compared as numbers, a release after its pre-releases).
+function newer(a, b) {
+  const x = parse(a), y = parse(b);
+  if (!x || !y) return false;
+  for (let i = 0; i < 3; i++) if (x.n[i] !== y.n[i]) return x.n[i] > y.n[i];
+  if (x.pre === y.pre) return false;
+  if (x.pre === null) return true;
+  if (y.pre === null) return false;
+  const xs = x.pre.split("."), ys = y.pre.split(".");
+  for (let i = 0; i < Math.max(xs.length, ys.length); i++) {
+    if (xs[i] === undefined) return false;
+    if (ys[i] === undefined) return true;
+    const xn = /^\d+$/.test(xs[i]), yn = /^\d+$/.test(ys[i]);
+    if (xn && yn && +xs[i] !== +ys[i]) return +xs[i] > +ys[i];
+    if (xn !== yn) return yn;
+    if (xs[i] !== ys[i]) return xs[i] > ys[i];
+  }
+  return false;
+}
+
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") e.className = v; else e.setAttribute(k, v);
+  }
+  for (const k of kids) if (k !== null && k !== undefined) e.append(k);
+  return e;
+}
+
+function windowsInstaller(r) {
+  return (r.assets || []).find((a) => /setup.*\.exe$/i.test(a.name) && !/^update-/i.test(a.name)) || null;
+}
+
+/** The release's "Known issues" list (plain text), at most six items. */
+function knownIssues(r) {
+  const body = r.body || "";
+  const m = /^#{2,4}\s*Known issues[^\n]*\n([\s\S]*?)(?=^#{1,4}\s|$(?![\s\S]))/im.exec(body);
+  if (!m) return [];
+  return m[1].split("\n").map((l) => l.trim()).filter((l) => /^[-*]\s+/.test(l)).map((l) => l.replace(/^[-*]\s+/, "").replace(/[*_`]/g, "")).slice(0, 6);
+}
+
+const date = (s) => new Date(s).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+
+function render(id, releases) {
+  const c = CHANNELS[id];
+  const box = document.getElementById(id);
+  box.replaceChildren();
+  box.append(el("div", { class: "card-title" }, c.title, el("span", { class: "badge" }, c.badge)));
+  box.append(el("p", {}, c.text));
+  const list = releases.slice().sort((a, b) => (newer(a.tag_name, b.tag_name) ? -1 : 1));
+  const latest = list[0];
+  if (!latest) {
+    box.append(el("p", { class: "empty" }, `No ${c.title.toLowerCase()} release has been published yet.`));
+    return;
+  }
+  const exe = windowsInstaller(latest);
+  box.append(el("dl", {},
+    el("dt", {}, "Latest version"), el("dd", {}, latest.tag_name.replace(/^v/, "")),
+    el("dt", {}, "Released"), el("dd", {}, date(latest.published_at || latest.created_at)),
+    el("dt", {}, "Stability"), el("dd", {}, c.badge),
+    el("dt", {}, "Platform"), el("dd", {}, "Windows 10 and 11 (64-bit)")));
+  const issues = knownIssues(latest);
+  if (issues.length) {
+    box.append(el("div", { class: "issues" }, "Known issues", el("ul", {}, ...issues.map((i) => el("li", {}, i)))));
+  }
+  box.append(el("div", { class: "spacer" }));
+  if (exe) {
+    box.append(el("a", { class: id === "stable" ? "btn primary" : "btn", href: exe.browser_download_url }, `${c.label} for Windows`));
+    box.append(el("div", { class: "links" },
+      el("a", { href: latest.html_url }, "Release notes"),
+      el("span", { style: "color:var(--text-3)" }, `${exe.name} · ${(exe.size / 1048576).toFixed(1)} MB`)));
+  } else {
+    box.append(el("a", { class: "btn", href: latest.html_url }, "Open the release"));
+  }
+  if (list.length > 1) {
+    box.append(el("details", {}, el("summary", {}, `Previous ${c.title.toLowerCase()} versions (${list.length - 1})`),
+      el("ul", {}, ...list.slice(1, 16).map((r) => el("li", {}, el("a", { href: r.html_url }, r.tag_name.replace(/^v/, "")), el("span", {}, date(r.published_at || r.created_at)))))));
+  }
+}
+
+async function load() {
+  const status = document.getElementById("status");
+  for (const id of Object.keys(CHANNELS)) render(id, []);
+  status.textContent = "Loading releases…";
+  try {
+    const res = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=100`, { headers: { Accept: "application/vnd.github+json" } });
+    if (!res.ok) throw new Error(res.status === 403 ? "GitHub's request limit was reached" : `GitHub answered ${res.status}`);
+    const all = (await res.json()).filter((r) => !r.draft);
+    const by = { stable: [], beta: [], alpha: [] };
+    for (const r of all) { const ch = channelOf(r); if (ch) by[ch].push(r); }
+    for (const id of Object.keys(by)) render(id, by[id]);
+    status.textContent = "";
+  } catch (e) {
+    status.replaceChildren(el("span", { class: "err" }, `Could not load the release list (${e.message}). `),
+      el("a", { href: `https://github.com/${REPO}/releases` }, "Open the Releases page instead"));
+  }
+}
+load();
+</script>
+</body>
+</html>

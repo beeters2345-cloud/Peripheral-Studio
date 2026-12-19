@@ -1,7 +1,8 @@
-# Every push to the `beta` branch becomes a beta prerelease (vX.Y.Z-beta.N), or nothing if any
-# step fails: nothing broken is published.
+# Every push to the `alpha` or `beta` branch becomes a prerelease of that channel
+# (vX.Y.Z-alpha.N or vX.Y.Z-beta.N), or nothing if any step fails: nothing broken is published.
+# Stable releases are never made here: they need a deliberate run of release.yml.
 #
-#   1. version   next beta number (tools/release/beta.mjs next); a release commit on top of the
+#   1. version   next number of the channel (tools/release/beta.mjs next alpha|beta); a release commit on top of the
 #                pushed commit stamps it into Cargo.toml, app/package.json and CHANGELOG.md (with
 #                notes generated from the changes since the previous release). Only the tag
 #                points at that commit: the beta branch itself is never rewritten.
@@ -10,14 +11,14 @@
 #                macOS beta packages, signed update packages (build-installers.yml).
 #   4. publish   a GitHub prerelease, never marked latest: the installers, the Windows update
 #                package with its signature, and SHA256SUMS.txt. Then the beta feeds that
-#                installed copies on the Beta channel read (publish-feed.yml); Stable feeds are
-#                never touched by a beta.
+#                installed copies on that channel read (publish-feed.yml); an alpha updates only
+#                the alpha feeds and a beta only the beta feeds. Stable feeds are never touched.
 # A failed run deletes its tag again.
-name: Beta release
+name: Prerelease (alpha / beta)
 
 on:
   push:
-    branches: [beta]
+    branches: [alpha, beta]
     paths-ignore:
       - "**.md"
       - "docs/**"
@@ -28,8 +29,10 @@ on:
 permissions:
   contents: read
 
+# One run at a time per channel (version numbers are never handed out twice); pushes that
+# arrive meanwhile queue up and build the newest commit.
 concurrency:
-  group: beta-release
+  group: prerelease-${{ github.ref_name }}
   cancel-in-progress: false
 
 env:
@@ -44,6 +47,7 @@ jobs:
     outputs:
       version: ${{ steps.v.outputs.version }}
       tag: ${{ steps.v.outputs.tag }}
+      channel: ${{ steps.v.outputs.channel }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -56,7 +60,12 @@ jobs:
         run: |
           set -e
           git fetch --tags --force
-          v=$(node tools/release/beta.mjs next)
+          case "$GITHUB_REF_NAME" in
+            alpha) channel=alpha ;;
+            beta) channel=beta ;;
+            *) echo "::error::prereleases are made from the alpha and beta branches only"; exit 1 ;;
+          esac
+          v=$(node tools/release/beta.mjs next "$channel")
           tag="v$v"
           echo "Beta $v from $(git rev-parse --short HEAD)"
           node tools/release/beta.mjs stamp "$v"
@@ -65,13 +74,14 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Cargo.toml Cargo.lock app/package.json CHANGELOG.md
           git commit -q -m "Release $v"
-          git tag -a "$tag" -m "Peripheral Studio $v (beta)"
+          git tag -a "$tag" -m "Peripheral Studio $v ($channel)"
           git push origin "$tag"
           echo "version=$v" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v4
         with:
-          name: beta-notes
+          name: prerelease-notes
           path: beta-notes.md
 
   test:
@@ -140,6 +150,7 @@ jobs:
     env:
       V: ${{ needs.version.outputs.version }}
       TAG: ${{ needs.version.outputs.tag }}
+      CHANNEL: ${{ needs.version.outputs.channel }}
       REPO: ${{ github.repository }}
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -157,14 +168,18 @@ jobs:
           merge-multiple: true
       - uses: actions/download-artifact@v4
         with:
-          name: beta-notes
+          name: prerelease-notes
       - name: Downloads, checksums, signatures and notes
         run: |
           set -e
           test -s dist/PeripheralStudio-Setup.exe || { echo "::error::the Windows installer is missing; nothing is published"; exit 1; }
           test -s dist/update-windows-x64-setup.exe.sig || { echo "::error::the Windows update package is not signed; nothing is published"; exit 1; }
           mkdir -p public updates
-          for f in PeripheralStudio-Setup.exe PeripheralStudio.deb PeripheralStudio.dmg; do [ -f "dist/$f" ] && cp "dist/$f" public/; done
+          # Versioned names, so downloads of different channels are never confused.
+          setup="Peripheral-Studio-Setup-$V.exe"; deb="Peripheral-Studio-$V.deb"; dmg="Peripheral-Studio-$V.dmg"
+          cp dist/PeripheralStudio-Setup.exe "public/$setup"
+          [ -f dist/PeripheralStudio.deb ] && cp dist/PeripheralStudio.deb "public/$deb"
+          [ -f dist/PeripheralStudio.dmg ] && cp dist/PeripheralStudio.dmg "public/$dmg"
           cp dist/update-* updates/
           node tools/release/release.mjs stage "$V" updates
           node tools/release/release.mjs manifest "$V" updates "https://github.com/$REPO/releases/download/update-feed" > "updates/release-$V.json"
@@ -175,13 +190,17 @@ jobs:
           (cd public && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
           dl="https://github.com/$REPO/releases/download/$TAG"
           {
-            echo "> **Beta.** A preview for testing, not the stable release. Settings › Updates › Release channel › Beta keeps you on betas; Stable users are never offered them."
+            if [ "$CHANNEL" = alpha ]; then
+              echo "> **Alpha — experimental.** Newly implemented features and hardware drivers that may be unfinished or unstable. Installing it sets Settings › Updates › Release channel to Alpha, so later alphas (and newer betas and stable releases) arrive automatically. Beta and Stable users are never offered alphas."
+            else
+              echo "> **Beta — early access.** A preview for testing, not the stable release. Installing it sets Settings › Updates › Release channel to Beta, so later betas (and newer stable releases) arrive automatically. Stable users are never offered them."
+            fi
             echo
             echo "| | Download |"
             echo "|---|---|"
-            echo "| **Windows** | [**PeripheralStudio-Setup.exe**]($dl/PeripheralStudio-Setup.exe) |"
-            [ -f public/PeripheralStudio.deb ] && echo "| Linux (beta platform) | [PeripheralStudio.deb]($dl/PeripheralStudio.deb) |"
-            [ -f public/PeripheralStudio.dmg ] && echo "| macOS (beta platform) | [PeripheralStudio.dmg]($dl/PeripheralStudio.dmg) |"
+            echo "| **Windows** | [**$setup**]($dl/$setup) |"
+            [ -f "public/$deb" ] && echo "| Linux (beta platform) | [$deb]($dl/$deb) |"
+            [ -f "public/$dmg" ] && echo "| macOS (beta platform) | [$dmg]($dl/$dmg) |"
             echo
             echo "Checksums: [SHA256SUMS.txt]($dl/SHA256SUMS.txt). The update package's \`.sig\` is its minisign signature (the app checks it before installing)."
             echo
@@ -196,7 +215,7 @@ jobs:
           fi
           gh release upload update-feed updates/* --clobber
       - name: Publish the prerelease
-        run: gh release create "$TAG" --verify-tag --prerelease --latest=false --title "Peripheral Studio $V (beta)" --notes-file notes.md public/*
+        run: gh release create "$TAG" --verify-tag --prerelease --latest=false --title "Peripheral Studio $V ($CHANNEL)" --notes-file notes.md public/*
 
   feed:
     needs: [version, publish]

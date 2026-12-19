@@ -12,7 +12,26 @@ type Decision = {
   outcome: "driver" | "database" | "unsupported" | "driver_failed" | "ignored"; adapter: string | null; shown_as: string | null; reason: string;
 };
 type Step = { id: string; label: string; state: "ok" | "wait" | "action" | "fail"; detail: string };
-type DeviceReport = { device: DeviceInfo; output: { state: string; message: string } | null; chain: { steps: Step[]; confirmed: number } | null };
+type Link = {
+  nominal_ms: number; render_ms: number; fps: number; sent: number; unchanged: number; superseded: number; failed: number;
+  write_ms: number; write_peak_ms: number; gap_ms: number; last_ok_ms: number | null; last_error: string | null; queue: number;
+};
+type DeviceReport = { device: DeviceInfo; output: { state: string; message: string } | null; chain: { steps: Step[]; confirmed: number } | null; link?: Link | null };
+
+const ms = (v: number) => (v >= 10 ? v.toFixed(0) : v.toFixed(1));
+
+/** One line on how frames reach the device: rate, write time, losses. */
+function linkText(l: Link): string {
+  const target = 1000 / l.nominal_ms;
+  const parts = [
+    `${l.fps.toFixed(1)} frames/s (protocol allows ${target.toFixed(0)})`,
+    `write ${ms(l.write_ms)} ms, peak ${ms(l.write_peak_ms)} ms`,
+    l.render_ms > l.nominal_ms + 0.5 ? `rendering slowed to ${ms(l.render_ms)} ms per frame to match the device` : `rendering every ${ms(l.render_ms)} ms`,
+    `${l.sent.toLocaleString()} sent, ${l.superseded.toLocaleString()} replaced by a newer frame, ${l.failed} failed`,
+  ];
+  if (l.last_ok_ms !== null) parts.push(`last write ${l.last_ok_ms < 1000 ? "just now" : `${Math.round(l.last_ok_ms / 1000)} s ago`}`);
+  return parts.join(" · ");
+}
 type LoginEntry = { source: string; location: string; target: string; this_copy: boolean };
 type Report = { version: string; exe: string; platform: string; devices: DeviceReport[]; decisions: Decision[]; login: LoginEntry[]; log_file: string; log: string[] };
 
@@ -125,6 +144,9 @@ export function Diagnostics() {
                 <dt>Identity</dt><dd>{identityLabel(d)}. {d.identity.detail}</dd>
                 <dt>Lighting output</dt><dd>{r.output ? `${r.output.state.replace("_", " ")}: ${r.output.message}` : "Not started"}</dd>
                 {r.chain && <><dt>Activation</dt><dd>{r.chain.steps.map((s) => `${s.state === "ok" ? "✓" : s.state === "fail" ? "✕" : "…"} ${s.label}`).join("  ")}{r.chain.confirmed > 0 ? ` · ${r.chain.confirmed} commands acknowledged` : ""}</dd></>}
+                {r.link && <><dt>Lighting link</dt><dd>{linkText(r.link)}</dd></>}
+                {r.link?.last_error && <><dt>Last write error</dt><dd>{r.link.last_error}</dd></>}
+                {d.conflicts.length > 0 && <><dt>Conflicting apps</dt><dd>{d.conflicts.join(", ")}</dd></>}
                 {why && why !== d.identity.detail && <><dt>Why it is not controlled</dt><dd>{why}</dd></>}
                 <dt>Tested on hardware</dt><dd>{["aula-f75", "razer-naga-pro", "asus-tuf-a14"].includes(d.adapter ?? "") ? "Yes, by the project" : "Not yet"}</dd>
               </dl>

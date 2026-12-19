@@ -218,14 +218,28 @@ export function UpdateIndicator({ onOpen }: { onOpen: () => void }) {
 // ---- Settings → Updates ----------------------------------------------------------------------
 
 const CHANNELS: { id: Channel; label: string; title: string }[] = [
-  { id: "stable", label: "Stable", title: "Tested releases only" },
-  { id: "beta", label: "Beta", title: "Pre-releases as well as stable releases" },
+  { id: "stable", label: "Stable", title: "Recommended: fully tested releases for everyday use" },
+  { id: "beta", label: "Beta", title: "Early access: upcoming features, improvements and hardware support before their stable release. Some bugs may be present" },
+  { id: "alpha", label: "Alpha", title: "Experimental: the newest builds, unfinished features and hardware drivers. May contain significant bugs or instability" },
 ];
+
+const CHANNEL_NOTE: Record<Channel, string> = {
+  stable: "Recommended. Fully tested releases for everyday use.",
+  beta: "Early access. Upcoming features, improvements and hardware support before their stable release; some bugs may be present. Newer stable releases are offered too.",
+  alpha: "Experimental. The newest builds, unfinished features and hardware drivers; expect significant bugs or instability. Newer betas and stable releases are offered too.",
+};
+
+const RANK: Record<Channel, number> = { stable: 0, beta: 1, alpha: 2 };
+
+/** The channel a version belongs to: 0.4.0-alpha.1 → alpha, 0.3.0-beta.2 → beta, 0.3.0 → stable. */
+export function channelOf(version: string): Channel {
+  return /-alpha\b/i.test(version) ? "alpha" : /-(beta|rc)\b/i.test(version) ? "beta" : version.includes("-") ? "alpha" : "stable";
+}
 
 export function UpdatesSettings() {
   const { snap, set, openNotes } = useUpdates();
   const [err, setErr] = useState<string | null>(null);
-  const [confirmBeta, setConfirmBeta] = useState(false);
+  const [confirm, setConfirm] = useState<Channel | null>(null);
   if (!snap) {
     return <div className="stack"><Card title="Updates"><p className="card-desc">Updates are managed by the desktop app. This preview has no update service.</p></Card></div>;
   }
@@ -278,7 +292,7 @@ export function UpdatesSettings() {
           <dt>Latest available</dt><dd>{latest ?? "Unknown until the first check"}</dd>
           <dt>Platform</dt><dd>{snap.platform === "windows" ? "Windows" : snap.platform === "linux" ? "Linux (beta)" : snap.platform} · {snap.arch}</dd>
           <dt>Installation</dt><dd>{KIND_LABEL[snap.kind]}</dd>
-          <dt>Release channel</dt><dd>{p.channel === "beta" ? "Beta" : "Stable"}</dd>
+          <dt>Release channel</dt><dd>{CHANNELS.find((c) => c.id === p.channel)?.label ?? "Stable"}</dd>
           <dt>Last successful check</dt><dd>{ago(stored.last_success)}</dd>
         </dl>
         <div className="upd-state">
@@ -316,10 +330,19 @@ export function UpdatesSettings() {
         <div className="setting-row">
           <div className="setting-text">
             <span className="flabel">Release channel</span>
-            <span className="fnote">Beta releases arrive earlier and may have problems. Switching back to Stable never downgrades: you stay on your version until a newer stable release is published.</span>
+            <span className="fnote">{CHANNEL_NOTE[p.channel]}</span>
           </div>
-          <Segmented items={CHANNELS} value={p.channel} onChange={(c) => (c === "beta" && p.channel !== "beta" ? setConfirmBeta(true) : save({ channel: c }))} />
+          <Segmented items={CHANNELS} value={p.channel} onChange={(c) => (RANK[c] > RANK[p.channel] ? setConfirm(c) : save({ channel: c }))} />
         </div>
+        {RANK[channelOf(snap.current)] > RANK[p.channel] && (
+          <p className="small upd-note">
+            You are running {snap.current}, a{channelOf(snap.current) === "alpha" ? "n alpha" : " beta"} build, which is newer than the
+            latest {p.channel} release. Peripheral Studio never downgrades by itself: you stay on this version until a newer {p.channel} release is
+            published. To go back now, install the {p.channel} version from the Releases page; your settings are kept and were backed up before
+            each update.{" "}
+            <button className="link" onClick={() => updates.open(p.channel === "stable" ? `${snap.release_page}/latest` : snap.release_page)}>Open the Releases page</button>
+          </p>
+        )}
         <div className="setting-row">
           <div className="setting-text"><span className="flabel">Tell me when an update is ready</span><span className="fnote">A small notice in the window. The tray menu always offers "Restart to update" once one is ready.</span></div>
           <Toggle checked={p.notify_ready !== false} disabled={dev} onChange={(v) => save({ notify_ready: v })} />
@@ -349,14 +372,27 @@ export function UpdatesSettings() {
         </p>
       </Card>
 
-      {confirmBeta && (
-        <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && setConfirmBeta(false)}>
+      {confirm === "beta" && (
+        <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && setConfirm(null)}>
           <div className="modal" role="dialog" aria-label="Switch to the beta channel">
             <div className="card-title">Switch to Beta?</div>
             <p className="small">Beta releases are previews and may contain bugs. Once you install a beta, going back to Stable means waiting for the next stable release, which is never older than your beta. Your settings are kept and backed up before each update.</p>
             <div className="modal-actions">
-              <Button onClick={() => setConfirmBeta(false)}>Cancel</Button>
-              <Button primary onClick={() => { setConfirmBeta(false); save({ channel: "beta" }); }}>Use Beta</Button>
+              <Button onClick={() => setConfirm(null)}>Cancel</Button>
+              <Button primary onClick={() => { setConfirm(null); save({ channel: "beta" }); }}>Use Beta</Button>
+            </div>
+          </div>
+        </div>
+      )}
+      {confirm === "alpha" && (
+        <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && setConfirm(null)}>
+          <div className="modal" role="dialog" aria-label="Switch to the alpha channel">
+            <div className="card-title">Enable Alpha updates?</div>
+            <p className="small">Alpha builds contain experimental features and hardware support that may be unstable. You may experience unexpected behaviour, crashes or incomplete functionality.</p>
+            <p className="small">Your settings and profiles are backed up before every update. Leaving Alpha later never downgrades by itself: you stay on your build until a newer beta or stable release is published, or you install one from the Releases page.</p>
+            <div className="modal-actions">
+              <Button onClick={() => setConfirm(null)}>Cancel</Button>
+              <Button primary onClick={() => { setConfirm(null); save({ channel: "alpha" }); }}>Enable Alpha Updates</Button>
             </div>
           </div>
         </div>

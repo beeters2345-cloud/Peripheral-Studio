@@ -5,7 +5,7 @@ import { listen } from "@tauri-apps/api/event";
 import { useEffect, useState } from "react";
 import { hasBackend } from "../backend";
 
-export type Channel = "stable" | "beta";
+export type Channel = "stable" | "beta" | "alpha";
 export type InstallKind = "installer" | "appimage" | "macapp" | "deb" | "rpm" | "portable" | "development";
 export type Phase = "idle" | "checking" | "up_to_date" | "available" | "downloading" | "verifying" | "ready" | "installing" | "error" | "disabled";
 

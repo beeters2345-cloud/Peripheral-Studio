@@ -976,6 +976,7 @@ input.text:focus { outline: none; border-color: var(--accent); }
 .upd-history li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
 .upd-detail { flex-basis: 100%; }
 .upd-foot { margin: 16px 0 0; }
+.upd-note { margin: 4px 0 12px; color: var(--text-2); }
 .beta-badge {
   align-self: center; margin-left: 6px; padding: 1px 6px; border: 1px solid var(--line-strong); border-radius: 3px;
   color: var(--text-3); font-size: var(--fs-xs); letter-spacing: var(--tracking); text-transform: uppercase;

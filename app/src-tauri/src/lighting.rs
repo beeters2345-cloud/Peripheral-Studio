@@ -889,6 +889,14 @@ impl Lighting {
         }
     }
 
+    /// Live link numbers of every device being driven (Settings › Diagnostics).
+    pub fn link_statuses(&self) -> Vec<LinkStatus> {
+        let Ok(s) = self.sessions.lock() else { return Vec::new() };
+        let mut v: Vec<LinkStatus> = s.iter().filter_map(|(id, sess)| sess.out.link_status(id)).collect();
+        v.sort_by(|a, b| a.device.cmp(&b.device));
+        v
+    }
+
     pub fn status(&self, device: &str) -> Option<OutputStatus> {
         self.statuses.lock().ok()?.get(device).cloned()
     }
@@ -1086,6 +1094,10 @@ impl Lighting {
         } else {
             FRAME_TIME
         };
+        if let Ok(mut l) = out.link.lock() {
+            l.nominal_ms = frame_time.as_secs_f32() * 1000.0;
+            l.adaptive = adapter != "aula-f75" && !aula_f75::is_live_model(&adapter);
+        }
         let mut period_stats = Timing::new("render period", &device);
         let mut work_stats = Timing::new("render work", &device);
         let mut last_tick = Instant::now();
@@ -1250,6 +1262,7 @@ impl Lighting {
             }
             let spent = tick.elapsed();
             work_stats.add(spent);
+            let frame_time = out.pace(frame_time);
             if spent < frame_time {
                 std::thread::sleep(frame_time - spent);
             }
@@ -1262,6 +1275,7 @@ impl Lighting {
         // Set while streaming: the lighting block before per-key mode was entered.
         let mut streaming: Option<LedBlock> = None;
         let mut stream_stats = Timing::new("frame write", &device);
+        let mut streamed_seq: u64 = 0;
         let mut retry_at: Option<Instant> = None;
         let mut last_access_check = Instant::now() - Duration::from_secs(10);
         let mut allowed: Result<(), String> = Err(String::new());
@@ -1335,6 +1349,14 @@ impl Lighting {
                         let t0 = Instant::now();
                         let r = dev.stream(&frame).map_err(|e| e.to_string());
                         stream_stats.add(t0.elapsed());
+                        match &r {
+                            Ok(()) => {
+                                let seq = out.seq();
+                                out.link_sent(t0, seq, streamed_seq);
+                                streamed_seq = seq;
+                            }
+                            Err(e) => out.link_failed(e),
+                        }
                         if r.is_err() {
                             *g = None;
                         }
@@ -1469,6 +1491,7 @@ impl Lighting {
                     match n.frame(c) {
                         Ok(razer_naga_pro::FrameResult::Sent) => {
                             tx_stats.add(t0.elapsed());
+                            out.link_sent(t0, seq, sent_seq);
                             if let Some(l) = last_send {
                                 gap_stats.add(t0 - l);
                             }
@@ -1479,6 +1502,7 @@ impl Lighting {
                             Ok(())
                         }
                         Ok(razer_naga_pro::FrameResult::Unchanged) => {
+                            out.link_unchanged(seq, sent_seq);
                             sent_seq = seq;
                             Ok(())
                         }
@@ -1497,6 +1521,7 @@ impl Lighting {
                     match r.frame(&c) {
                         Ok(razer_chroma::FrameResult::Sent) => {
                             tx_stats.add(t0.elapsed());
+                            out.link_sent(t0, seq, sent_seq);
                             if let Some(l) = last_send {
                                 gap_stats.add(t0 - l);
                             }
@@ -1507,6 +1532,7 @@ impl Lighting {
                             Ok(())
                         }
                         Ok(razer_chroma::FrameResult::Unchanged) => {
+                            out.link_unchanged(seq, sent_seq);
                             sent_seq = seq;
                             Ok(())
                         }
@@ -1523,6 +1549,7 @@ impl Lighting {
                     match k.stream(&c) {
                         Ok(()) => {
                             tx_stats.add(t0.elapsed());
+                            out.link_sent(t0, seq, sent_seq);
                             if let Some(l) = last_send {
                                 gap_stats.add(t0 - l);
                             }
@@ -1544,8 +1571,9 @@ impl Lighting {
                     let _bus = aula_sonix::BUS.lock();
                     let t0 = Instant::now();
                     match s.frame(&c) {
-                        Ok(true) => {
+                        Ok(aula_sonix::FrameResult::Sent) => {
                             tx_stats.add(t0.elapsed());
+                            out.link_sent(t0, seq, sent_seq);
                             if let Some(l) = last_send {
                                 gap_stats.add(t0 - l);
                             }
@@ -1555,10 +1583,14 @@ impl Lighting {
                             self.report(&device, SyncState::Streaming, "Live: frames reach the keyboard.");
                             Ok(())
                         }
-                        Ok(false) => {
+                        Ok(aula_sonix::FrameResult::Unchanged) => {
+                            out.link_unchanged(seq, sent_seq);
                             sent_seq = seq;
                             Ok(())
                         }
+                        // The keyboard is still within its frame time: keep this frame (or a newer
+                        // one) and send it as soon as it is due. Marking it sent dropped most frames.
+                        Ok(aula_sonix::FrameResult::TooSoon) => Ok(()),
                         Err(e) => Err(e.to_string()),
                     }
                 }
@@ -1572,6 +1604,7 @@ impl Lighting {
                     match b.frame(&c) {
                         Ok(bloody::FrameResult::Sent) => {
                             tx_stats.add(t0.elapsed());
+                            out.link_sent(t0, seq, sent_seq);
                             if let Some(l) = last_send {
                                 gap_stats.add(t0 - l);
                             }
@@ -1582,6 +1615,7 @@ impl Lighting {
                             Ok(())
                         }
                         Ok(bloody::FrameResult::Unchanged) => {
+                            out.link_unchanged(seq, sent_seq);
                             sent_seq = seq;
                             Ok(())
                         }
@@ -1666,6 +1700,7 @@ impl Lighting {
                 }
             };
             if let Err(e) = r {
+                out.link_failed(&e);
                 handle = None;
                 self.report(&device, SyncState::Error, &format!("Lighting interrupted: {e}. The device keeps its last lighting. Retrying."));
                 retry_at = Some(Instant::now() + RETRY_AFTER);
@@ -1962,6 +1997,58 @@ struct Output {
     hw_level: AtomicU8,
     /// Single-zone white keyboard with an Ambient layer: the last measurement (live view).
     mono: Mutex<Option<MonoStatus>>,
+    /// Live link numbers for Settings › Diagnostics (counters only: no colours, no input).
+    link: Mutex<Link>,
+    /// The pace the device actually takes frames at, in µs (0 = its nominal pace): the
+    /// controller renders no faster, so every frame shown is one even step further on.
+    pace_us: AtomicU64,
+}
+
+/// What reaching one device costs, measured on its output thread.
+#[derive(Debug, Default)]
+struct Link {
+    nominal_ms: f32,
+    /// The driver refuses early frames instead of sleeping, so a write's duration is its
+    /// transaction time and may set the render pace. The F75 family paces inside the write.
+    adaptive: bool,
+    sent: u64,
+    unchanged: u64,
+    /// Rendered frames replaced by a newer one before the device could take them. Expected
+    /// whenever rendering is faster than the device; only the newest frame is ever kept.
+    superseded: u64,
+    failed: u64,
+    write_ewma_ms: f32,
+    write_peak_ms: f32,
+    last_ok: Option<Instant>,
+    last_error: Option<(Instant, String)>,
+    /// Frame start times of the last two seconds, for the delivered rate.
+    recent: std::collections::VecDeque<Instant>,
+    last_start: Option<Instant>,
+    gap_ewma_ms: f32,
+}
+
+/// [`Link`] as shown in Settings › Diagnostics.
+#[derive(Debug, Clone, Serialize)]
+pub struct LinkStatus {
+    pub device: String,
+    /// The pace the protocol allows (ms per frame).
+    pub nominal_ms: f32,
+    /// The pace frames are rendered at now: the nominal pace, or slower if writes take longer.
+    pub render_ms: f32,
+    /// Frames that reached the device per second over the last two seconds.
+    pub fps: f32,
+    pub sent: u64,
+    pub unchanged: u64,
+    pub superseded: u64,
+    pub failed: u64,
+    pub write_ms: f32,
+    pub write_peak_ms: f32,
+    pub gap_ms: f32,
+    /// Milliseconds since the last successful write.
+    pub last_ok_ms: Option<u64>,
+    pub last_error: Option<String>,
+    /// Frames waiting to be sent: always 0 or 1 (only the newest frame is kept).
+    pub queue: u8,
 }
 
 /// Live numbers of screen-controlled brightness on a single-zone white keyboard.
@@ -1997,6 +2084,83 @@ impl Output {
             frame_seq: AtomicU64::new(0),
             hw_level: AtomicU8::new(u8::MAX),
             mono: Mutex::new(None),
+            link: Mutex::new(Link::default()),
+            pace_us: AtomicU64::new(0),
+        })
+    }
+
+    /// A frame reached the device: `started` when its write began, `seq` its number, `prev` the
+    /// number of the frame sent before it.
+    fn link_sent(&self, started: Instant, seq: u64, prev: u64) {
+        let write = started.elapsed().as_secs_f32() * 1000.0;
+        let Ok(mut l) = self.link.lock() else { return };
+        l.sent += 1;
+        if prev > 0 && seq > prev + 1 {
+            l.superseded += seq - prev - 1;
+        }
+        l.write_ewma_ms = if l.write_ewma_ms == 0.0 { write } else { l.write_ewma_ms * 0.8 + write * 0.2 };
+        l.write_peak_ms = (l.write_peak_ms * 0.98).max(write);
+        if let Some(prev) = l.last_start {
+            let gap = (started - prev).as_secs_f32() * 1000.0;
+            if gap < 1000.0 {
+                l.gap_ewma_ms = if l.gap_ewma_ms == 0.0 { gap } else { l.gap_ewma_ms * 0.8 + gap * 0.2 };
+            }
+        }
+        l.last_start = Some(started);
+        l.last_ok = Some(Instant::now());
+        l.recent.push_back(started);
+        while l.recent.front().is_some_and(|t| t.elapsed() > Duration::from_secs(2)) {
+            l.recent.pop_front();
+        }
+        // Writes that take longer than the nominal frame time set the render pace (2 ms margin,
+        // so a frame is always ready when the device is).
+        let pace = if l.adaptive && l.write_ewma_ms > l.nominal_ms { ((l.write_ewma_ms + 2.0) * 1000.0) as u64 } else { 0 };
+        self.pace_us.store(pace, Ordering::Relaxed);
+    }
+
+    fn link_unchanged(&self, seq: u64, prev: u64) {
+        if let Ok(mut l) = self.link.lock() {
+            l.unchanged += 1;
+            if prev > 0 && seq > prev + 1 {
+                l.superseded += seq - prev - 1;
+            }
+            l.last_ok = Some(Instant::now());
+        }
+    }
+
+    fn link_failed(&self, why: &str) {
+        if let Ok(mut l) = self.link.lock() {
+            l.failed += 1;
+            l.last_error = Some((Instant::now(), why.to_string()));
+        }
+    }
+
+    fn pace(&self, nominal: Duration) -> Duration {
+        nominal.max(Duration::from_micros(self.pace_us.load(Ordering::Relaxed)))
+    }
+
+    fn link_status(&self, device: &str) -> Option<LinkStatus> {
+        let l = self.link.lock().ok()?;
+        if l.sent == 0 && l.failed == 0 && l.unchanged == 0 {
+            return None;
+        }
+        let fps = l.recent.iter().filter(|t| t.elapsed() <= Duration::from_secs(2)).count() as f32 / 2.0;
+        let nominal = Duration::from_secs_f32(l.nominal_ms / 1000.0);
+        Some(LinkStatus {
+            device: device.to_string(),
+            nominal_ms: l.nominal_ms,
+            render_ms: self.pace(nominal).as_secs_f32() * 1000.0,
+            fps,
+            sent: l.sent,
+            unchanged: l.unchanged,
+            superseded: l.superseded,
+            failed: l.failed,
+            write_ms: l.write_ewma_ms,
+            write_peak_ms: l.write_peak_ms,
+            gap_ms: l.gap_ewma_ms,
+            last_ok_ms: l.last_ok.map(|t| t.elapsed().as_millis() as u64),
+            last_error: l.last_error.as_ref().filter(|(t, _)| t.elapsed() < Duration::from_secs(60)).map(|(_, e)| e.clone()),
+            queue: u8::from(self.seq() > 0 && l.last_ok.is_none()),
         })
     }
 

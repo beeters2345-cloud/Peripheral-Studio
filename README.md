@@ -42,6 +42,18 @@ One monochrome, Synapse-style app for keyboards, mice and laptop backlights from
 
 Peripheral Studio then updates itself. Your devices, lighting profiles, calibration and settings are kept. To uninstall on Windows, use **Settings › Apps** (or run the installer again).
 
+### Stable, Beta and Alpha
+
+The table above is the **Stable** release. Two earlier channels are available for people who want new features and hardware support first:
+
+| Channel | Stability | What you get | Download |
+|---|---|---|---|
+| **Stable** | Recommended | Fully tested releases for everyday use | [Download Stable](https://github.com/beeters2345-cloud/Peripheral-Studio/releases/latest) |
+| **Beta** | Early access | Upcoming features, improvements and hardware support before their stable release; some bugs may be present | [Download Beta](https://beeters2345-cloud.github.io/Peripheral-Studio/#beta) |
+| **Alpha** | Experimental | The newest builds, unfinished features and experimental hardware drivers; may be unstable | [Download Alpha](https://beeters2345-cloud.github.io/Peripheral-Studio/#alpha) |
+
+The [downloads page](https://beeters2345-cloud.github.io/Peripheral-Studio/) shows the latest version of each channel with its date, Windows installer, release notes, known issues and earlier versions. An installed copy stays on the channel it was installed from and updates itself; change it any time in **Settings › Updates › Release channel**.
+
 All versions are on the [Releases page](https://github.com/beeters2345-cloud/Peripheral-Studio/releases). More detail is in [docs/installing.md](docs/installing.md).
 
 ## What it does
@@ -83,7 +95,7 @@ Peripheral Studio starts silently when you sign in (no window), restores your li
 
 Installed copies check GitHub Releases shortly after every start (including silent start-ups at sign-in) and every six hours. A new version downloads in the background and is verified against the project's signing key. Then **Update ready** appears with **Restart Now**, **Later** and **View Changes**. After you choose Later, the update installs when you next quit from the tray. Your settings, profiles and calibrations are backed up before every update and are never reset.
 
-Settings › Updates shows the version, the channel (Stable or Beta), the update history, and a button to check now. More detail is in [docs/updates.md](docs/updates.md).
+Settings › Updates shows the version, the channel (Stable, Beta or Alpha), the update history, and a button to check now. Stable copies are offered stable releases only; Beta copies betas and newer stable releases; Alpha copies everything, always the newest version. Nothing is ever downgraded automatically. More detail is in [docs/updates.md](docs/updates.md).
 
 ## Known limitations
 

@@ -185,6 +185,8 @@ pub struct DeviceReport {
     pub device: ps_core::DeviceInfo,
     pub output: Option<crate::lighting::OutputStatus>,
     pub chain: Option<crate::lighting::Diagnostics>,
+    /// Live write numbers while the device is driven (frames per second, write time, errors).
+    pub link: Option<crate::lighting::LinkStatus>,
 }
 
 #[derive(Serialize)]
@@ -213,7 +215,10 @@ pub fn build(devices: &[ps_core::DeviceInfo], svc: &Lighting, log_lines: usize) 
         generated: now_text(),
         devices: devices
             .iter()
-            .map(|d| DeviceReport { device: d.clone(), output: svc.status(&d.id), chain: svc.diagnostics(&d.id).ok() })
+            .map(|d| {
+                let link = svc.link_statuses().into_iter().find(|l| l.device == d.id);
+                DeviceReport { device: d.clone(), output: svc.status(&d.id), chain: svc.diagnostics(&d.id).ok(), link }
+            })
             .collect(),
         decisions: ps_discovery::report(),
         login: login_entries(),

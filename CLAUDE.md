@@ -6,25 +6,33 @@ Instructions for Claude Code sessions in this repository. They apply to every se
 
 | Branch | Channel | Published as |
 |---|---|---|
-| `main` | Stable | `vX.Y.Z` releases, published by a maintainer (`release.yml`, then `publish-feed.yml`) |
-| `beta` | Beta | `vX.Y.Z-beta.N` prereleases, published automatically on every push (`beta.yml`) |
+| `main` | Stable | `vX.Y.Z` releases, published deliberately (`release.yml`, then `publish-feed.yml`) |
+| `beta` | Beta | `vX.Y.Z-beta.N` prereleases, published automatically on every push (`prerelease.yml`) |
+| `alpha` | Alpha | `vX.Y.Z-alpha.N` prereleases, published automatically on every push (`prerelease.yml`) |
 
-- **Never merge `beta` into `main`, never create a stable tag and never publish a stable release
-  without the owner's explicit authorisation in chat.**
-- Never mark a beta as the latest release (`beta.yml` publishes with `--prerelease --latest=false`).
-- Never force-push or rewrite published history. Never delete releases (`beta.yml` removes only the
-  tag of a run that failed before anything was published).
+Alphas are always numbered above every published beta (while betas of 0.3.0 are out, alphas are
+0.4.0-alpha.N), so Alpha users are offered each new alpha. The app's Alpha channel also reads the
+beta and stable feeds; Beta reads beta and stable; Stable only stable.
 
-## Every completed change goes to the beta branch
+- **Never merge into `main`, never create a stable tag and never publish a stable release without
+  the owner's explicit authorisation in chat.**
+- Never mark an alpha or beta as the latest release (`prerelease.yml` uses `--prerelease --latest=false`).
+- Never force-push or rewrite published history. Never delete releases (`prerelease.yml` removes
+  only the tag of a run that failed before anything was published).
 
-The owner has standing authorisation to push completed project changes and to publish beta
-prereleases. After each meaningful feature, fix, hardware integration or optimisation:
+## Every completed change is published
+
+The owner has standing authorisation to push completed project changes and to publish alpha and
+beta prereleases. New and experimental work (new drivers, unverified hardware support, engine
+changes) goes to `alpha` first; work that has passed testing is promoted to `beta` by merging
+`alpha` (or the tested commits) into `beta`. After each meaningful feature, fix, hardware
+integration or optimisation:
 
 1. **Test** what the change touches, at low priority (`CARGO_BUILD_JOBS=2 nice -n 19`): `cargo test
    -p <crate>` for touched crates, `cargo test --workspace` before pushing Rust changes; in `app/`,
    `npx tsc --noEmit` and `node --test tests/layout.test.mjs` for interface changes. Do not push
    failing tests.
-2. **Check before every push** (`git diff origin/beta..HEAD`):
+2. **Check before every push** (`git diff origin/<branch>..HEAD`):
    no API keys, tokens, signing keys (`.key`, `.pfx`, minisign secrets), passwords; no personal
    paths (`C:\Users\<name>`), names or e-mail addresses; no personal configuration or settings
    files; no device serial numbers or USB instance ids from the owner's machines (model VID:PID
@@ -34,12 +42,12 @@ prereleases. After each meaningful feature, fix, hardware integration or optimis
    `git -c user.email=237361581+beeters2345-cloud@users.noreply.github.com -c user.name=beeters2345-cloud commit`.
    Record user-visible changes under `## [Unreleased]` in `CHANGELOG.md`, and hardware status in
    `docs/development-checklist.md` (both feed the beta release notes).
-4. **Push** to `beta` (feature branches may be merged into `beta`; merge, never rebase published
+4. **Push** to `alpha` (or `beta` when promoting tested work; merge, never rebase published
    commits). Push every finished local commit: no completed work stays only on the laptop.
-5. GitHub Actions does the heavy work: `beta.yml` numbers the version, tests, audits dependencies,
+5. GitHub Actions does the heavy work: `prerelease.yml` numbers the version, tests, audits dependencies,
    builds and signs the Windows installer and update packages, writes the release notes, publishes
-   the prerelease and updates the beta feed. Do not build installers locally just to publish.
-6. After pushing, check the run (`gh run list --workflow beta.yml`). If it fails, read the log, fix
+   the prerelease and updates that channel's feed. Do not build installers locally just to publish.
+6. After pushing, check the run (`gh run list --workflow prerelease.yml`). If it fails, read the log, fix
    the cause, and push the fix; a failed run publishes nothing.
 
 Signing credentials live only in GitHub Actions secrets (`TAURI_SIGNING_PRIVATE_KEY`,

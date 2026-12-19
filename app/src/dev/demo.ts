@@ -326,7 +326,13 @@ export function installDemo() {
       case "list_devices": return devices;
       case "diagnostics_report": return {
         version: "demo", exe: "C:\\Program Files\\Peripheral Studio\\peripheral-studio.exe", platform: "windows x86_64",
-        devices: devices.map((d) => ({ device: d, output: null, chain: null })),
+        devices: devices.map((d) => ({
+          device: d,
+          output: null,
+          chain: null,
+          // Illustrative numbers (demo only), shaped like a slow keyboard's real link.
+          link: d.adapter ? { nominal_ms: 50, render_ms: 74, fps: 13.5, sent: 4120, unchanged: 12, superseded: 1530, failed: 0, write_ms: 72, write_peak_ms: 79, gap_ms: 74, last_ok_ms: 40, last_error: null, queue: 0 } : null,
+        })),
         decisions: [
           ...devices.map((d) => ({ id: d.id, vid: d.vid, pid: d.pid, product: d.name, manufacturer: d.vendor, collections: ["if0 0001:0006", "if1 FF00:0001"], outcome: d.adapter ? "driver" : "unsupported", adapter: d.adapter ?? "generic", shown_as: d.name, reason: d.identity.detail })),
           { id: "ACPI\\X", vid: 0x2808, pid: 0x0218, product: "HIDI2C Device", manufacturer: "Microsoft", collections: ["if-1 0001:0002"], outcome: "ignored", adapter: null, shown_as: null, reason: "part of the computer (not USB or Bluetooth): touchpads, sensors and built-in keys are left out" },

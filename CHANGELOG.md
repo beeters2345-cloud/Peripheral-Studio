@@ -7,6 +7,18 @@ into its GitHub release notes and into the in-app "What's new" notice.
 
 ## [Unreleased]
 
+### Fixed (RGB performance)
+- AULA F75 Max: animations were slow, jerky and uneven. A frame offered while the keyboard was still within its frame time was treated as sent and thrown away, and the frame time was counted from the end of the previous write instead of its start, so the keyboard showed about one frame every 150 ms. Frames are now kept until the keyboard is ready and paced start to start: about 14 frames per second at even steps (measured on a simulated link with the reference driver's timings; the keyboard itself still needs a re-test).
+- Devices whose writes take longer than their protocol's frame time are now rendered at the pace they take frames, so each frame moves the animation the same amount (no 50-50-100 ms steps).
+
+### Added
+- Settings › Diagnostics › each device: a "Lighting link" line with frames per second, write time, frames replaced by newer ones, failed writes and the last write error.
+- An Alpha release channel (Settings › Updates): experimental builds, offered together with newer betas and stable releases. Beta users are never offered alphas; Stable users only stable releases.
+- Installing a beta or alpha from GitHub keeps that copy on its channel, so the next one arrives automatically.
+- A note in Settings › Updates when the installed build is newer than anything on the chosen channel (no automatic downgrade; how to go back).
+- A downloads page with Stable, Beta and Alpha side by side.
+
+
 ### Added (second pass)
 - Live per-key lighting for the AULA F87, F87 Pro, F99, F99 Pro, F108 and H108 over the cable (live frames only; nothing written to the keyboard's stored settings).
 - AULA F75 Max live per-key lighting over the cable (new SONiX driver).

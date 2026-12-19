@@ -53,6 +53,18 @@ impl Timing {
     }
 }
 
+/// What [`Sonix::frame`] did with a frame.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FrameResult {
+    /// Sent to the keyboard.
+    Sent,
+    /// The same colours as the last frame sent (resent at most once a second as a keepalive).
+    Unchanged,
+    /// The previous frame started less than one frame interval ago. Nothing was sent: keep the
+    /// frame and offer the newest one again shortly.
+    TooSoon,
+}
+
 /// What the next report may be. Data pages are accepted only right after the command that
 /// announces them, in the announced number.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -68,8 +80,12 @@ pub struct Sonix<IO: Io> {
     expect: Expect,
     begun: bool,
     leds: Vec<u8>,
+    /// When the last frame sent started: frames are paced start to start, so the frame time
+    /// is the interval (or the transaction time, if that is longer), not the two added up.
     last_frame: Option<Instant>,
-    last_sent: Option<Vec<[u8; 3]>>,
+    last_sent: Vec<[u8; 3]>,
+    /// Reused for every frame: no allocation per frame.
+    body: Box<[u8; p::FRAME_PAGES as usize * p::LEN]>,
 }
 
 impl<IO: Io> Sonix<IO> {
@@ -78,7 +94,7 @@ impl<IO: Io> Sonix<IO> {
         if leds.is_empty() || leds.len() > p::MAX_LEDS {
             return Err(Error::Unsupported(format!("{} LEDs do not fit the live frame", leds.len())));
         }
-        Ok(Self { io, timing, expect: Expect::Command, begun: false, leds, last_frame: None, last_sent: None })
+        Ok(Self { io, timing, expect: Expect::Command, begun: false, leds, last_frame: None, last_sent: Vec::new(), body: Box::new([0; p::FRAME_PAGES as usize * p::LEN]) })
     }
 
     fn send(&mut self, report: &[u8; p::LEN]) -> Result<()> {
@@ -121,25 +137,30 @@ impl<IO: Io> Sonix<IO> {
         Ok(())
     }
 
-    /// Sends one frame; `colors[i]` belongs to `leds[i]`. An unchanged frame is resent at most
-    /// once a second.
-    pub fn frame(&mut self, colors: &[[u8; 3]]) -> Result<bool> {
+    /// Sends one frame; `colors[i]` belongs to `leds[i]` (missing colours are off). An unchanged
+    /// frame is resent at most once a second.
+    pub fn frame(&mut self, colors: &[[u8; 3]]) -> Result<FrameResult> {
         if !self.begun {
             return Err(Error::Unsupported("live lighting has not begun".into()));
         }
-        let mut c = colors.to_vec();
-        c.resize(self.leds.len(), [0; 3]);
-        let due = self.last_frame.is_none_or(|t| t.elapsed() >= self.timing.frame_interval);
-        if !due {
-            return Ok(false);
+        let since = self.last_frame.map(|t| t.elapsed());
+        if since.is_some_and(|e| e < self.timing.frame_interval) {
+            return Ok(FrameResult::TooSoon);
         }
-        let keepalive = self.last_frame.is_some_and(|t| t.elapsed() >= Duration::from_secs(1));
-        if self.last_sent.as_deref() == Some(&c[..]) && !keepalive {
-            return Ok(false);
+        let n = self.leds.len();
+        let color = |i: usize| colors.get(i).copied().unwrap_or([0; 3]);
+        let keepalive = since.is_some_and(|e| e >= Duration::from_secs(1));
+        if self.last_sent.len() == n && (0..n).all(|i| self.last_sent[i] == color(i)) && !keepalive {
+            return Ok(FrameResult::Unchanged);
         }
-        let records: Vec<(u8, [u8; 3])> = self.leds.iter().copied().zip(c.iter().copied()).collect();
-        let body = p::frame_body(&records);
+        let started = Instant::now();
+        self.body.fill(0);
+        for (i, led) in self.leds.iter().enumerate() {
+            let [r, g, b] = color(i);
+            self.body[4 * i..4 * i + 4].copy_from_slice(&[*led, r, g, b]);
+        }
         self.command(&p::command(op::FRAME, p::FRAME_PAGES))?;
+        let body = *self.body;
         for (i, page) in body.as_chunks::<{ p::LEN }>().0.iter().enumerate() {
             if i > 0 {
                 sleep(self.timing.between_pages);
@@ -148,9 +169,10 @@ impl<IO: Io> Sonix<IO> {
         }
         sleep(self.timing.after_pages);
         self.command(&p::command(op::END, 0))?;
-        self.last_frame = Some(Instant::now());
-        self.last_sent = Some(c);
-        Ok(true)
+        self.last_frame = Some(started);
+        self.last_sent.clear();
+        self.last_sent.extend((0..n).map(color));
+        Ok(FrameResult::Sent)
     }
 
     pub fn leds(&self) -> &[u8] {
@@ -195,7 +217,7 @@ mod tests {
     fn begin_then_one_frame_is_the_reference_sequence() {
         let mut s = Sonix::new(Recorder::default(), Timing::instant(), vec![1, 2, 103]).unwrap();
         s.begin(NOW).unwrap();
-        assert!(s.frame(&[[255, 0, 0], [0, 255, 0], [0, 0, 255]]).unwrap());
+        assert_eq!(s.frame(&[[255, 0, 0], [0, 255, 0], [0, 0, 255]]).unwrap(), FrameResult::Sent);
         let r = s.into_io().sent;
         // Every report is report id 0 + 64 bytes.
         assert!(r.iter().all(|x| x.len() == 65 && x[0] == 0));
@@ -212,9 +234,9 @@ mod tests {
     fn unchanged_frames_are_not_resent_within_a_second() {
         let mut s = Sonix::new(Recorder::default(), Timing::instant(), vec![1]).unwrap();
         s.begin(NOW).unwrap();
-        assert!(s.frame(&[[1, 2, 3]]).unwrap());
-        assert!(!s.frame(&[[1, 2, 3]]).unwrap());
-        assert!(s.frame(&[[1, 2, 4]]).unwrap());
+        assert_eq!(s.frame(&[[1, 2, 3]]).unwrap(), FrameResult::Sent);
+        assert_eq!(s.frame(&[[1, 2, 3]]).unwrap(), FrameResult::Unchanged);
+        assert_eq!(s.frame(&[[1, 2, 4]]).unwrap(), FrameResult::Sent);
     }
 
     #[test]
@@ -237,5 +259,29 @@ mod tests {
     fn frames_need_the_begin_sequence_first() {
         let mut s = Sonix::new(Recorder::default(), Timing::instant(), vec![1]).unwrap();
         assert!(s.frame(&[[1, 1, 1]]).is_err());
+    }
+
+    #[test]
+    fn a_frame_offered_too_soon_is_reported_as_such_not_as_unchanged() {
+        let t = Timing { frame_interval: Duration::from_millis(40), ..Timing::instant() };
+        let mut s = Sonix::new(Recorder::default(), t, vec![1]).unwrap();
+        s.begin(NOW).unwrap();
+        assert_eq!(s.frame(&[[9, 9, 9]]).unwrap(), FrameResult::Sent);
+        // A new colour within the interval: not sent, and not mistaken for "unchanged".
+        assert_eq!(s.frame(&[[1, 1, 1]]).unwrap(), FrameResult::TooSoon);
+        std::thread::sleep(Duration::from_millis(45));
+        assert_eq!(s.frame(&[[1, 1, 1]]).unwrap(), FrameResult::Sent);
+    }
+
+    #[test]
+    fn frames_are_paced_from_the_start_of_the_previous_frame() {
+        // A 30 ms transaction with a 40 ms interval: the next frame is due 40 ms after the last
+        // one started (10 ms after it ended), not 40 ms after it ended.
+        let t = Timing { after_pages: Duration::from_millis(30), frame_interval: Duration::from_millis(40), ..Timing::instant() };
+        let mut s = Sonix::new(Recorder::default(), t, vec![1]).unwrap();
+        s.begin(NOW).unwrap();
+        assert_eq!(s.frame(&[[9, 9, 9]]).unwrap(), FrameResult::Sent);
+        std::thread::sleep(Duration::from_millis(15));
+        assert_eq!(s.frame(&[[1, 1, 1]]).unwrap(), FrameResult::Sent);
     }
 }

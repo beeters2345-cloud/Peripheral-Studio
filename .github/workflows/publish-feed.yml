@@ -61,11 +61,21 @@ jobs:
           # release without (say) a macOS build leaves macOS users on their working version.
           # stable.json / beta.json keep serving 0.1.0, which reads only those two files.
           node tools/release/release.mjs split "dist/release-$v.json" split
+          # Which feeds a release goes to: an alpha only to the alpha feeds, a beta only to the
+          # beta feeds, a stable release to stable (and beta, when newer). Alpha users also read
+          # the beta and stable feeds, beta users the stable feed (the app takes the newest).
+          case "$v" in
+            *-alpha*) chans="alpha" ;;
+            *-*) chans="beta" ;;
+            *) [ "$PRERELEASE" = "true" ] && chans="beta" || chans="stable beta" ;;
+          esac
+          echo "channels for $v: $chans"
           upload=()
           for f in split/*.json; do
             name=$(basename "$f" .json)          # windows, linux, macos or legacy
-            for ch in stable beta; do
-              [ "$ch" = stable ] && [ "$PRERELEASE" = "true" ] && continue
+            for ch in $chans; do
+              # 0.1.0 reads only stable.json / beta.json: never point it at an alpha.
+              [ "$ch" = alpha ] && [ "$name" = legacy ] && continue
               out="$ch-$name.json"; [ "$name" = legacy ] && out="$ch.json"
               cur=$(node -p "try{require('./cur/$out').version}catch{'0.0.0'}")
               if [ "$ch" = stable ] || node tools/release/release.mjs newer "$v" "$cur"; then
@@ -83,7 +93,7 @@ jobs:
           v="${TAG#v}"
           rm -rf live && mkdir live
           gh release download update-feed --dir live --pattern '*.json'
-          node tools/release/release.mjs referenced live/stable*.json live/beta*.json > keep.txt
+          node tools/release/release.mjs referenced live/stable*.json live/beta*.json live/alpha*.json > keep.txt
           cat keep.txt
           # Only versioned packages older than this one: never a pending draft's, never a feed's.
           gh release view update-feed --json assets -q '.assets[].name' | while read -r a; do
