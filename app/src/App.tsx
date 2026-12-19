@@ -12,6 +12,8 @@ import type { DeviceInfo } from "./types";
 import { UpdateIndicator, UpdatesProvider } from "./updates/UpdateUI";
 import { Onboarding } from "./components/Onboarding";
 import { onNavigate, shell } from "./shell";
+import { CommunityPage, COMMUNITY_TABS, type CommunityTab } from "./community/CommunityPage";
+import { CommunityProvider } from "./community/state";
 
 interface Location {
   tab: Tab;
@@ -84,6 +86,7 @@ export default function App() {
     let sub = seen?.sub;
     if (!sub) {
       if (t.kind === "home") sub = "dashboard";
+      else if (t.kind === "community") sub = "discover";
       else if (t.kind === "settings") sub = "general";
       else sub = devices.find((d) => d.id === t.id)?.capabilities.pages[0]?.id ?? "customize";
     }
@@ -106,7 +109,7 @@ export default function App() {
 
   const activeDevice = loc.tab.kind === "device" ? devices.find((d) => d.id === (loc.tab as { id: string }).id) : undefined;
 
-  const tabs: Tab[] = [{ kind: "home" }, { kind: "settings" }, ...devices.map((d) => ({ kind: "device", id: d.id }) as Tab)];
+  const tabs: Tab[] = [{ kind: "home" }, { kind: "community" }, { kind: "settings" }, ...devices.map((d) => ({ kind: "device", id: d.id }) as Tab)];
 
   let title = "Peripheral Studio";
   let subnav = null;
@@ -122,6 +125,14 @@ export default function App() {
       : loc.sub === "desk" ? <DeskPage devices={devices} backend={backend} />
       : loc.sub === "shortcuts" ? <GlobalShortcuts />
       : <Dashboard devices={devices} backend={backend} onOpen={open} />;
+  } else if (loc.tab.kind === "community") {
+    title = "Community";
+    subnav = (
+      <div className="subnav center">
+        <Pills items={COMMUNITY_TABS} active={loc.sub as CommunityTab} onSelect={(s) => go({ tab: loc.tab, sub: s })} />
+      </div>
+    );
+    body = <CommunityPage tab={loc.sub as CommunityTab} devices={devices} onTab={(s) => go({ tab: loc.tab, sub: s })} />;
   } else if (loc.tab.kind === "settings") {
     title = "Settings";
     subnav = (
@@ -154,6 +165,7 @@ export default function App() {
 
   return (
     <UpdatesProvider ready={backend && boot.done && !boot.failed}>
+    <CommunityProvider>
     <div className="app">
       <TabStrip tabs={tabs} active={loc.tab} devices={devices} onSelect={openTab} beta={beta} />
       <NavBar
@@ -169,6 +181,7 @@ export default function App() {
       {activeDevice?.layout ? <LightingProvider key={activeDevice.id} device={activeDevice}>{main}</LightingProvider> : main}
       {guide && <Onboarding devices={devices} onDone={() => setGuide(false)} onOpenHardwareTests={() => go({ tab: { kind: "settings" }, sub: "hardware" })} />}
     </div>
+    </CommunityProvider>
     </UpdatesProvider>
   );
 }

@@ -7,6 +7,18 @@ into its GitHub release notes and into the in-app "What's new" notice.
 
 ## [Unreleased]
 
+### Added (community ecosystem)
+- A **Community** tab: browse community device support, layouts, RGB effects and lighting profiles from the community registry, with search, filters, verification levels, package pages, live effect previews (no device is touched), version history and rollback.
+- Community packages install, update, roll back, disable and uninstall without restarting. Every file is checked against the registry's size and SHA-256 before install; new permissions always need your approval, and automatic package updates (off by default) never approve them for you. Removing a package never changes your own profiles, desks or calibration.
+- **PSFX community effects**: a small sandboxed effect language. Effects adapt to any keyboard layout, mouse, mousepad and the shared desk, and their settings (numbers, colours, palettes, choices, toggles) appear as normal controls in Chroma Studio and on the desk.
+- Connected devices without lighting control are matched to community packages by USB id, with "Create support for this device" when there is none.
+- **Community › Create**: an AI prompt generator ("What would you like to create?") with seven prompts (device support, RGB effect, layout, lighting profile, device improvement, integration, core feature). It fills in a connected device's details, strips serial numbers and personal paths, and works offline.
+- Developer tools: import and validate a local package (labelled Development), an effect playground, and Submit, which exports a package for upload to the community repository from your own GitHub account (the app never asks for a password or token).
+- The community kit (`community-kit/`), the community repository with automatic validation and a registry rebuilt after every merge, and a Community page on the website.
+
+### Not yet available
+- Integrations: shown as planned only. Community packages cannot run code, so integrations wait for a sandbox.
+
 ### Fixed (RGB performance)
 - AULA F75 Max: animations were slow, jerky and uneven. A frame offered while the keyboard was still within its frame time was treated as sent and thrown away, and the frame time was counted from the end of the previous write instead of its start, so the keyboard showed about one frame every 150 ms. Frames are now kept until the keyboard is ready and paced start to start: about 14 frames per second at even steps (measured on a simulated link with the reference driver's timings; the keyboard itself still needs a re-test).
 - Lower background CPU use: a device's output thread now sleeps until a new frame is ready instead of checking every millisecond (the Naga Pro's output thread used 1.6 % of a CPU core in the tray on 0.4.0-alpha.1).

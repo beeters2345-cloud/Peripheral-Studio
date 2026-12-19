@@ -20,7 +20,8 @@ You are a careful hardware and Rust engineer. Your job is to make the device bel
 - **Device name:** {{DEVICE_NAME}}
 - **Manufacturer:** {{MANUFACTURER}}
 - **Device type:** {{DEVICE_TYPE}}
-- **Official software:** {{OFFICIAL_SOFTWARE}} ({{OFFICIAL_SOFTWARE_URL}})
+- **Official software:** {{OFFICIAL_SOFTWARE}}
+- **Official software download page:** {{OFFICIAL_SOFTWARE_URL}}
 - **Connection type:** {{CONNECTION_TYPE}}
 - **Operating system:** {{OPERATING_SYSTEM}}
 - **USB vendor and product id:** {{VID_PID}}
@@ -61,7 +62,7 @@ Study the three reference implementations closely:
 
 ## 4. Research
 
-1. Manufacturer documentation and the official software's download page ({{OFFICIAL_SOFTWARE_URL}}). Download only from the manufacturer's own site. Record the version you studied.
+1. Manufacturer documentation and the official software's download page, given above. Download only from the manufacturer's own site. Record the version you studied.
 2. Open-source implementations (OpenRGB, OpenRazer, SignalRGB plugins, manufacturer SDKs, community reverse-engineering notes). For each, record the URL, the licence and which facts you used. Check whether the device's family already matches a protocol Peripheral Studio implements: Razer devices usually fit the `razer` family; many AULA/Epomaker keyboards share the F75's report-6 protocol (`aula_live`) or the SONiX controller (`aula_sonix`); A4Tech Bloody mice use `bloody`.
 3. If hardware is available and the official software runs on this computer, observe its lighting communication: capture with USBPcap + Wireshark (Windows) or `usbmon` (Linux), filtered to this device only. Change one setting at a time (one colour, one key, one effect, one brightness level) and save each capture with a description. Identify the initialisation sequence, packet formats, LED order, frame structure, acknowledgements and timing. Never record typing.
 

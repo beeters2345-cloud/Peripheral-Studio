@@ -56,6 +56,24 @@ The [downloads page](https://beeters2345-cloud.github.io/Peripheral-Studio/) sho
 
 All versions are on the [Releases page](https://github.com/beeters2345-cloud/Peripheral-Studio/releases). More detail is in [docs/installing.md](docs/installing.md).
 
+## Make your device work with Peripheral Studio
+
+Peripheral Studio has a **community ecosystem**: anyone can add support for a device, draw a layout, write an RGB effect or share a lighting profile, and everyone gets it from the app's **Community** tab without waiting for an app release.
+
+You do not need to be a programmer. Open **Community › Create** in the app (or the [prompt generator on the website](https://beeters2345-cloud.github.io/Peripheral-Studio/community/#create)), pick what you want to make, and copy the generated prompt into an AI coding assistant such as Claude Code. The prompt walks the assistant through research, building, testing and submitting, and makes it ask you before anything is installed or published. In the app it fills in your connected device's details for you.
+
+| I want to… | Prompt | Guide |
+|---|---|---|
+| Add support for my keyboard, mouse or other device | [device-compatibility](community-kit/prompts/device-compatibility.md) | [Devices](community-kit/docs/devices.md) |
+| Create an RGB effect | [rgb-effect](community-kit/prompts/rgb-effect.md) | [PSFX effects](community-kit/docs/effects.md) |
+| Draw a device layout (ISO, JIS, mouse, mousepad) | [device-layout](community-kit/prompts/device-layout.md) | [Layouts](community-kit/docs/layouts.md) |
+| Share a lighting profile or desk | [lighting-profile](community-kit/prompts/lighting-profile.md) | [Profiles](community-kit/docs/profiles.md) |
+| Fix or improve a device that already works | [device-improvement](community-kit/prompts/device-improvement.md) | [Devices](community-kit/docs/devices.md) |
+| Propose an integration | [integration](community-kit/prompts/integration.md) | [Integrations](community-kit/docs/integrations.md) |
+| Contribute to the app itself | [core-feature](community-kit/prompts/core-feature.md) | [CONTRIBUTING.md](CONTRIBUTING.md) |
+
+Packages live in the [Peripheral-Studio-Community](https://github.com/beeters2345-cloud/Peripheral-Studio-Community) repository, are checked automatically on every pull request, and are data and sandboxed effects only: they cannot run programs, read your files, use the network or write to devices. See the [community kit](community-kit/README.md) and the [security model](community-kit/docs/security.md).
+
 ## What it does
 
 | | |

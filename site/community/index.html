@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Community · Peripheral Studio</title>
+<meta name="description" content="Community device support, layouts, RGB effects and lighting profiles for Peripheral Studio, and AI prompts for making your own.">
+<link rel="icon" href="../icon.png">
+<style>
+  /* The app's own tokens (app/src/styles/tokens.css), as on the downloads page. */
+  :root {
+    --bg-chrome: #191919; --bg-content: #222222; --bg-card: #111111; --bg-card-hover: #161616; --bg-field: #0b0b0b;
+    --dot: rgba(255, 255, 255, 0.07); --line: #2e2e2e; --line-strong: #444444;
+    --text: #ffffff; --text-2: #b4b4b4; --text-3: #727272; --accent: #ffffff; --warn: #e8b04a; --danger: #e5484d;
+    --font: "Segoe UI Variable Text", "Segoe UI", Roboto, system-ui, sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --fs-xs: 11px; --fs-sm: 12px; --fs-md: 13px; --fs-lg: 15px; --tracking: 0.04em; --radius: 2px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg-content); color: var(--text); font-family: var(--font); font-size: var(--fs-md);
+    -webkit-font-smoothing: antialiased; min-height: 100vh;
+    background-image: radial-gradient(var(--dot) 1px, transparent 1px); background-size: 16px 16px;
+  }
+  a { color: var(--text); }
+  header { background: var(--bg-chrome); height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 20px; position: sticky; top: 0; z-index: 2; }
+  header img { width: 18px; height: 18px; }
+  header .name { letter-spacing: var(--tracking); text-transform: uppercase; font-size: var(--fs-sm); color: var(--text); text-decoration: none; }
+  header nav { margin-left: auto; display: flex; gap: 18px; }
+  header nav a { color: var(--text-2); text-decoration: none; font-size: var(--fs-sm); letter-spacing: var(--tracking); text-transform: uppercase; }
+  header nav a:hover, header nav a.on { color: var(--text); }
+  main { max-width: 1100px; margin: 0 auto; padding: 36px 20px 60px; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 6px; }
+  h2 { font-size: var(--fs-sm); letter-spacing: var(--tracking); text-transform: uppercase; color: var(--text-2); margin: 40px 0 14px; font-weight: 600; }
+  .lead { color: var(--text-2); margin: 0 0 18px; line-height: 1.55; max-width: 760px; }
+  .muted { color: var(--text-3); }
+  .small { font-size: var(--fs-sm); }
+  .pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; }
+  .pill { height: 28px; padding: 0 14px; border-radius: 999px; border: 0; background: transparent; color: var(--text-2); font: inherit; font-size: var(--fs-sm); letter-spacing: var(--tracking); text-transform: uppercase; cursor: pointer; }
+  .pill:hover { color: var(--text); }
+  .pill.on { background: var(--accent); color: #000; }
+  .search { display: flex; align-items: center; gap: 8px; max-width: 520px; height: 34px; padding: 0 10px; background: var(--bg-field); border: 1px solid var(--line); border-radius: var(--radius); margin: 0 0 16px; }
+  .search:focus-within { border-color: var(--accent); }
+  .search input { flex: 1; background: transparent; border: 0; color: var(--text); font: inherit; outline: none; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+  .card { background: var(--bg-card); border-radius: var(--radius); border: 1px solid transparent; overflow: hidden; display: flex; flex-direction: column; }
+  .card:hover { border-color: var(--line-strong); }
+  .card canvas { display: block; width: 100%; height: 96px; background: #070707; border-bottom: 1px solid var(--line); }
+  .art { height: 96px; display: grid; place-items: center; color: var(--text-3); border-bottom: 1px solid var(--line); font-size: var(--fs-xs); letter-spacing: var(--tracking); text-transform: uppercase; }
+  .body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; }
+  .title { font-size: var(--fs-lg); letter-spacing: var(--tracking); text-transform: uppercase; }
+  .meta { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: var(--fs-xs); color: var(--text-3); letter-spacing: var(--tracking); text-transform: uppercase; align-items: center; }
+  .badge { font-size: var(--fs-xs); letter-spacing: var(--tracking); text-transform: uppercase; padding: 1px 6px; border: 1px solid var(--line-strong); border-radius: 3px; color: var(--text-2); }
+  .badge.strong { color: var(--text); border-color: var(--text-2); }
+  .badge.weak { border-style: dashed; }
+  .desc { margin: 0; color: var(--text-2); font-size: var(--fs-sm); line-height: 1.45; }
+  .links { display: flex; gap: 14px; flex-wrap: wrap; font-size: var(--fs-sm); margin-top: 4px; }
+  .links a { color: var(--text-2); }
+  .links a:hover { color: var(--text); }
+  .empty { padding: 30px; text-align: center; background: var(--bg-card); color: var(--text-2); border-radius: var(--radius); }
+  .kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+  .kind { text-align: left; background: var(--bg-card); border: 1px solid transparent; border-radius: var(--radius); padding: 16px 18px; color: var(--text); font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
+  .kind:hover { border-color: var(--line-strong); background: var(--bg-card-hover); }
+  .kind.on { border-color: var(--accent); }
+  [hidden] { display: none !important; }
+  .gen { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 14px; margin-top: 14px; align-items: start; }
+  @media (max-width: 820px) { .gen { grid-template-columns: 1fr; } }
+  .panel { background: var(--bg-card); border-radius: var(--radius); padding: 20px 22px; }
+  .panel-title { font-size: var(--fs-sm); letter-spacing: var(--tracking); text-transform: uppercase; margin: 0 0 10px; display: flex; justify-content: space-between; }
+  label.f { display: flex; flex-direction: column; gap: 5px; margin-top: 12px; font-size: var(--fs-sm); color: var(--text-2); }
+  input.t, textarea.t { width: 100%; background: var(--bg-field); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius); padding: 7px 10px; font: inherit; }
+  input.t:focus, textarea.t:focus { outline: none; border-color: var(--accent); }
+  textarea.prompt { height: 440px; font-family: var(--mono); font-size: var(--fs-sm); line-height: 1.5; color: var(--text-2); resize: vertical; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .btn { display: inline-flex; align-items: center; height: 32px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: transparent; color: var(--text); text-decoration: none; font: inherit; font-size: var(--fs-sm); letter-spacing: var(--tracking); text-transform: uppercase; cursor: pointer; }
+  .btn:hover { background: var(--bg-card-hover); border-color: var(--text-2); }
+  .btn.primary { background: var(--accent); color: #000; border-color: var(--accent); }
+  .btn.primary:hover { background: #e6e6e6; }
+  .note { margin: 14px 0 0; padding: 10px 12px; background: var(--bg-content); border-left: 2px solid var(--text-3); font-size: var(--fs-sm); color: var(--text-2); line-height: 1.5; }
+  footer { max-width: 1100px; margin: 0 auto; padding: 0 20px 40px; color: var(--text-3); font-size: var(--fs-sm); }
+</style>
+</head>
+<body>
+<header>
+  <img src="../icon.png" alt="">
+  <a class="name" href="../">Peripheral Studio</a>
+  <nav>
+    <a href="../">Downloads</a>
+    <a href="./" class="on">Community</a>
+    <a href="https://github.com/beeters2345-cloud/Peripheral-Studio-Community">Community repository</a>
+    <a href="https://github.com/beeters2345-cloud/Peripheral-Studio">GitHub</a>
+  </nav>
+</header>
+<main>
+  <h1>Community</h1>
+  <p class="lead">Device support, layouts, RGB effects and lighting profiles made by Peripheral Studio users. Packages are data and sandboxed effects only: they cannot run programs, read files or write to devices. Install them from the <strong>Community</strong> tab in Peripheral Studio 0.4.0-alpha.3 or newer.</p>
+
+  <h2 id="browse">Browse packages</h2>
+  <div class="pills" id="cats" role="tablist"></div>
+  <label class="search"><span class="muted">⌕</span><input id="q" placeholder="Search packages, devices, authors and tags" aria-label="Search"></label>
+  <div id="status" class="muted small"></div>
+  <div class="grid" id="list"></div>
+
+  <h2 id="create">Make your device work with Peripheral Studio</h2>
+  <p class="lead">Pick what you want to make. This page writes a detailed prompt for an AI coding assistant (Claude Code or similar) that guides it through research, building, testing and submitting. The prompt is written in your browser; nothing is sent anywhere. In the app, the same generator can fill in details from your connected devices.</p>
+  <div class="kinds" id="kinds"></div>
+  <div class="gen" id="gen" hidden>
+    <div class="panel">
+      <div class="panel-title"><span>Details</span></div>
+      <div class="muted small">Fields left empty are marked for the assistant to find out. Personal details (user folders, e-mail addresses, serial numbers) are removed.</div>
+      <div id="fields"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title"><span id="kindLabel">Prompt</span><span class="muted" id="chars"></span></div>
+      <textarea class="t prompt" id="prompt" readonly aria-label="Generated prompt"></textarea>
+      <div class="btns">
+        <button class="btn primary" id="copy">Copy</button>
+        <button class="btn" id="export">Download .md</button>
+        <button class="btn" id="regen">Regenerate</button>
+        <a class="btn" id="docs" target="_blank" rel="noopener">Documentation</a>
+        <a class="btn" id="example" target="_blank" rel="noopener">Example</a>
+        <a class="btn" href="https://github.com/beeters2345-cloud/Peripheral-Studio-Community/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contribution guide</a>
+      </div>
+      <div class="note">Paste the prompt into your AI assistant. It explains each step and asks you before installing anything, forking, pushing or opening a pull request.</div>
+    </div>
+  </div>
+
+  <h2>Verification levels</h2>
+  <div class="grid" id="levels"></div>
+</main>
+<footer>Peripheral Studio is free and open source (Apache-2.0). Community packages carry their own licences, shown on each package.</footer>
+
+<script type="module">
+import { compile } from "../kit/psfx.mjs";
+import { fieldsOf, generatePrompt } from "../kit/prompt-generator.mjs";
+
+const REGISTRY = "https://beeters2345-cloud.github.io/Peripheral-Studio-Community/registry/v1/index.json";
+const COMMUNITY = "https://github.com/beeters2345-cloud/Peripheral-Studio-Community";
+const MAIN = "https://github.com/beeters2345-cloud/Peripheral-Studio";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+const features = await (await fetch("../kit/features.json")).json();
+const LEVEL = Object.fromEntries(features.verification.map((v) => [v.id, v]));
+$("levels").innerHTML = features.verification.map((v) => `<div class="card"><div class="body"><div class="title">${esc(v.label)}</div><p class="desc">${esc(v.meaning)}</p></div></div>`).join("");
+
+// ---- Browse ----
+let packages = [], cat = "all";
+const running = new Set();
+const cats = [{ id: "all", label: "All" }, ...features.categories.filter((c) => c.status !== "planned")];
+$("cats").innerHTML = cats.map((c) => `<button class="pill${c.id === cat ? " on" : ""}" data-cat="${c.id}">${esc(c.label)}</button>`).join("");
+$("cats").addEventListener("click", (e) => { const b = e.target.closest("[data-cat]"); if (!b) return; cat = b.dataset.cat; for (const x of $("cats").children) x.classList.toggle("on", x === b); render(); });
+$("q").addEventListener("input", render);
+
+try {
+  const r = await fetch(REGISTRY, { cache: "no-cache" });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const index = await r.json();
+  packages = index.packages.filter((p) => p.listed && !p.revoked);
+  $("status").textContent = `${packages.length} package${packages.length === 1 ? "" : "s"} · registry generated ${new Date(index.generated).toLocaleString()}`;
+} catch (e) {
+  $("status").textContent = `The community registry could not be reached (${e.message}).`;
+}
+render();
+
+function render() {
+  const words = $("q").value.toLowerCase().split(/\s+/).filter(Boolean);
+  const list = packages.filter((p) => (cat === "all" || p.category === cat) && words.every((w) => [p.id, p.name, p.description, p.author.name, ...(p.tags ?? [])].join(" ").toLowerCase().includes(w)))
+    .sort((a, b) => b.updated.localeCompare(a.updated));
+  stopAll();
+  if (!list.length) { $("list").innerHTML = `<div class="empty">${packages.length ? "Nothing matches." : "No packages yet."} <a href="#create">Make one</a>.</div>`; return; }
+  $("list").innerHTML = list.map((p, i) => {
+    const v = p.versions[p.versions.length - 1];
+    const level = LEVEL[p.verification];
+    const strong = p.verification === "official" || p.verification === "community-verified";
+    const fx = v.effects?.[0];
+    return `<div class="card">${fx ? `<canvas data-fx="${i}" width="320" height="96"></canvas>` : `<div class="art">${esc(p.category)}</div>`}
+      <div class="body"><div class="title">${esc(p.name)}</div>
+      <div class="meta"><span class="badge ${strong ? "strong" : "weak"}" title="${esc(level?.meaning)}">${esc(level?.label ?? p.verification)}</span><span>${esc(p.author.name)}</span><span>v${esc(p.latest)}</span></div>
+      <p class="desc">${esc(p.description)}</p>
+      <div class="links"><a href="${COMMUNITY}/tree/main/packages/${esc(p.category)}/${esc(p.id)}" target="_blank" rel="noopener">Source</a><span class="muted">Needs ${esc(v.manifest.minAppVersion)}+</span></div></div></div>`;
+  }).join("");
+  for (const c of $("list").querySelectorAll("canvas[data-fx]")) {
+    const fx = list[Number(c.dataset.fx)].versions.at(-1).effects[0];
+    preview(c, fx);
+  }
+}
+
+// A small grid of "keys" lit by the effect, paused while off screen.
+function stopAll() { for (const r of running) r.stop(); running.clear(); }
+function preview(canvas, fx) {
+  let prog;
+  try { prog = compile(fx.source, Object.fromEntries(fx.params.map((p) => [p.id, p.default]))); }
+  catch { return; }
+  const ctx = canvas.getContext("2d"), cols = 20, rows = 5, W = canvas.width, H = canvas.height;
+  const cw = (W - 16) / cols, ch = (H - 16) / rows;
+  let raf = 0, visible = true, hit = { x: 0.5, y: 0.5, at: -10 }, t0 = performance.now();
+  const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible && !raf) raf = requestAnimationFrame(frame); });
+  io.observe(canvas);
+  function frame(now) {
+    raf = 0;
+    if (!visible || document.hidden) return;
+    const t = (now - t0) / 1000;
+    if (prog.usesKeys && t - hit.at > 1.4) hit = { x: Math.random(), y: Math.random(), at: t };
+    ctx.fillStyle = "#070707"; ctx.fillRect(0, 0, W, H);
+    for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) {
+      const x = (k + 0.5) / cols, y = (r + 0.5) / rows, i = r * cols + k;
+      const age = Math.abs(x - hit.x) < 0.5 / cols && Math.abs(y - hit.y) < 0.5 / rows ? t - hit.at : 1000;
+      const [R, G, B, A] = prog.run({ x, y, lx: x, ly: y, aspect: 4, t, i, n: cols * rows, size_w: 1 / cols, size_h: 1 / rows, press: age, hit_x: hit.x, hit_y: hit.y, hit_age: t - hit.at, level: prog.usesAudio ? 0.5 + 0.5 * Math.sin(t * 5) * Math.sin(t * 1.3) : 0 });
+      ctx.fillStyle = `rgb(${Math.round(R * A * 255)},${Math.round(G * A * 255)},${Math.round(B * A * 255)})`;
+      ctx.fillRect(8 + k * cw + 1, 8 + r * ch + 1, cw - 2, ch - 2);
+    }
+    raf = requestAnimationFrame(frame);
+  }
+  raf = requestAnimationFrame(frame);
+  running.add({ stop() { cancelAnimationFrame(raf); io.disconnect(); visible = false; } });
+}
+
+// ---- Prompt generator ----
+const fetchText = async (f) => (await fetch(`../kit/prompts/${f}`)).text();
+const includes = { "_rules.md": await fetchText("_rules.md"), "_submit.md": await fetchText("_submit.md") };
+const CAT_FOR = { "device-compatibility": "devices", "rgb-effect": "effects", "device-layout": "layouts", "lighting-profile": "profiles", integration: "integrations" };
+let kind = null, template = "", values = {};
+$("kinds").innerHTML = features.prompts.map((p) => `<button class="kind" data-kind="${p.id}"><span class="title">${esc(p.label)}</span><span class="desc">${esc(p.summary)}</span></button>`).join("");
+$("kinds").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-kind]"); if (!b) return;
+  kind = features.prompts.find((p) => p.id === b.dataset.kind);
+  for (const x of $("kinds").children) x.classList.toggle("on", x === b);
+  template = await fetchText(kind.file.split("/").pop());
+  values = {};
+  const fields = fieldsOf(template);
+  $("fields").innerHTML = fields.map((f) => {
+    const long = f.name === "DIAGNOSTICS" || f.name === "PROBLEM" || f.name.includes("DESCRIPTION");
+    return `<label class="f">${esc(f.label)}${long ? `<textarea class="t" rows="3" data-f="${f.name}" placeholder="${esc(f.hint)}"></textarea>` : `<input class="t" data-f="${f.name}" placeholder="${esc(f.hint)}">`}</label>`;
+  }).join("");
+  const c = features.categories.find((x) => x.id === CAT_FOR[kind.id]);
+  $("docs").href = `${MAIN}/blob/alpha/${c?.docs ?? "community-kit/README.md"}`;
+  $("example").hidden = !(c?.example && c?.folder);
+  if (c?.example) $("example").href = `${COMMUNITY}/tree/main/${c.folder}/${c.example}`;
+  $("kindLabel").textContent = kind.label;
+  $("gen").hidden = false;
+  generate();
+  $("gen").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+$("fields").addEventListener("input", (e) => { const f = e.target.dataset.f; if (f) { values[f] = e.target.value; generate(); } });
+$("regen").onclick = generate;
+function generate() {
+  if (!kind) return;
+  $("prompt").value = generatePrompt(template, values, includes);
+  $("chars").textContent = `${$("prompt").value.length.toLocaleString()} characters`;
+}
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText($("prompt").value); $("copy").textContent = "Copied"; }
+  catch { $("prompt").select(); $("copy").textContent = "Press Ctrl+C"; }
+  setTimeout(() => ($("copy").textContent = "Copy"), 1600);
+};
+$("export").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([$("prompt").value], { type: "text/markdown" }));
+  a.download = `peripheral-studio-${kind.id}-prompt.md`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+if (location.hash === "#create") $("create").scrollIntoView();
+</script>
+</body>
+</html>

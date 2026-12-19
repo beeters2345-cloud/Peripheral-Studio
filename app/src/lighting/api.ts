@@ -25,7 +25,18 @@ export type Effect =
   | { type: "paint"; colors: Record<string, Hex> }
   | ({ type: "ambient" } & AmbientParams)
   | ({ type: "keyframes" } & KeyframeParams)
-  | ({ type: "audio" } & AudioParams);
+  | ({ type: "audio" } & AudioParams)
+  | ({ type: "script" } & ScriptEffect);
+
+/** A community effect (PSFX script) and its setting values (mirrors ps_rgb::ScriptParams). */
+export type ScriptValue = boolean | number | Hex | Hex[];
+export interface ScriptEffect {
+  /** The community package it came from. */
+  package?: string;
+  name: string;
+  source: string;
+  params: Record<string, ScriptValue>;
+}
 
 // ---- device diagnostics (mirrors lighting::Diagnostics) ----
 export interface DiagStep { id: "detected" | "authorised" | "connected" | "synced" | "responding"; label: string; state: "ok" | "wait" | "action" | "fail"; detail: string }
@@ -90,6 +101,7 @@ export function monoSupport(t: EffectType): MonoSupport {
     case "keyframes": return { ok: true };
     case "ambient": return { ok: true, note: "Follows white areas of the screen." };
     case "audio": return { ok: true, note: "Louder sound, brighter backlight; silence turns it off." };
+    case "script": return { ok: true, note: "Community effects show their brightness on a white backlight." };
     case "spectrum": case "wheel": case "gradient": case "fire": case "paint":
       return { ok: false, note: "Needs colours or separate keys; this keyboard has one white zone." };
     default:
@@ -443,6 +455,8 @@ export function defaultEffect(type: EffectType): Effect {
     case "ambient": return { type, ...defaultAmbient() };
     case "keyframes": return { type, ...defaultKeyframes() };
     case "audio": return { type, ...defaultAudio() };
+    // Community effects are added from their package (community/effects.ts), never blank.
+    case "script": return { type, name: "Community effect", source: "color = gray(0.5);", params: {} };
   }
 }
 
@@ -506,7 +520,7 @@ export interface Desk {
   modified?: number;
 }
 
-export const effectLabel = (t: EffectType) => EFFECT_TYPES.find((e) => e.type === t)?.label ?? t;
+export const effectLabel = (t: EffectType) => (t === "script" ? "Community effect" : EFFECT_TYPES.find((e) => e.type === t)?.label ?? t);
 
 let counter = 0;
 export const newId = () => `${Date.now().toString(36)}-${(counter++).toString(36)}`;
@@ -531,4 +545,4 @@ export const normScene = (s: Scene): Scene => ({ ...s, groups: s.groups ?? [], l
 
 /** A scene whose look never changes over time (it can be stored in the keyboard's per-key memory). */
 export const isStaticScene = (s: Scene) =>
-  s.layers.every((l) => !l.visible || l.opacity === 0 || !EFFECT_TYPES.find((t) => t.type === l.effect.type)?.animated);
+  s.layers.every((l) => !l.visible || l.opacity === 0 || (l.effect.type !== "script" && !EFFECT_TYPES.find((t) => t.type === l.effect.type)?.animated));

@@ -54,6 +54,32 @@ Signing credentials live only in GitHub Actions secrets (`TAURI_SIGNING_PRIVATE_
 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`). The local backup of the update key is outside the
 repository and is never copied into it.
 
+## Community ecosystem
+
+The community kit (`community-kit/`) is the single source for the package format: schemas, docs,
+AI prompts, the prompt generator, the JavaScript PSFX engine and validator, the registry builder
+and example packages. `community-kit/features.json` lists every category, permission, verification
+level and prompt; the app (`app/src/community/`), the website (`site/community/`) and the
+community repository all read it.
+
+- After changing anything in `community-kit/`, the Rust package code (`crates/ps-extensions`,
+  `crates/ps-fx`) or the Community section, run `node community-kit/tools/check-kit.mjs` and the kit
+  tests (`node --test community-kit/tests/psfx.test.mjs community-kit/tests/prompts.test.mjs
+  community-kit/tests/registry.test.mjs`) as well as `cargo test -p ps-extensions -p ps-fx`.
+- Keep Rust and JavaScript in step: the PSFX functions (`crates/ps-fx` ↔ `community-kit/psfx.mjs`)
+  and the validation rules (`crates/ps-extensions` ↔ `community-kit/tools/validate.mjs`).
+- Then copy the kit out: `node community-kit/tools/sync.mjs --community <checkout of
+  Peripheral-Studio-Community>` (push there; its `publish.yml` rebuilds the registry) and
+  `node community-kit/tools/sync.mjs --site site` (the website, deployed to the `gh-pages` branch).
+- Community packages are data and sandboxed PSFX only. Never add a way for a package to run native
+  code, start programs, read files, use the network or write to devices. New powers need a new
+  permission, the owner's agreement and an entry in `community-kit/docs/security.md`.
+- Never show invented numbers (downloads, ratings, users). Show empty states instead.
+- Verification levels come only from `registry/status.json` in the community repository, never
+  from a package. Promoting a package to Community Verified or Official is the owner's decision.
+- The owner's connected devices and the Community section's "Create support for this device"
+  prompt must never include serial numbers or personal paths (`prompt-generator.mjs` scrubs them).
+
 ## Working alongside the owner
 
 The owner often uses the laptop (games, studying) while Claude works:

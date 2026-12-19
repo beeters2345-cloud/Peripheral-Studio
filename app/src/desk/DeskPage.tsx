@@ -10,6 +10,8 @@ import { EffectIcon, Eye, EyeOff, Minus, Plus, Reset, Trash } from "../component
 import { DeviceCanvas } from "../devices/DeviceCanvas";
 import { api, EFFECT_TYPES, effectLabel, newLayer, type Desk, type DeskDevice, type EffectType, type Layer } from "../lighting/api";
 import { EffectEditor } from "../lighting/EffectEditor";
+import { resetEffect, scriptEffect } from "../community/ScriptEditor";
+import { useCommunityEffects } from "../community/state";
 import { defaultPower, usePreviewFrames } from "../lighting/state";
 import type { DeviceInfo } from "../types";
 import { capabilityNote, clampRect, deskScene, newDesk, onDesk, placeNew } from "./desk";
@@ -49,6 +51,12 @@ export function DeskPage({ devices, backend }: { devices: DeviceInfo[]; backend:
 
   const addEffect = (t: EffectType) => {
     const l = newLayer(t);
+    setLayers([...layers, l]);
+    setSelLayer(l.id);
+  };
+  const communityEffects = useCommunityEffects();
+  const addCommunity = (e: (typeof communityEffects)[number]) => {
+    const l = { ...newLayer("script", e.name), effect: scriptEffect(e) };
     setLayers([...layers, l]);
     setSelLayer(l.id);
   };
@@ -187,8 +195,13 @@ export function DeskPage({ devices, backend }: { devices: DeviceInfo[]; backend:
           {!layers.length && <p className="muted small">{owner === "shared" ? "No shared effects yet." : "No layers of its own: this device shows the shared effects only."}</p>}
         </div>
         <div className="desk-add">
-          <Select value="" width={220} options={[{ value: "", label: "Add effect…" }, ...EFFECT_TYPES.filter((t) => t.type !== "paint").map((t) => ({ value: t.type, label: t.label }))]}
-            onChange={(t) => t && addEffect(t as EffectType)} />
+          <Select value="" width={220} options={[{ value: "", label: "Add effect…" }, ...EFFECT_TYPES.filter((t) => t.type !== "paint").map((t) => ({ value: t.type, label: t.label })),
+            ...communityEffects.map((e, i) => ({ value: `community:${i}`, label: `${e.name} (community)` }))]}
+            onChange={(t) => {
+              if (!t) return;
+              if (t.startsWith("community:")) { const e = communityEffects[Number(t.slice(10))]; if (e) addCommunity(e); }
+              else addEffect(t as EffectType);
+            }} />
         </div>
         <div className="cs-scroll">
           {layer ? (
@@ -197,7 +210,7 @@ export function DeskPage({ devices, backend }: { devices: DeviceInfo[]; backend:
                 <EffectIcon type={layer.effect.type} size={20} />
                 <input className="cs-name" value={layer.name} maxLength={40} aria-label="Layer name"
                   onChange={(e) => setLayers(layers.map((x) => (x.id === layer.id ? { ...x, name: e.target.value } : x)))} />
-                <button className="iconbtn" title="Reset effect settings" onClick={() => setLayers(layers.map((x) => (x.id === layer.id ? { ...newLayer(layer.effect.type), id: x.id, name: x.name } : x)))}><Reset size={16} /></button>
+                <button className="iconbtn" title="Reset effect settings" onClick={() => setLayers(layers.map((x) => (x.id === layer.id ? { ...newLayer(layer.effect.type), effect: resetEffect(layer.effect, communityEffects, (t) => newLayer(t).effect), id: x.id, name: x.name } : x)))}><Reset size={16} /></button>
               </div>
               <EffectEditor layer={layer} embedded brush="#ffffff" onBrush={() => {}} desk={!ownerDev}
                 devices={ownerDev ? eligible.filter((d) => d.id === ownerDev.device) : eligible.filter((d) => desk.devices.some((x) => x.device === d.id))}

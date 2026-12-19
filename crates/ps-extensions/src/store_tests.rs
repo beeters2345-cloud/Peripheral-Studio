@@ -270,8 +270,7 @@ fn the_kit_examples_install_and_load() {
     for e in &fx {
         let file = content::EffectFile { format: "psfx/1".into(), name: e.name.clone(), description: String::new(), script: None, source: Some(e.source.clone()), params: e.params.clone() };
         let prog = file.script_params(e.source.clone(), Some(e.package.clone())).compile().unwrap();
-        let mut inp = ps_fx::Inputs::default();
-        inp.t = 1.5;
+        let inp = ps_fx::Inputs { t: 1.5, ..Default::default() };
         let (c, a) = prog.run(&inp);
         assert!(c.iter().all(|v| (0.0..=1.0).contains(v)) && (0.0..=1.0).contains(&a));
     }

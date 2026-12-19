@@ -37,9 +37,15 @@ pnpm test && pnpm exec tsc --noEmit
 
 Use the issue templates. For a new device, include its USB VID:PID (`lsusb` on Linux; Device Manager › Hardware Ids on Windows). If you can, also attach a capture of the vendor app changing the lighting (USBPcap or Wireshark). Remove serial numbers before attaching.
 
-## Extensions
+## Community packages
 
-The extension format is defined, but extensions cannot run code yet. See [docs/extensions/README.md](docs/extensions/README.md).
+Device definitions, layouts, RGB effects and profiles can be contributed as **community packages**, without changing the app. They go to the [Peripheral-Studio-Community](https://github.com/beeters2345-cloud/Peripheral-Studio-Community) repository, not here. Start with the [community kit](community-kit/README.md); the app's **Community › Create** page (and the README's prompt table) gives you an AI prompt for each kind.
+
+Changes to the package format itself (schemas, the PSFX language, validation, permissions) belong in this repository:
+
+- `community-kit/` is the single source. After changing it run `node community-kit/tools/check-kit.mjs` and the kit tests (see `community-kit/README.md`), then copy it to the community repository and the website with `node community-kit/tools/sync.mjs`.
+- The Rust validator (`crates/ps-extensions`) and the JavaScript validator (`community-kit/tools/validate.mjs`) must agree; the PSFX engine exists in Rust (`crates/ps-fx`) and JavaScript (`community-kit/psfx.mjs`) and `check-kit.mjs` checks they offer the same functions.
+- New package powers need a permission, a security review and an entry in `community-kit/docs/security.md`. Packages never run native code.
 
 ## Licence
 

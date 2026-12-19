@@ -46,8 +46,10 @@ fn main() {
     // Dependencies' device definitions, as the app loads installed packages before checking.
     let mut defs = Vec::new();
     for d in &with {
-        if let Ok(f) = files(d) {
-            if let Some(m) = f.iter().find(|x| x.path == "extension.json").and_then(|x| ps_extensions::Manifest::parse(&String::from_utf8_lossy(&x.data)).ok()) {
+        if let Ok(f) = files(d)
+            && let Some(m) = f.iter().find(|x| x.path == "extension.json").and_then(|x| ps_extensions::Manifest::parse(&String::from_utf8_lossy(&x.data)).ok())
+        {
+            {
                 for c in m.contents.iter().filter(|c| c.kind == ps_extensions::ContentKind::DeviceDefinition) {
                     if let Some(x) = f.iter().find(|x| x.path == c.path) {
                         match ps_devices::parse_external(&String::from_utf8_lossy(&x.data)) {

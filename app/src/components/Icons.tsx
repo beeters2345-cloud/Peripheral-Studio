@@ -76,6 +76,14 @@ export const Grip = ({ size, ...p }: P) => (
 );
 
 /** One icon per Studio effect (ADD EFFECT grid and layer rows). */
+// Community section.
+export const Community = ({ size, ...p }: P) => <svg {...base(size)} {...p}><rect x="3.5" y="3.5" width="7" height="7" /><rect x="13.5" y="3.5" width="7" height="7" /><rect x="3.5" y="13.5" width="7" height="7" /><path d="M17 13.5v7M13.5 17h7" /></svg>;
+export const Search = ({ size, ...p }: P) => <svg {...base(size)} {...p}><circle cx="10.5" cy="10.5" r="6" /><path d="M15 15l5 5" /></svg>;
+export const Download = ({ size, ...p }: P) => <svg {...base(size)} {...p}><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14" /></svg>;
+export const External = ({ size, ...p }: P) => <svg {...base(size)} {...p}><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" /></svg>;
+export const CopyIcon = ({ size, ...p }: P) => <svg {...base(size)} {...p}><rect x="8.5" y="8.5" width="11" height="11" /><path d="M15.5 8.5v-4h-11v11h4" /></svg>;
+export const Shield = ({ size, ...p }: P) => <svg {...base(size)} {...p}><path d="M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z" /></svg>;
+
 export const EffectIcon = ({ type, size = 22 }: { type: string; size?: number }) => {
   const b = base(size);
   switch (type) {
@@ -96,6 +104,8 @@ export const EffectIcon = ({ type, size = 22 }: { type: string; size?: number })
     case "ambient": return <svg {...b}><rect x="3.5" y="3.5" width="17" height="11" /><path d="M10 14.5l-3 3.5M14 14.5l3 3.5M4 20.5h16" /><path d="M7 7h4M7 10h7" opacity="0.6" /></svg>;
     case "keyframes": return <svg {...b}><path d="M3 18l5-9 5 5 4-9 4 6" /><circle cx="8" cy="9" r="1.6" fill="currentColor" /><circle cx="13" cy="14" r="1.6" fill="currentColor" /><circle cx="17" cy="5" r="1.6" fill="currentColor" /></svg>;
     case "audio": return <svg {...b}><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2" /></svg>;
+    // Community effect: a script.
+    case "script": return <svg {...b}><rect x="3.5" y="4.5" width="17" height="15" /><path d="M9 9.5L6.5 12 9 14.5M15 9.5l2.5 2.5-2.5 2.5M13 8.5l-2 7" /></svg>;
     default: return <svg {...b}><circle cx="12" cy="12" r="9" /></svg>;
   }
 };

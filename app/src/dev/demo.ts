@@ -305,8 +305,34 @@ export function installDemo() {
   // ?onboarding shows the first-run guide; ?installer as if the installer had asked about start-up.
   const q = new URLSearchParams(location.search);
   const shellSt: Any = { login: true, paused: false, portable: false, prefs: { close_to_tray: true, restore_lighting: true, start_silently: true, onboarded: !q.has("onboarding"), installer_answered: q.has("installer") } };
+  // Community packages: an in-memory store, so the Community section can be tried in the preview.
+  const cmPkgs: Record<string, Any> = {};
+  const cmText = (files: Any[], path: string) => { const f = files.find((x: Any) => x.path === path); return f ? new TextDecoder().decode(new Uint8Array(f.data)) : null; };
+  const cmOverview = () => {
+    const packages = Object.values(cmPkgs).map((p: Any) => ({ id: p.manifest.id, state: p.state, manifest: p.manifest, dir: `demo/${p.manifest.id}`, problem: null, active: p.state.enabled && !p.state.revoked, summary: null }));
+    const effects = Object.values(cmPkgs).filter((p: Any) => p.state.enabled).flatMap((p: Any) => p.effects);
+    return { packages, effects, profiles: [], desks: [], problems: [], devices: [], root: "%LOCALAPPDATA%\\Peripheral Studio\\extensions" };
+  };
+  const cmInstall = (req: Any) => {
+    const manifest = JSON.parse(cmText(req.files, "extension.json") ?? "{}");
+    const old = cmPkgs[manifest.id];
+    const effects = (manifest.contents ?? []).filter((c: Any) => c.kind === "lighting-effect").map((c: Any) => {
+      const e = JSON.parse(cmText(req.files, c.path) ?? "{}");
+      return { package: manifest.id, version: manifest.version, path: c.path, name: e.name, description: e.description ?? "", params: e.params ?? [], source: cmText(req.files, e.script) ?? "", needs: manifest.permissions ?? [] };
+    });
+    const versions = [...new Set([...(old?.state.versions ?? []), manifest.version])];
+    cmPkgs[manifest.id] = { manifest, effects, files: { ...(old?.files ?? {}), [manifest.version]: { manifest, effects } }, state: { active: manifest.version, enabled: true, versions, granted: req.approve ?? [], source: req.source ?? "registry", installed: old?.state.installed ?? now(), updated: now() } };
+    return cmOverview().packages.find((x: Any) => x.id === manifest.id);
+  };
   mockIPC((cmd, args: Any) => {
     switch (cmd) {
+      case "community_overview": return cmOverview();
+      case "community_install": return cmInstall(args.request);
+      case "community_set_enabled": cmPkgs[args.id].state.enabled = args.on; return null;
+      case "community_activate": { const p = cmPkgs[args.id]; Object.assign(p, p.files[args.version]); p.state.active = args.version; return null; }
+      case "community_uninstall": delete cmPkgs[args.id]; return null;
+      case "community_set_revoked": { let changed = false; for (const [id, why] of Object.entries(args.revoked as Record<string, string>)) if (cmPkgs[id] && cmPkgs[id].state.revoked !== why) { cmPkgs[id].state.revoked = why; changed = true; } return changed; }
+      case "community_check": case "community_read_folder": case "community_import_folder": case "community_export": case "community_write_folder": throw "Not available in the demo.";
       case "update_state": return upd;
       case "update_check": (globalThis as Any).demoUpdate(); return upd;
       case "update_set_prefs": upd.stored.prefs = args.prefs; return upd;

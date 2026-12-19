@@ -11,8 +11,10 @@ import {
 } from "../components/Icons";
 import { DeviceCanvas, drawingAspect, isMouse } from "../devices/DeviceCanvas";
 import { allSlots, applySelection, groupSlots, KEY_GROUPS, type SelectMode } from "../devices/KeyboardCanvas";
-import { api, defaultEffect, effectTypesFor, effectLabel, newId, newLayer, type EffectType, type Group, type Hex, type Layer, type Scene } from "../lighting/api";
+import { api, defaultEffect, effectTypesFor, effectLabel, newId, newLayer, type Effect, type EffectType, type Group, type Hex, type Layer, type Scene } from "../lighting/api";
 import { EffectEditor } from "../lighting/EffectEditor";
+import { resetEffect, scriptEffect } from "../community/ScriptEditor";
+import { useCommunityEffects } from "../community/state";
 import { useLighting, usePreviewFrames } from "../lighting/state";
 import { MessageLine, SyncBar } from "./LightingPage";
 
@@ -71,8 +73,9 @@ export function StudioPage() {
   const patchLayer = (id: string, patch: Partial<Layer>, commit = true) => setLayers(scene.layers.map((l) => (l.id === id ? { ...l, ...patch } : l)), commit);
 
   // ---- layer operations ----
-  const addEffect = (type: EffectType) => {
-    const l = { ...newLayer(type), group: layer?.group ?? null };
+  const communityEffects = useCommunityEffects();
+  const addEffect = (type: EffectType, effect?: Effect, name?: string) => {
+    const l = { ...newLayer(type, name), ...(effect ? { effect } : {}), group: layer?.group ?? null };
     // New effects go above the selected layer (or on top), as in Chroma Studio.
     const at = idx >= 0 ? idx + 1 : scene.layers.length;
     setLayers([...scene.layers.slice(0, at), l, ...scene.layers.slice(at)]);
@@ -242,6 +245,19 @@ export function StudioPage() {
             </button>
           ))}
         </div>
+        {communityEffects.length > 0 && (
+          <>
+            <div className="cs-head"><span>Community effects</span></div>
+            <div className="cs-add">
+              {communityEffects.map((e) => (
+                <button key={`${e.package}/${e.path}`} className="cs-addbtn" onClick={() => addEffect("script", scriptEffect(e), e.name)} title={`Add ${e.name} (${e.package})`}>
+                  <EffectIcon type="script" size={26} />
+                  <span>{e.name}</span>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
       </aside>
 
       {/* ---------------- centre: canvas ---------------- */}
@@ -315,7 +331,7 @@ export function StudioPage() {
             <div className="cs-effecthead">
               <EffectIcon type={layer.effect.type} size={20} />
               <input className="cs-name" value={layer.name} maxLength={40} aria-label="Layer name" onChange={(e) => patchLayer(layer.id, { name: e.target.value }, false)} />
-              <button className="iconbtn" title="Reset effect settings" onClick={() => patchLayer(layer.id, { effect: defaultEffect(layer.effect.type), opacity: 1, blend: "normal" })}><Reset size={16} /></button>
+              <button className="iconbtn" title="Reset effect settings" onClick={() => patchLayer(layer.id, { effect: resetEffect(layer.effect, communityEffects, defaultEffect), opacity: 1, blend: "normal" })}><Reset size={16} /></button>
             </div>
             <div className="cs-type">
               <span className={`badge ${live ? "usable" : ""}`}>Software effect</span>

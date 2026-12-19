@@ -30,7 +30,7 @@ for (const c of features.categories) {
     else if (!exists(`community-kit/examples/${c.folder}/${c.example}/extension.json`)) fail(`feature ${c.id}: example community-kit/examples/${c.folder}/${c.example} is missing`);
   }
 }
-for (const p of features.prompts) if (!exists(p.file)) fail(`prompt ${p.id}: ${p.file} is missing`);
+for (const p of features.prompts) { if (!exists(p.file)) fail(`prompt ${p.id}: ${p.file} is missing`); if (!p.summary) fail(`prompt ${p.id}: no summary in features.json`); }
 const promptFiles = readdirSync(join(kit, "prompts")).filter((f) => f.endsWith(".md") && !f.startsWith("_"));
 for (const f of promptFiles) if (!features.prompts.some((p) => p.file === `community-kit/prompts/${f}`)) fail(`prompt ${f} is not listed in features.json`);
 

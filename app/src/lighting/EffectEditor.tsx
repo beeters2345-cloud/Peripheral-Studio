@@ -7,6 +7,7 @@ import type { AmbientParams, BlendMode, Direction, Effect, Hex, KeyframeParams, 
 import { AmbientEditor } from "./AmbientEditor";
 import type { DeviceInfo } from "../types";
 import { KeyframeEditor } from "./KeyframeEditor";
+import { ScriptSettings } from "../community/ScriptEditor";
 
 const DIRECTIONS: { id: Direction; label: string; title: string }[] = [
   { id: "right", label: "→", title: "Left to right" },
@@ -76,7 +77,7 @@ export function EffectEditor({ layer, onChange, brush, onBrush, mono = false, em
   );
 
   let color: ReactNode = null;
-  if (mono || effect.type === "keyframes") {
+  if (mono || effect.type === "keyframes" || effect.type === "script") {
     color = null;
   } else if ("colors" in effect && Array.isArray(effect.colors)) {
     color = (
@@ -139,12 +140,16 @@ export function EffectEditor({ layer, onChange, brush, onBrush, mono = false, em
       );
       break;
     }
+    case "script":
+      props = <ScriptSettings effect={effect} Prop={Prop} onChange={(e, commit) => onChange({ effect: e }, commit)} />;
+      break;
     case "static": case "paint": case "ambient": case "keyframes": break;
   }
 
-  const keyTriggered = effect.type === "reactive" || effect.type === "ripple" || (effect.type === "keyframes" && effect.trigger === "key_press");
+  const scriptReads = (w: string[]) => effect.type === "script" && effect.source.split(/[^A-Za-z0-9_]+/).some((x) => w.includes(x));
+  const keyTriggered = effect.type === "reactive" || effect.type === "ripple" || (effect.type === "keyframes" && effect.trigger === "key_press") || scriptReads(["press", "hit_x", "hit_y", "hit_age"]);
   const ambient = effect.type === "ambient";
-  const audio = effect.type === "audio";
+  const audio = effect.type === "audio" || scriptReads(["level"]);
   return (
     <>
       {color && <PanelSection title="Color">{color}</PanelSection>}

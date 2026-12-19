@@ -410,8 +410,7 @@ impl Parser<'_> {
 
     fn binary(&mut self, min: u8) -> Result<(Node, Ty), Error> {
         let (mut l, mut lt) = self.unary()?;
-        loop {
-            let Some(Tok::Sym(s)) = self.peek() else { break };
+        while let Some(Tok::Sym(s)) = self.peek() {
             let (op, prec) = match *s {
                 "||" => (Bin::Or, 1),
                 "&&" => (Bin::And, 2),

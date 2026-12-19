@@ -46,6 +46,12 @@ jobs:
       - name: Version is consistent
         run: node tools/release/sync-version.mjs --check
 
+      - name: Community kit (schemas, docs, prompts, PSFX parity, examples)
+        run: |
+          node community-kit/tools/check-kit.mjs
+          node --test community-kit/tests/psfx.test.mjs community-kit/tests/prompts.test.mjs community-kit/tests/registry.test.mjs
+          node community-kit/tools/validate.mjs --all community-kit/examples/packages
+
       - name: Install UI dependencies
         working-directory: app
         run: pnpm install --frozen-lockfile

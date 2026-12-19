@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { win } from "../backend";
 import type { DeviceInfo } from "../types";
-import { ChevronLeft, ChevronRight, Close, Gear, KeyboardIcon, Logo, Maximize, Minimize, MouseIcon, MousepadIcon, Refresh } from "./Icons";
+import { ChevronLeft, ChevronRight, Close, Community, Gear, KeyboardIcon, Logo, Maximize, Minimize, MouseIcon, MousepadIcon, Refresh } from "./Icons";
 
-export type Tab = { kind: "home" } | { kind: "settings" } | { kind: "device"; id: string };
+export type Tab = { kind: "home" } | { kind: "community" } | { kind: "settings" } | { kind: "device"; id: string };
 
 export const tabKey = (t: Tab) => (t.kind === "device" ? `device:${t.id}` : t.kind);
 
@@ -30,6 +30,9 @@ export function TabStrip({ tabs, active, devices, onSelect, beta }: {
         if (t.kind === "home") {
           icon = <Logo size={18} />;
           label = "Studio";
+        } else if (t.kind === "community") {
+          icon = <Community size={18} />;
+          label = "Community";
         } else if (t.kind === "settings") {
           icon = <Gear size={18} />;
           label = "Settings";

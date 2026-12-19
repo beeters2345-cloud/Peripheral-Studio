@@ -12,7 +12,9 @@
       "id": "devices",
       "label": "Device Compatibility",
       "summary": "Recognise and draw a device, or drive it with a protocol family Peripheral Studio already implements.",
-      "kinds": ["device-definition"],
+      "kinds": [
+        "device-definition"
+      ],
       "status": "available",
       "schema": "community-kit/schemas/device.schema.json",
       "docs": "community-kit/docs/devices.md",
@@ -24,7 +26,9 @@
       "id": "layouts",
       "label": "Device Layouts",
       "summary": "Accurate drawings: keyboard variants (ANSI, ISO, …), mouse and mousepad outlines and zones.",
-      "kinds": ["device-layout"],
+      "kinds": [
+        "device-layout"
+      ],
       "status": "available",
       "schema": "community-kit/schemas/layout.schema.json",
       "docs": "community-kit/docs/layouts.md",
@@ -36,7 +40,9 @@
       "id": "effects",
       "label": "RGB Effects",
       "summary": "Animations written once in PSFX that adapt to every device, the shared desk and white-only keyboards.",
-      "kinds": ["lighting-effect"],
+      "kinds": [
+        "lighting-effect"
+      ],
       "status": "available",
       "schema": "community-kit/schemas/effect.schema.json",
       "docs": "community-kit/docs/effects.md",
@@ -48,7 +54,10 @@
       "id": "profiles",
       "label": "Lighting Profiles",
       "summary": "Layered scenes for one device, and desk profiles that run one picture across several devices.",
-      "kinds": ["lighting-profile", "desk-profile"],
+      "kinds": [
+        "lighting-profile",
+        "desk-profile"
+      ],
       "status": "available",
       "schema": "community-kit/schemas/profile.schema.json",
       "docs": "community-kit/docs/profiles.md",
@@ -60,7 +69,9 @@
       "id": "integrations",
       "label": "Integrations",
       "summary": "Bridges to games, music and other software. Planned: needs a sandbox before community code can run.",
-      "kinds": ["integration"],
+      "kinds": [
+        "integration"
+      ],
       "status": "planned",
       "schema": null,
       "docs": "community-kit/docs/integrations.md",
@@ -70,33 +81,128 @@
     }
   ],
   "planned": [
-    { "id": "keybinds", "label": "Keybinds and remapping", "needs": "a remapping editor in the app (the F75 key matrix protocol is captured, the editor is not built)" },
-    { "id": "macros", "label": "Macros", "needs": "macro recording and playback in the app" },
-    { "id": "dpi", "label": "DPI and polling profiles", "needs": "DPI controls in the app" },
-    { "id": "calibration", "label": "Calibration presets", "needs": "an import path for calibration data that never overwrites personal calibration" }
+    {
+      "id": "keybinds",
+      "label": "Keybinds and remapping",
+      "needs": "a remapping editor in the app (the F75 key matrix protocol is captured, the editor is not built)"
+    },
+    {
+      "id": "macros",
+      "label": "Macros",
+      "needs": "macro recording and playback in the app"
+    },
+    {
+      "id": "dpi",
+      "label": "DPI and polling profiles",
+      "needs": "DPI controls in the app"
+    },
+    {
+      "id": "calibration",
+      "label": "Calibration presets",
+      "needs": "an import path for calibration data that never overwrites personal calibration"
+    }
   ],
   "verification": [
-    { "id": "official", "label": "Official", "meaning": "Maintained by Peripheral Studio." },
-    { "id": "community-verified", "label": "Community verified", "meaning": "Reviewed and tested on real hardware by maintainers, following docs/verification.md." },
-    { "id": "community", "label": "Community", "meaning": "Accepted contribution with documented testing." },
-    { "id": "experimental", "label": "Experimental", "meaning": "Early or incomplete; needs more testing." },
-    { "id": "unverified", "label": "Unverified", "meaning": "A local development package or a pending submission." },
-    { "id": "revoked", "label": "Revoked", "meaning": "Removed from distribution for a security, compatibility or reliability problem; installed copies stop loading." }
+    {
+      "id": "official",
+      "label": "Official",
+      "meaning": "Maintained by Peripheral Studio."
+    },
+    {
+      "id": "community-verified",
+      "label": "Community verified",
+      "meaning": "Reviewed and tested on real hardware by maintainers, following docs/verification.md."
+    },
+    {
+      "id": "community",
+      "label": "Community",
+      "meaning": "Accepted contribution with documented testing."
+    },
+    {
+      "id": "experimental",
+      "label": "Experimental",
+      "meaning": "Early or incomplete; needs more testing."
+    },
+    {
+      "id": "unverified",
+      "label": "Unverified",
+      "meaning": "A local development package or a pending submission."
+    },
+    {
+      "id": "revoked",
+      "label": "Revoked",
+      "meaning": "Removed from distribution for a security, compatibility or reliability problem; installed copies stop loading."
+    }
   ],
   "permissions": [
-    { "id": "key-presses", "label": "Key press timing", "meaning": "When and where on the board keys are pressed. Never which key, never text." },
-    { "id": "audio-capture", "label": "Audio level", "meaning": "How loud the computer's output is, 0 to 1. Never the audio itself." },
-    { "id": "screen-capture", "label": "Screen colours", "meaning": "Colours of the display, for Ambient Awareness layers in profiles." },
-    { "id": "hid-devices", "label": "Device access", "meaning": "Reserved for sandboxed drivers. Refused by this version." },
-    { "id": "network", "label": "Network", "meaning": "Reserved. Refused by this version." }
+    {
+      "id": "key-presses",
+      "label": "Key press timing",
+      "meaning": "When and where on the board keys are pressed. Never which key, never text."
+    },
+    {
+      "id": "audio-capture",
+      "label": "Audio level",
+      "meaning": "How loud the computer's output is, 0 to 1. Never the audio itself."
+    },
+    {
+      "id": "screen-capture",
+      "label": "Screen colours",
+      "meaning": "Colours of the display, for Ambient Awareness layers in profiles."
+    },
+    {
+      "id": "hid-devices",
+      "label": "Device access",
+      "meaning": "Reserved for sandboxed drivers. Refused by this version."
+    },
+    {
+      "id": "network",
+      "label": "Network",
+      "meaning": "Reserved. Refused by this version."
+    }
   ],
   "prompts": [
-    { "id": "device-compatibility", "label": "Add support for my device", "file": "community-kit/prompts/device-compatibility.md" },
-    { "id": "rgb-effect", "label": "Create an RGB effect", "file": "community-kit/prompts/rgb-effect.md" },
-    { "id": "device-layout", "label": "Create a device layout", "file": "community-kit/prompts/device-layout.md" },
-    { "id": "lighting-profile", "label": "Create a lighting profile", "file": "community-kit/prompts/lighting-profile.md" },
-    { "id": "device-improvement", "label": "Improve an existing device", "file": "community-kit/prompts/device-improvement.md" },
-    { "id": "integration", "label": "Create an integration", "file": "community-kit/prompts/integration.md" },
-    { "id": "core-feature", "label": "Contribute a new feature", "file": "community-kit/prompts/core-feature.md" }
+    {
+      "id": "device-compatibility",
+      "label": "Add support for my device",
+      "file": "community-kit/prompts/device-compatibility.md",
+      "summary": "Make a keyboard, mouse or other peripheral work: research, drawing, lighting and a tested package."
+    },
+    {
+      "id": "rgb-effect",
+      "label": "Create an RGB effect",
+      "file": "community-kit/prompts/rgb-effect.md",
+      "summary": "An animation that adapts to every device and the shared desk."
+    },
+    {
+      "id": "device-layout",
+      "label": "Create a device layout",
+      "file": "community-kit/prompts/device-layout.md",
+      "summary": "An accurate drawing: ISO or JIS keyboards, mouse and mousepad outlines."
+    },
+    {
+      "id": "lighting-profile",
+      "label": "Create a lighting profile",
+      "file": "community-kit/prompts/lighting-profile.md",
+      "summary": "A ready-made look for one device or the whole desk."
+    },
+    {
+      "id": "device-improvement",
+      "label": "Improve an existing device",
+      "file": "community-kit/prompts/device-improvement.md",
+      "summary": "Fix slow, wrong or missing lighting on a device that already works."
+    },
+    {
+      "id": "integration",
+      "label": "Create an integration",
+      "file": "community-kit/prompts/integration.md",
+      "summary": "Make lighting react to other software (designed as a core feature)."
+    },
+    {
+      "id": "core-feature",
+      "label": "Contribute a new feature",
+      "file": "community-kit/prompts/core-feature.md",
+      "summary": "Contribute to Peripheral Studio itself."
+    }
   ]
 }
