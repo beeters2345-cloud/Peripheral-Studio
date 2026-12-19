@@ -38,6 +38,62 @@ into its GitHub release notes and into the in-app "What's new" notice.
 
 None of the newly added models has been tested on real hardware yet: they are marked unverified, and nothing is sent to one until you turn on Sync for it.
 
+## [0.4.0-alpha.1] - 2026-12-19
+
+**Alpha 0.4.0-alpha.1** — an experimental build: new features and hardware drivers that may be unfinished or unstable. Changes since v0.3.0-beta.1. Installed copies on the Alpha channel update to it automatically; Beta and Stable users are not offered it.
+
+### Bug fixes
+- Fix slow, uneven F75 Max lighting; add the Alpha channel (60964e1)
+
+### Details (CHANGELOG, unreleased)
+#### Fixed (RGB performance)
+- AULA F75 Max: animations were slow, jerky and uneven. A frame offered while the keyboard was still within its frame time was treated as sent and thrown away, and the frame time was counted from the end of the previous write instead of its start, so the keyboard showed about one frame every 150 ms. Frames are now kept until the keyboard is ready and paced start to start: about 14 frames per second at even steps (measured on a simulated link with the reference driver's timings; the keyboard itself still needs a re-test).
+- Devices whose writes take longer than their protocol's frame time are now rendered at the pace they take frames, so each frame moves the animation the same amount (no 50-50-100 ms steps).
+
+#### Added
+- Settings › Diagnostics › each device: a "Lighting link" line with frames per second, write time, frames replaced by newer ones, failed writes and the last write error.
+- An Alpha release channel (Settings › Updates): experimental builds, offered together with newer betas and stable releases. Beta users are never offered alphas; Stable users only stable releases.
+- Installing a beta or alpha from GitHub keeps that copy on its channel, so the next one arrives automatically.
+- A note in Settings › Updates when the installed build is newer than anything on the chosen channel (no automatic downgrade; how to go back).
+- A downloads page with Stable, Beta and Alpha side by side.
+
+
+#### Added (second pass)
+- Live per-key lighting for the AULA F87, F87 Pro, F99, F99 Pro, F108 and H108 over the cable (live frames only; nothing written to the keyboard's stored settings).
+- AULA F75 Max live per-key lighting over the cable (new SONiX driver).
+- A4Tech Bloody W60 Pro, W70 Max, W90 Max, W90 Pro, W95 Max and the MP-50RS mousepad (direct colour; volatile).
+- Quick key selections (WASD, arrows, function row and more) on every keyboard, not only the F75.
+- Note: none of these has been tested on the device yet.
+
+#### Added
+- Razer keyboards and keypads: 53 models, including the BlackWidow, Huntsman, Ornata, Cynosa and DeathStalker ranges and the Tartarus V2 and Pro, each with a drawing in which every key lights its own LED. They get the full lighting page, Chroma Studio, Ambient, audio and calibration, like the Naga Pro.
+- Lighting for more Razer mice: DeathAdder V2, DeathAdder V2 Lite, Naga X, and older models lit LED by LED (DeathAdder Chroma, Naga Epic Chroma, Mamba 2012).
+- Razer Mouse Dock, Mouse Dock Pro, Mouse Dock V2 Pro and Mouse Bungee V3 Chroma.
+- AULA F87, F87 Pro, F108, H108, S75 Pro, F108 Pro and F98 Pro are drawn from the official apps' key positions.
+- `docs/device-support.md`: what each support class means, and why some devices still have no controls.
+
+#### Changed
+- Razer mice without any controllable LED (such as the Viper V2 Pro and DeathAdder V3) now say so instead of showing "partial support".
+
+None of the newly added models has been tested on real hardware yet: they are marked unverified, and nothing is sent to one until you turn on Sync for it.
+
+### Hardware verification status
+- Tested on the physical device: F75 (AULA F75 (dedicated)); Naga Pro (Razer Naga Pro (dedicated)); FA401 (ASUS TUF A14 backlight).
+- Not yet tested on the device: 63+ mice, keyboards, keypads, mousepads, docks (Razer shared protocol): Implemented, unverified.
+- Not yet tested on the device: F87, F87 Pro, F99, F99 Pro, F108, H108 (AULA live frame): Implemented, unverified (live only).
+- Not yet tested on the device: F75 Max (AULA SONiX): Partial: lights respond on the device, but frames were slow and uneven (tested 2026-12-19); pacing fixed in 0.4.0-alpha, re-test pending.
+- Not yet tested on the device: W60 Pro, W70 Max, W90 Max, W90 Pro, W95 Max, MP-50RS (Bloody direct colour): Implemented, unverified.
+
+### Known issues and remaining limitations
+- Alpha builds are experimental: report problems with Settings › Diagnostics › Copy report.
+- Bloody J90S, W60 Max (09DA:7966 / 09DA:704E): no public protocol or LED map
+- Bloody single-colour generation (A70 class): documented only under a non-commercial licence
+- EPOMAKER keyboards: no public protocol
+- AULA F108 Pro, F98 Pro, S75 Pro: no live frame or LED map published
+- AULA wireless (3554:FA09 receiver) control: not documented
+- Wooting 80HE (31E3:1400): the official SDK (MPL-2.0) documents the protocol; not implemented yet
+- HERO 68 HE (372E:103E): unknown vendor, nothing published
+
 ## [0.2.1] - 2026-12-18
 
 ### Fixed
