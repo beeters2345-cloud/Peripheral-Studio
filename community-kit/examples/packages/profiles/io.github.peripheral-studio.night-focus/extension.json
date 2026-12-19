@@ -1,0 +1,29 @@
+{
+  "apiVersion": 1,
+  "id": "io.github.peripheral-studio.night-focus",
+  "name": "Night Focus",
+  "version": "1.0.0",
+  "author": {
+    "name": "Peripheral Studio",
+    "url": "https://github.com/beeters2345-cloud/Peripheral-Studio"
+  },
+  "description": "A dim blue wave with soft white ripples where you type, for late study sessions.",
+  "license": "Apache-2.0",
+  "minAppVersion": "0.4.0-alpha.3",
+  "contents": [
+    {
+      "kind": "lighting-profile",
+      "path": "profile.json"
+    }
+  ],
+  "permissions": [
+    "key-presses"
+  ],
+  "tags": [
+    "profile",
+    "calm",
+    "study"
+  ],
+  "changelog": "First version.",
+  "testing": "Validated; rendered by the engine in the package tests. Not yet applied to physical devices."
+}

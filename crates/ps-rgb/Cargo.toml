@@ -9,6 +9,7 @@ publish.workspace = true
 
 [dependencies]
 ps-core.workspace = true
+ps-fx.workspace = true
 serde.workspace = true
 
 [dev-dependencies]

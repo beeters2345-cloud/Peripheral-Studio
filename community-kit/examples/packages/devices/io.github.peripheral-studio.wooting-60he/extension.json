@@ -1,0 +1,37 @@
+{
+  "apiVersion": 1,
+  "id": "io.github.peripheral-studio.wooting-60he",
+  "name": "Wooting 60HE (recognition and drawing)",
+  "version": "1.0.0",
+  "author": {
+    "name": "Peripheral Studio",
+    "url": "https://github.com/beeters2345-cloud/Peripheral-Studio"
+  },
+  "description": "Recognises the Wooting 60HE and draws its 60% layout, so it appears by name on the dashboard and can be placed on the desk. Lighting control is not included.",
+  "license": "Apache-2.0",
+  "minAppVersion": "0.4.0-alpha.3",
+  "contents": [
+    {
+      "kind": "device-definition",
+      "path": "device.json"
+    }
+  ],
+  "devices": [
+    {
+      "vid": "31E3",
+      "pid": "1300",
+      "name": "Wooting 60HE"
+    }
+  ],
+  "tags": [
+    "keyboard",
+    "wooting",
+    "60%"
+  ],
+  "changelog": "First version.",
+  "knownIssues": [
+    "No lighting control: Wooting's protocol is not implemented.",
+    "Only the default firmware mode's product id is listed."
+  ],
+  "testing": "Checked with the package validators and the app's device database rules. Not tested with a physical Wooting 60HE."
+}

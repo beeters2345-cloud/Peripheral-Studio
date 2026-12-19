@@ -66,6 +66,59 @@ pub enum Effect {
     /// Audio Meter: brightness (and colour along `colors`) follows the loudness of what the
     /// computer plays (rendered by [`crate::Engine`] from the level it is given; silence is black).
     Audio(AudioParams),
+    /// A community effect: a sandboxed PSFX script (see `ps-fx`), rendered by [`crate::Engine`].
+    /// The scene carries the whole script, so profiles that use it are self-contained.
+    Script(ScriptParams),
+}
+
+/// A parameter value of a community effect.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum ScriptValue {
+    Bool(bool),
+    Num(f32),
+    Color(Rgb),
+    Palette(Vec<Rgb>),
+}
+
+impl ScriptValue {
+    fn to_fx(&self) -> ps_fx::Param {
+        let c = |c: &Rgb| [c.r as f32 / 255.0, c.g as f32 / 255.0, c.b as f32 / 255.0];
+        match self {
+            ScriptValue::Bool(b) => ps_fx::Param::Num(if *b { 1.0 } else { 0.0 }),
+            ScriptValue::Num(n) => ps_fx::Param::Num(*n),
+            ScriptValue::Color(x) => ps_fx::Param::Color(c(x)),
+            ScriptValue::Palette(p) => ps_fx::Param::Palette(p.iter().map(c).collect()),
+        }
+    }
+}
+
+/// Settings of a community effect layer.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ScriptParams {
+    /// Community package it came from (`id@version`), shown in the editor.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub package: Option<String>,
+    /// Display name of the effect.
+    #[serde(default)]
+    pub name: String,
+    /// The PSFX program.
+    pub source: String,
+    /// Current parameter values by name.
+    #[serde(default)]
+    pub params: std::collections::BTreeMap<String, ScriptValue>,
+}
+
+impl ScriptParams {
+    /// Compiles the program with the current parameter values.
+    pub fn compile(&self) -> Result<ps_fx::Program, ps_fx::Error> {
+        let params = self.params.iter().map(|(k, v)| (k.clone(), v.to_fx())).collect();
+        ps_fx::compile(&self.source, &params)
+    }
+
+    fn mentions(&self, names: &[&str]) -> bool {
+        self.source.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')).any(|w| names.contains(&w))
+    }
 }
 
 /// Settings of an Audio Meter layer.
@@ -248,6 +301,7 @@ impl Effect {
     pub fn uses_keys(&self) -> bool {
         matches!(self, Effect::Reactive { .. } | Effect::Ripple { .. })
             || matches!(self, Effect::Keyframes(k) if k.trigger == Trigger::KeyPress)
+            || matches!(self, Effect::Script(s) if s.mentions(&["press", "hit_x", "hit_y", "hit_age"]))
     }
 
     /// Whether the effect needs screen frames.
@@ -257,7 +311,7 @@ impl Effect {
 
     /// Whether the effect needs the audio level.
     pub fn uses_audio(&self) -> bool {
-        matches!(self, Effect::Audio(_))
+        matches!(self, Effect::Audio(_)) || matches!(self, Effect::Script(s) if s.mentions(&["level"]))
     }
 }
 
@@ -430,6 +484,8 @@ pub fn render(effect: &Effect, p: &LedPoint, t: f32, hits: &[Hit]) -> (Color, f3
         Effect::Ambient(_) => (Color::BLACK, 0.0),
         // Rendered by the engine from its audio level; silent without one.
         Effect::Audio(p) => (p.color(0.0), 1.0),
+        // Compiled and run by the engine (it caches the program per layer).
+        Effect::Script(_) => (Color::BLACK, 0.0),
         Effect::Keyframes(k) => {
             let last = hits.iter().map(|h| h.t).filter(|h| *h <= t).fold(None, |a: Option<f32>, h| Some(a.map_or(h, |x| x.max(h))));
             (Color::from(k.color).scale(k.level(t, last)), 1.0)

@@ -1,0 +1,136 @@
+{
+  "id": "community-wooting-60he",
+  "vendor": "Wooting",
+  "model": "60HE",
+  "family": "60HE",
+  "kind": "keyboard",
+  "usb": [
+    {
+      "vid": "31E3",
+      "pid": "1300",
+      "connection": "wired",
+      "product": "Wooting 60HE"
+    }
+  ],
+  "protocol": {
+    "family": "none"
+  },
+  "status": "detection_only",
+  "features": {
+    "lighting": {
+      "status": "not_implemented",
+      "note": "Wooting's RGB protocol is not implemented in Peripheral Studio; nothing is sent to the keyboard."
+    }
+  },
+  "limitations": [
+    "Recognised and drawn only. Peripheral Studio sends it nothing.",
+    "Other firmware modes (for example the gamepad modes) may report other product ids, which are not listed.",
+    "The drawing is a standard 60% ANSI layout; the real bottom row may differ by firmware or revision."
+  ],
+  "sources": [
+    "https://help.wooting.io/article/93-configuring-xinput-support-for-linux (vendor 31E3, product 1300 for the 60HE)",
+    "https://wooting.io/wooting-60he (60% ANSI and ISO layouts)"
+  ],
+  "art": {
+    "kind": "keyboard",
+    "outline": "",
+    "parts": [],
+    "accuracy": "approximate"
+  },
+  "keyboards": [
+    {
+      "variant": "ANSI",
+      "rows": [
+        {
+          "y": 0,
+          "keys": [
+            "Esc",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9",
+            "0",
+            "-",
+            "=",
+            "Backspace:2"
+          ]
+        },
+        {
+          "y": 1,
+          "keys": [
+            "Tab:1.5",
+            "Q",
+            "W",
+            "E",
+            "R",
+            "T",
+            "Y",
+            "U",
+            "I",
+            "O",
+            "P",
+            "[",
+            "]",
+            "\\:1.5"
+          ]
+        },
+        {
+          "y": 2,
+          "keys": [
+            "Caps:1.75",
+            "A",
+            "S",
+            "D",
+            "F",
+            "G",
+            "H",
+            "J",
+            "K",
+            "L",
+            ";",
+            "'",
+            "Enter:2.25"
+          ]
+        },
+        {
+          "y": 3,
+          "keys": [
+            "LShift:2.25",
+            "Z",
+            "X",
+            "C",
+            "V",
+            "B",
+            "N",
+            "M",
+            ",",
+            ".",
+            "/",
+            "RShift:2.75"
+          ]
+        },
+        {
+          "y": 4,
+          "keys": [
+            "LCtrl:1.25",
+            "LWin:1.25",
+            "LAlt:1.25",
+            "Space:6.25",
+            "RAlt:1.25",
+            "Fn:1.25",
+            "Menu:1.25",
+            "RCtrl:1.25"
+          ]
+        }
+      ],
+      "extras": [],
+      "margin": 0.35,
+      "radius": 0.3
+    }
+  ]
+}

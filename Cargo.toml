@@ -8,6 +8,7 @@ members = [
     "crates/ps-profiles",
     "crates/ps-capture",
     "crates/ps-extensions",
+    "crates/ps-fx",
     "crates/ps-devices",
     "crates/ps-payload",
     "crates/adapters/razer-chroma",
@@ -36,6 +37,7 @@ ps-rgb = { path = "crates/ps-rgb" }
 ps-profiles = { path = "crates/ps-profiles" }
 ps-capture = { path = "crates/ps-capture" }
 ps-extensions = { path = "crates/ps-extensions" }
+ps-fx = { path = "crates/ps-fx" }
 ps-devices = { path = "crates/ps-devices" }
 ps-payload = { path = "crates/ps-payload" }
 razer-chroma = { path = "crates/adapters/razer-chroma" }

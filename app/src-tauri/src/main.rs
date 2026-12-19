@@ -10,6 +10,7 @@
 
 mod ambient;
 mod changelog;
+mod community;
 mod diagnostics;
 mod keyinput;
 mod lighting;
@@ -63,12 +64,16 @@ fn app_info() -> serde_json::Value {
 #[tauri::command]
 fn open_project_page(app: AppHandle, url: String) -> Result<(), String> {
     use tauri_plugin_opener::OpenerExt;
-    let base = format!("https://github.com/{}", updates::REPO);
-    if url != base && !url.starts_with(&format!("{base}/")) {
+    let allowed = [format!("https://github.com/{}", updates::REPO), format!("https://github.com/{}", COMMUNITY_REPO), PAGES.to_string()];
+    if !allowed.iter().any(|base| url == *base || url.starts_with(&format!("{base}/")) || url.starts_with(&format!("{base}?")) || url.starts_with(&format!("{base}#"))) {
         return Err("Only Peripheral Studio's own GitHub pages can be opened.".into());
     }
     app.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())
 }
+
+/// The community repository (packages, registry, AI prompts) and the project website.
+const COMMUNITY_REPO: &str = "beeters2345-cloud/Peripheral-Studio-Community";
+const PAGES: &str = "https://beeters2345-cloud.github.io/Peripheral-Studio";
 
 /// Installed extensions (declarative content only; nothing is executed), with any problem found.
 #[tauri::command]
@@ -523,6 +528,17 @@ fn main() {
             shell::take_pending_nav,
             shell::startup_metrics,
             extensions_list,
+            community::community_overview,
+            community::community_install,
+            community::community_check,
+            community::community_read_folder,
+            community::community_import_folder,
+            community::community_set_enabled,
+            community::community_activate,
+            community::community_uninstall,
+            community::community_set_revoked,
+            community::community_export,
+            community::community_write_folder,
             open_project_page,
             updates::update_state,
             updates::update_check,
@@ -559,6 +575,9 @@ fn main() {
             let up = Updates::new(handle.clone());
             up.on_start();
             app.manage(up.clone());
+
+            // Community device definitions and layouts join the device database before the first scan.
+            community::reload(false);
 
             let svc2 = svc.clone();
             let h2 = handle.clone();

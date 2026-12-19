@@ -1,0 +1,26 @@
+{
+  "apiVersion": 1,
+  "id": "io.github.peripheral-studio.desk-rainbow",
+  "name": "Desk Rainbow",
+  "version": "1.0.0",
+  "author": {
+    "name": "Peripheral Studio",
+    "url": "https://github.com/beeters2345-cloud/Peripheral-Studio"
+  },
+  "description": "One rainbow wheel turning across your whole desk: laptop, keyboard, mouse and mousepad together.",
+  "license": "Apache-2.0",
+  "minAppVersion": "0.4.0-alpha.3",
+  "contents": [
+    {
+      "kind": "desk-profile",
+      "path": "desk.json"
+    }
+  ],
+  "tags": [
+    "desk",
+    "rainbow",
+    "multi-device"
+  ],
+  "changelog": "First version.",
+  "testing": "Validated; placement checked in the desk view's tests. Not yet applied to physical devices."
+}

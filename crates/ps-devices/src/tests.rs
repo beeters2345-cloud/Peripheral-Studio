@@ -268,3 +268,75 @@ fn live_aula_keyboards_fit_the_live_frame_and_drive_only_by_cable() {
         assert!(!get(id).unwrap().controllable(), "{id} stays detection only");
     }
 }
+
+mod community {
+    use crate::*;
+
+    fn wooting_like() -> String {
+        r#"{
+          "id": "example-community-pad", "vendor": "Example", "model": "Community Pad", "family": "Example",
+          "kind": "mousepad", "usb": [{ "vid": "F0F0", "pid": "0001", "connection": "wired" }],
+          "protocol": { "family": "none" }, "status": "detection_only",
+          "art": { "kind": "mousepad", "outline": "M0 0 H300 V250 H0 Z", "parts": [], "accuracy": "approximate" },
+          "size": [300, 250], "sources": ["Example for tests"],
+          "zones": [{ "id": "edge", "label": "Edge", "led": 0, "x": 0, "y": 0, "w": 300, "h": 10 }]
+        }"#
+        .to_string()
+    }
+
+    #[test]
+    fn community_definitions_join_lookups_until_removed() {
+        let d = parse_external(&wooting_like()).unwrap();
+        assert!(lookup(0xF0F0, 1).is_empty());
+        set_overlay(vec![d]);
+        assert_eq!(lookup(0xF0F0, 1).iter().map(|d| d.id.as_str()).collect::<Vec<_>>(), ["example-community-pad"]);
+        assert!(get("example-community-pad").is_some() && is_community("example-community-pad"));
+        assert!(all_with_overlay().iter().any(|d| d.id == "example-community-pad"));
+        // Re-validating an installed definition does not clash with itself.
+        assert!(parse_external(&wooting_like()).is_ok());
+        set_overlay(Vec::new());
+        assert!(lookup(0xF0F0, 1).is_empty() && get("example-community-pad").is_none());
+    }
+
+    #[test]
+    fn community_definitions_cannot_take_built_in_ids_or_claim_verification() {
+        let built_in = &all()[0];
+        let text = wooting_like().replace("example-community-pad", &built_in.id);
+        assert!(parse_external(&text).unwrap_err().contains("built-in"));
+        let text = wooting_like().replace("detection_only", "verified");
+        assert!(parse_external(&text).unwrap_err().contains("verified"));
+        let (v, p) = built_in.usb.iter().find(|u| !u.generic).and_then(|u| u.ids()).unwrap_or((0x1532, 0x008F));
+        let text = wooting_like().replace("\"F0F0\"", &format!("\"{v:04X}\"")).replace("\"0001\"", &format!("\"{p:04X}\""));
+        assert!(parse_external(&text).unwrap_err().contains("belong to the built-in"));
+    }
+
+    #[test]
+    fn layouts_add_keyboard_variants_and_redraw_zones_without_touching_the_protocol() {
+        let kb = all().iter().find(|d| d.kind == Kind::Keyboard && !d.keyboards.is_empty()).unwrap();
+        let mut iso = kb.keyboards[0].clone();
+        iso.variant = "Community ISO".into();
+        let pkg = LayoutPackage { format: 1, device: kb.id.clone(), keyboards: vec![iso], zones: None, art: None, size: None };
+        let d = apply_layout(kb, &pkg).unwrap();
+        assert_eq!(d.keyboards[0].variant, "Community ISO");
+        assert_eq!(d.keyboards.len(), kb.keyboards.len() + 1);
+        assert_eq!((&d.protocol, d.status, &d.usb), (&kb.protocol, kb.status, &kb.usb));
+        // Wrong device, wrong kind, duplicate variants.
+        assert!(apply_layout(&all()[1], &pkg).is_err() || all()[1].id == kb.id);
+        let mut twice = pkg.clone();
+        twice.keyboards.push(twice.keyboards[0].clone());
+        assert!(apply_layout(kb, &twice).unwrap_err().contains("twice"));
+
+        let mouse = all().iter().find(|d| d.kind == Kind::Mouse && !d.zones.is_empty() && d.size.is_some()).unwrap();
+        let mut zones = mouse.zones.clone();
+        zones[0].x += 1.0;
+        let d = apply_layout(mouse, &LayoutPackage { format: 1, device: mouse.id.clone(), keyboards: vec![], zones: Some(zones.clone()), art: None, size: None }).unwrap();
+        assert_eq!(d.zones, zones);
+        let mut extra = zones;
+        let mut z = extra[0].clone();
+        z.id = "invented".into();
+        z.led = 200;
+        extra.push(z);
+        assert!(apply_layout(mouse, &LayoutPackage { format: 1, device: mouse.id.clone(), keyboards: vec![], zones: Some(extra), art: None, size: None }).is_err());
+        assert!(apply_layout(mouse, &LayoutPackage { format: 1, device: mouse.id.clone(), keyboards: vec![kb.keyboards[0].clone()], zones: None, art: None, size: None }).is_err());
+    }
+}

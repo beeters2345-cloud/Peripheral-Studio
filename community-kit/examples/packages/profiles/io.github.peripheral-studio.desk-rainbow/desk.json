@@ -1,0 +1,62 @@
+{
+  "format": 1,
+  "name": "Desk Rainbow",
+  "description": "One rainbow wheel across the laptop, keyboard, mouse and mousepad.",
+  "width": 120,
+  "height": 56,
+  "brightness": 1,
+  "layers": [
+    {
+      "id": "wheel",
+      "name": "Rainbow wheel",
+      "effect": {
+        "type": "wheel",
+        "colors": [
+          "#ff0000",
+          "#ffff00",
+          "#00ff00",
+          "#00ffff",
+          "#0000ff",
+          "#ff00ff",
+          "#ff0000"
+        ],
+        "speed": 0.3,
+        "rotation": "clockwise"
+      }
+    }
+  ],
+  "slots": [
+    {
+      "kind": "laptop",
+      "x": 42,
+      "y": 2,
+      "w": 34,
+      "h": 13,
+      "label": "Laptop"
+    },
+    {
+      "kind": "keyboard",
+      "x": 26,
+      "y": 19,
+      "w": 44,
+      "h": 15,
+      "label": "Keyboard"
+    },
+    {
+      "kind": "mouse",
+      "x": 80,
+      "y": 21,
+      "w": 7,
+      "h": 12,
+      "label": "Mouse"
+    },
+    {
+      "kind": "mousepad",
+      "x": 18,
+      "y": 38,
+      "w": 84,
+      "h": 16,
+      "label": "Mousepad"
+    }
+  ]
+}

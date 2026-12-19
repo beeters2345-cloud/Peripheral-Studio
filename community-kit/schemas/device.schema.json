@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://beeters2345-cloud.github.io/Peripheral-Studio-Community/schemas/device.schema.json",
+  "title": "Community device definition (device-definition content)",
+  "description": "The same format as the built-in files in crates/ps-devices/devices/ (Rust: crates/ps-devices/src/schema.rs). Community definitions are checked by ps_devices::parse_external: they cannot claim verified support, cannot attach to a dedicated adapter (code), and cannot reuse a built-in id or a built-in model's USB ids. Even when they name a protocol family, nothing is sent to the device until its owner allows the model in Settings. Reference: community-kit/docs/devices.md.",
+  "type": "object",
+  "required": ["id", "vendor", "model", "family", "kind", "usb", "protocol", "status", "sources"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "vendor": { "type": "string" },
+    "model": { "type": "string" },
+    "family": { "type": "string" },
+    "kind": { "enum": ["keyboard", "mouse", "mousepad", "accessory"] },
+    "usb": { "type": "array", "minItems": 1, "items": { "type": "object", "required": ["vid", "pid", "connection"], "properties": {
+      "vid": { "type": "string", "pattern": "^[0-9A-Fa-f]{4}$" }, "pid": { "type": "string", "pattern": "^[0-9A-Fa-f]{4}$" },
+      "connection": { "enum": ["wired", "receiver", "bluetooth"] }, "revision": { "type": "string" }, "generic": { "type": "boolean" }, "product": { "type": "string" } } } },
+    "protocol": { "type": "object", "required": ["family"], "properties": { "family": { "enum": ["none", "razer", "aula_live", "aula_sonix", "bloody"], "description": "none = recognised and drawn only. Other families reuse an implementation in the app with the parameters documented in docs/devices.md. adapter is refused." } } },
+    "status": { "enum": ["implemented_unverified", "partial", "detection_only", "unsupported"], "description": "verified is set only by maintainers after a physical test." },
+    "features": { "type": "object", "additionalProperties": { "type": "object", "required": ["status"], "properties": { "status": { "enum": ["unverified", "not_implemented", "unsupported"] }, "note": { "type": "string" } } } },
+    "art": { "type": "object" },
+    "size": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 },
+    "zones": { "type": "array" },
+    "keyboards": { "type": "array" },
+    "limitations": { "type": "array", "items": { "type": "string" } },
+    "sources": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "Where every fact comes from (URLs, captures you made yourself)." },
+    "model_ids": { "type": "array", "items": { "type": "string" } }
+  }
+}

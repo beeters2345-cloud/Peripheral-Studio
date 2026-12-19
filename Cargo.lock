@@ -3144,10 +3144,21 @@ dependencies = [
 name = "ps-extensions"
 version = "0.2.1"
 dependencies = [
+ "ps-core",
+ "ps-devices",
+ "ps-fx",
+ "ps-rgb",
  "semver",
  "serde",
  "serde_json",
  "sha2 0.10.9",
+]
+
+[[package]]
+name = "ps-fx"
+version = "0.2.1"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]
@@ -3184,6 +3195,7 @@ name = "ps-rgb"
 version = "0.2.1"
 dependencies = [
  "ps-core",
+ "ps-fx",
  "serde",
  "serde_json",
 ]

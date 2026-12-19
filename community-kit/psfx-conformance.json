@@ -1,0 +1,363 @@
+{
+  "about": "Cases both PSFX implementations (crates/ps-fx in Rust, community-kit/psfx.mjs in JavaScript) must agree on. `expect` is [r, g, b, alpha] from the Rust engine (regenerate with PSFX_BLESS=1 cargo test -p ps-fx); `error` cases must fail to compile with a message containing the text.",
+  "cases": [
+    {
+      "expect": [
+        0.2,
+        0.4,
+        0.6,
+        1.0
+      ],
+      "src": "color = #336699;"
+    },
+    {
+      "expect": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "src": "color = 0.5;"
+    },
+    {
+      "expect": [
+        0.3,
+        0.7,
+        0.25,
+        1.0
+      ],
+      "src": "color = rgb(x, y, t / 10);"
+    },
+    {
+      "expect": [
+        1.0,
+        0.3,
+        0.0,
+        1.0
+      ],
+      "src": "color = hsv(x - t * speed, 1, 1);"
+    },
+    {
+      "expect": [
+        0.45,
+        0.495,
+        0.9,
+        1.0
+      ],
+      "src": "color = hsv(-1.35, 0.5, 0.9);"
+    },
+    {
+      "expect": [
+        0.512,
+        0.512,
+        0.512,
+        1.0
+      ],
+      "src": "let a = 2 ^ 3 ^ 2; color = gray(a / 1000);"
+    },
+    {
+      "expect": [
+        0.4,
+        0.4,
+        0.4,
+        1.0
+      ],
+      "src": "let a = -2 ^ 2; color = gray(a / 10);"
+    },
+    {
+      "expect": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "src": "color = gray(1 + 2 * 3 - 4 / 8 % 3);"
+    },
+    {
+      "expect": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "src": "color = gray(x < y && y < 1 || 0);"
+    },
+    {
+      "expect": [
+        0.5,
+        0.26667,
+        0.0,
+        1.0
+      ],
+      "src": "color = x > 0.5 ? #ffffff : tint * 0.5;"
+    },
+    {
+      "expect": [
+        0.5625,
+        0.3,
+        0.1875,
+        1.0
+      ],
+      "src": "color = mix(tint, #0000ff, 0.25) * level;"
+    },
+    {
+      "expect": [
+        0.0,
+        0.35,
+        0.65,
+        1.0
+      ],
+      "src": "color = sample(colors, t * 0.1 + x);"
+    },
+    {
+      "expect": [
+        0.0,
+        0.2,
+        0.8,
+        1.0
+      ],
+      "src": "color = sample(colors, -0.4);"
+    },
+    {
+      "expect": [
+        0.33398,
+        0.33398,
+        0.33398,
+        1.0
+      ],
+      "src": "color = gray(noise(x * 7.3, y * 3.1 + t));"
+    },
+    {
+      "expect": [
+        0.20875,
+        0.20875,
+        0.20875,
+        1.0
+      ],
+      "src": "color = gray(noise(-12.6, 40.2));"
+    },
+    {
+      "expect": [
+        0.52962,
+        0.52962,
+        0.52962,
+        1.0
+      ],
+      "src": "color = gray(hash(i, 17));"
+    },
+    {
+      "expect": [
+        0.60762,
+        0.60762,
+        0.60762,
+        1.0
+      ],
+      "src": "color = gray(hash(-3, 2.9));"
+    },
+    {
+      "expect": [
+        0.09755,
+        0.09755,
+        0.09755,
+        1.0
+      ],
+      "src": "color = gray(wave(x) * tri(y * 1.5));"
+    },
+    {
+      "expect": [
+        0.63246,
+        0.63246,
+        0.63246,
+        1.0
+      ],
+      "src": "color = gray(dist(x, y, hit_x, hit_y));"
+    },
+    {
+      "expect": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "src": "let d = dist(x, y, hit_x, hit_y); let ring = 1 - smoothstep(0, 0.08, abs(d - hit_age * 0.8)); color = tint * ring; alpha = ring;"
+    },
+    {
+      "expect": [
+        0.66667,
+        0.66667,
+        0.66667,
+        1.0
+      ],
+      "src": "color = gray(1 - clamp(press / 0.6, 0, 1));"
+    },
+    {
+      "expect": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "src": "color = gray(fract(-2.25) + floor(-0.5) / 10 + ceil(0.2) / 10 + round(2.5) / 10);"
+    },
+    {
+      "expect": [
+        0.05541,
+        0.05541,
+        0.05541,
+        1.0
+      ],
+      "src": "color = gray(sqrt(-4) + log(0) + exp(200) / 1e36);"
+    },
+    {
+      "expect": [
+        0.34264,
+        0.34264,
+        0.34264,
+        1.0
+      ],
+      "src": "color = gray(atan2(y, x) / tau + asin(2) / 10);"
+    },
+    {
+      "expect": [
+        0.41667,
+        0.41667,
+        0.41667,
+        1.0
+      ],
+      "src": "color = gray(mod(-7, 3) / 3 + step(0.5, x) + sign(-3) / 4);"
+    },
+    {
+      "expect": [
+        0.65529,
+        0.65529,
+        0.65529,
+        1.0
+      ],
+      "src": "color = gray(luma(#808080) + red(tint) / 10 + green(tint) / 10 + blue(tint));"
+    },
+    {
+      "expect": [
+        0.4,
+        0.5,
+        0.15,
+        1.0
+      ],
+      "src": "color = min(tint, 0.3) + max(gray(0.1), 0.2) - clamp(rgb(2, -1, 0.5), 0, 1) * 0.1;"
+    },
+    {
+      "expect": [
+        0.9,
+        0.9,
+        0.9,
+        0.0
+      ],
+      "src": "color = gray(on ? 0.9 : 0.1); alpha = !on;"
+    },
+    {
+      "expect": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "src": "color = gray(1 / 0 + 5 % 0);"
+    },
+    {
+      "expect": [
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ],
+      "src": "// comment\nlet a = 1; let b = a + 1; // trailing\ncolor = gray(b / 4)"
+    },
+    {
+      "expect": [
+        0.24092,
+        0.24092,
+        0.24092,
+        1.0
+      ],
+      "src": "color = gray(pi / 10 + cos(t) * sin(x) * tan(0.3));"
+    },
+    {
+      "error": "never sets color",
+      "src": ""
+    },
+    {
+      "error": "unknown name",
+      "src": "color = foo;"
+    },
+    {
+      "error": "takes 1 argument",
+      "src": "color = sin(1, 2);"
+    },
+    {
+      "error": "colour or a number",
+      "src": "color = colors;"
+    },
+    {
+      "error": "palettes can only be read",
+      "src": "color = tint + colors;"
+    },
+    {
+      "error": "already an input",
+      "src": "let x = 1; color = x;"
+    },
+    {
+      "error": "set twice",
+      "src": "color = 1; color = 2;"
+    },
+    {
+      "error": "#rrggbb",
+      "src": "color = #12345;"
+    },
+    {
+      "error": "divided by a colour",
+      "src": "color = 1 / tint;"
+    },
+    {
+      "error": "unexpected character",
+      "src": "color = 1 @ 2;"
+    },
+    {
+      "error": "alpha must be a number",
+      "src": "alpha = tint; color = 1;"
+    },
+    {
+      "error": "takes a colour",
+      "src": "color = luma(1);"
+    },
+    {
+      "error": "expected \";\"",
+      "src": "color = 1 color = 2"
+    }
+  ],
+  "inputs": {
+    "aspect": 3.0,
+    "hit_age": 0.4,
+    "hit_x": 0.5,
+    "hit_y": 0.5,
+    "i": 4,
+    "level": 0.75,
+    "lx": 0.6,
+    "ly": 0.7,
+    "n": 87,
+    "press": 0.2,
+    "size_h": 0.16,
+    "size_w": 0.05,
+    "t": 2.5,
+    "x": 0.3,
+    "y": 0.7
+  },
+  "params": {
+    "colors": [
+      "#ff0000",
+      "#00ff00",
+      "#0000ff"
+    ],
+    "on": true,
+    "speed": 0.5,
+    "tint": "#ff8800"
+  }
+}

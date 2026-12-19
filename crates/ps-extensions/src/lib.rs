@@ -8,11 +8,18 @@
 //! * the **store**: extensions live in `<data>/extensions/<id>/<version>/`, outside the program
 //!   folder, so updates and reinstalls keep them.
 //!
-//! What deliberately does not exist yet: running extension code. Every content kind below is
-//! declarative data (JSON) that the core validates and interprets. Executable kinds (community
-//! device drivers) are reserved in the format and refused by [`Manifest::validate`] until a
-//! sandbox exists (planned: WebAssembly with no ambient authority, hardware reached only through
-//! the core's permission-checked HID calls for the declared VID/PID pairs).
+//! * the **package manager** ([`store`]): install, update, rollback, enable, disable, uninstall,
+//!   with checksums, size and type limits, permission approval and registry revocation;
+//! * **content checks** ([`content`]) for every kind this build installs.
+//!
+//! What deliberately does not exist: running native extension code. Every installable kind is
+//! data the core validates and interprets; community effects are scripts in PSFX, a sandboxed
+//! maths language with no access to files, network, input or hardware (`ps-fx`). Executable kinds
+//! (community device drivers, integrations) are reserved in the format and refused by
+//! [`Manifest::validate`]; new hardware protocols reach users through reviewed changes to the app.
+
+pub mod content;
+pub mod store;
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -45,6 +52,10 @@ pub enum ContentKind {
     Theme,
     /// Settings bundles (profiles) to import.
     Preset,
+    /// A device-independent lighting profile (Studio scene).
+    LightingProfile,
+    /// A multi-device arrangement with shared layers (unified Chroma Studio desk).
+    DeskProfile,
     /// Reserved: code that talks to hardware. Refused until sandboxed execution exists.
     DeviceDriver,
     /// Reserved: bridges to other software. Refused until sandboxed execution exists.
@@ -71,6 +82,20 @@ pub enum Permission {
     AudioCapture,
     /// Network access to the listed hosts only.
     Network,
+    /// When keys are pressed (timing and position on the board, never which key or what text).
+    KeyPresses,
+}
+
+impl Permission {
+    pub fn label(self) -> &'static str {
+        match self {
+            Permission::HidDevices => "device access",
+            Permission::ScreenCapture => "screen colours",
+            Permission::AudioCapture => "audio level",
+            Permission::Network => "network",
+            Permission::KeyPresses => "key press timing",
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -127,6 +152,21 @@ pub struct Manifest {
     /// Where updates are announced: a GitHub repository `owner/name`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub repository: Option<String>,
+    /// Search words (at most 10).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
+    /// Preview images inside the package (PNG, JPEG or WebP).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub previews: Vec<String>,
+    /// What changed in this version.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub changelog: Option<String>,
+    /// Known problems users should read before installing.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub known_issues: Vec<String>,
+    /// How it was tested (devices, physical or simulated). Shown on the package page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub testing: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -142,7 +182,12 @@ fn hex4(s: &str) -> bool {
     s.len() == 4 && s.chars().all(|c| c.is_ascii_hexdigit())
 }
 
-fn safe_relative(p: &str) -> bool {
+/// Reverse-domain package id: lowercase letters, digits and '-', at least three parts.
+pub fn valid_id(id: &str) -> bool {
+    id.len() <= 100 && id.split('.').count() >= 3 && id.split('.').all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-'))
+}
+
+pub(crate) fn safe_relative(p: &str) -> bool {
     let path = Path::new(p);
     !p.is_empty() && !path.is_absolute() && !p.contains('\\') && path.components().all(|c| matches!(c, std::path::Component::Normal(_)))
 }
@@ -158,8 +203,7 @@ impl Manifest {
         if self.api_version != API_VERSION {
             e.push(format!("written for extension API {}, this Peripheral Studio supports API {API_VERSION}", self.api_version));
         }
-        let id_ok = self.id.len() <= 100 && self.id.split('.').count() >= 3 && self.id.split('.').all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-'));
-        if !id_ok {
+        if !valid_id(&self.id) {
             e.push(format!("id {:?} must be reverse-domain style (lowercase letters, digits, '-', at least three parts)", self.id));
         }
         if self.name.trim().is_empty() || self.name.len() > 80 {
@@ -200,6 +244,21 @@ impl Manifest {
         }
         if self.permissions.contains(&Permission::HidDevices) && self.devices.is_empty() {
             e.push("hid-devices permission requires a devices list".into());
+        }
+        if self.tags.len() > 10 || self.tags.iter().any(|t| t.is_empty() || t.len() > 24) {
+            e.push("tags: at most 10, each 1 to 24 characters".into());
+        }
+        for p in &self.previews {
+            let img = [".png", ".jpg", ".jpeg", ".webp"].iter().any(|x| p.to_ascii_lowercase().ends_with(x));
+            if !safe_relative(p) || !img {
+                e.push(format!("preview {p:?} must be a PNG, JPEG or WebP inside the package"));
+            }
+        }
+        if self.description.trim().is_empty() || self.description.len() > 500 {
+            e.push("description must be 1 to 500 characters".into());
+        }
+        if self.dependencies.contains_key(&self.id) {
+            e.push("a package cannot depend on itself".into());
         }
         for (dep, req) in &self.dependencies {
             if VersionReq::parse(req).is_err() {
@@ -293,7 +352,7 @@ pub fn installed(root: &Path, app_version: &str, platform: &str) -> Vec<Installe
                     out.push(Installed { manifest: m, dir, problem });
                 }
                 Err(e) => out.push(Installed {
-                    manifest: Manifest { api_version: 0, id: id.file_name().to_string_lossy().into(), name: String::new(), version: ver.file_name().to_string_lossy().into(), author: Author { name: String::new(), url: None }, description: String::new(), license: String::new(), min_app_version: "0.0.0".into(), platforms: vec![], devices: vec![], permissions: vec![], dependencies: Default::default(), contents: vec![], repository: None },
+                    manifest: Manifest { api_version: 0, id: id.file_name().to_string_lossy().into(), name: String::new(), version: ver.file_name().to_string_lossy().into(), author: Author { name: String::new(), url: None }, description: String::new(), license: String::new(), min_app_version: "0.0.0".into(), platforms: vec![], devices: vec![], permissions: vec![], dependencies: Default::default(), contents: vec![], repository: None, tags: vec![], previews: vec![], changelog: None, known_issues: vec![], testing: None },
                     dir,
                     problem: Some(e.to_string()),
                 }),

@@ -1,0 +1,13 @@
+[package]
+name = "ps-fx"
+description = "PSFX: the sandboxed expression language of Peripheral Studio community RGB effects"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[dev-dependencies]
+serde_json.workspace = true

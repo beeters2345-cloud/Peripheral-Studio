@@ -1,0 +1,53 @@
+{
+  "format": "psfx/1",
+  "name": "Ripple Rain",
+  "description": "Falling drops, with ripples spreading from the keys you press.",
+  "script": "effect.psfx",
+  "params": [
+    {
+      "id": "rain",
+      "label": "Rain",
+      "type": "color",
+      "default": "#2266ff"
+    },
+    {
+      "id": "splash",
+      "label": "Ripples",
+      "type": "color",
+      "default": "#ffffff"
+    },
+    {
+      "id": "background",
+      "label": "Background",
+      "type": "color",
+      "default": "#000814"
+    },
+    {
+      "id": "speed",
+      "label": "Speed",
+      "type": "number",
+      "min": 0.1,
+      "max": 3,
+      "step": 0.05,
+      "default": 0.8
+    },
+    {
+      "id": "columns",
+      "label": "Columns",
+      "type": "number",
+      "min": 4,
+      "max": 40,
+      "step": 1,
+      "default": 18
+    },
+    {
+      "id": "spread",
+      "label": "Ripple speed",
+      "type": "number",
+      "min": 0.2,
+      "max": 3,
+      "step": 0.1,
+      "default": 1.2
+    }
+  ]
+}

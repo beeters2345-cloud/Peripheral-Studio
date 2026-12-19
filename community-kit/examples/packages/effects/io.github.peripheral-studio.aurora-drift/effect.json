@@ -1,0 +1,63 @@
+{
+  "format": "psfx/1",
+  "name": "Aurora Drift",
+  "description": "Soft bands of colour drifting across every device.",
+  "script": "effect.psfx",
+  "params": [
+    {
+      "id": "colors",
+      "label": "Colours",
+      "type": "palette",
+      "default": [
+        "#00ff99",
+        "#00aaff",
+        "#7a00ff",
+        "#00ffcc"
+      ]
+    },
+    {
+      "id": "speed",
+      "label": "Speed",
+      "type": "number",
+      "min": 0,
+      "max": 3,
+      "step": 0.05,
+      "default": 0.6
+    },
+    {
+      "id": "scale",
+      "label": "Band size",
+      "help": "Smaller numbers make wider bands.",
+      "type": "number",
+      "min": 0.2,
+      "max": 4,
+      "step": 0.1,
+      "default": 1.2
+    },
+    {
+      "id": "dir",
+      "label": "Direction",
+      "type": "choice",
+      "options": [
+        {
+          "value": 1,
+          "label": "Left to right"
+        },
+        {
+          "value": -1,
+          "label": "Right to left"
+        }
+      ],
+      "default": 1
+    },
+    {
+      "id": "brightness",
+      "label": "Brightness",
+      "type": "number",
+      "min": 0.1,
+      "max": 1,
+      "step": 0.05,
+      "default": 1
+    }
+  ]
+}

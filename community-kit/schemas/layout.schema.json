@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://beeters2345-cloud.github.io/Peripheral-Studio-Community/schemas/layout.schema.json",
+  "title": "Community device layout (device-layout content)",
+  "description": "A drawing for an existing device id. Applied by ps_devices::apply_layout, which validates the result like a built-in definition. Keyboards: key units (1u = 19.05 mm). Mice and mousepads: millimetres. Reference: community-kit/docs/layouts.md.",
+  "type": "object",
+  "required": ["format", "device"],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": 1 },
+    "device": { "type": "string", "pattern": "^[a-z0-9-]+$", "description": "Id of the device definition it draws (crates/ps-devices/devices/<id>.json or a community definition)." },
+    "keyboards": {
+      "type": "array",
+      "description": "Keyboard variants, offered first (the first becomes the default drawing).",
+      "items": {
+        "type": "object",
+        "required": ["variant"],
+        "properties": {
+          "variant": { "type": "string", "description": "e.g. ANSI, ISO (UK), JIS" },
+          "rows": { "type": "array", "items": { "type": "object", "required": ["y", "keys"], "properties": {
+            "y": { "type": "number" }, "x": { "type": "number" }, "h": { "type": "number" },
+            "keys": { "type": "array", "items": { "type": "string" }, "description": "Key ids with optional size: \"Esc\", \"Tab:1.5\", \":0.25\" for a gap, \"Label:1:2\" for width and height." } } } },
+          "keys": { "type": "array", "description": "Explicit keys (instead of rows).", "items": { "type": "object", "required": ["id", "x", "y", "w", "h"], "properties": {
+            "id": { "type": "string" }, "label": { "type": "string" }, "x": { "type": "number" }, "y": { "type": "number" }, "w": { "type": "number" }, "h": { "type": "number" },
+            "led": { "type": ["integer", "null"], "minimum": 0 }, "shape": { "type": "string" } } } },
+          "extras": { "type": "array", "description": "Unlit drawing parts (knobs, logos)." },
+          "margin": { "type": "number" },
+          "radius": { "type": "number" }
+        }
+      }
+    },
+    "zones": { "type": "array", "description": "Mouse or mousepad lighting zones (replace the device's own).", "items": { "type": "object", "required": ["id", "label", "led", "x", "y", "w", "h"], "properties": {
+      "id": { "type": "string" }, "label": { "type": "string" }, "led": { "type": "integer", "minimum": 0 }, "x": { "type": "number" }, "y": { "type": "number" }, "w": { "type": "number" }, "h": { "type": "number" }, "shape": { "type": "string" } } } },
+    "art": { "type": "object", "required": ["kind", "outline"], "properties": {
+      "kind": { "enum": ["mouse", "mousepad", "keyboard", "accessory"] }, "outline": { "type": "string", "description": "SVG path in millimetres" },
+      "parts": { "type": "array" }, "accuracy": { "enum": ["traced", "measured", "approximate", "reference"] } } },
+    "size": { "type": "array", "items": { "type": "number", "exclusiveMinimum": 0 }, "minItems": 2, "maxItems": 2, "description": "[width, height] in millimetres" }
+  }
+}

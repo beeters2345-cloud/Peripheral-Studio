@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "name": "Night Focus",
+  "description": "Dim blue wave with soft white ripples where you type.",
+  "scene": {
+    "brightness": 0.5,
+    "layers": [
+      {
+        "id": "base",
+        "name": "Base",
+        "effect": {
+          "type": "wave",
+          "colors": [
+            "#001a33",
+            "#003366",
+            "#001a33"
+          ],
+          "speed": 0.15,
+          "direction": "right",
+          "width": 1.5
+        }
+      },
+      {
+        "id": "keys",
+        "name": "Typing",
+        "blend": "screen",
+        "opacity": 0.8,
+        "effect": {
+          "type": "ripple",
+          "color": "#ccddff",
+          "speed": 0.5,
+          "width": 0.15
+        }
+      }
+    ]
+  }
+}

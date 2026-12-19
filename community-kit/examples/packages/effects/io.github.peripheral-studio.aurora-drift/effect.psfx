@@ -1,0 +1,7 @@
+// Aurora Drift: a palette flowing across the scene, moved by slow noise.
+// Uses positions only, so it adapts to any keyboard, mouse, mousepad or desk.
+let flow = x * scale * dir - t * speed * 0.1;
+let n1 = noise(x * 3 * aspect + t * speed * 0.05, y * 2 + t * speed * 0.2);
+let c = sample(colors, flow + n1 * 0.35);
+let glow = 0.55 + 0.45 * n1;
+color = c * glow * brightness;

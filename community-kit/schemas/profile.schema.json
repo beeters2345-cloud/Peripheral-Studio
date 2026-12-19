@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://beeters2345-cloud.github.io/Peripheral-Studio-Community/schemas/profile.schema.json",
+  "title": "Community lighting profile (lighting-profile) or desk profile (desk-profile)",
+  "description": "Layer stacks the engine renders (crates/ps-rgb Scene and Layer). Checked by check_profile and check_desk in crates/ps-extensions/src/content.rs. Layers have no masks and no hand-painted LEDs, so they work on every device. Reference: community-kit/docs/profiles.md.",
+  "$defs": {
+    "layer": {
+      "type": "object",
+      "required": ["id", "name", "effect"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "visible": { "type": "boolean" },
+        "opacity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "blend": { "enum": ["normal", "add", "multiply", "screen", "lighten"] },
+        "effect": { "type": "object", "required": ["type"], "properties": { "type": { "enum": ["static", "breathing", "spectrum", "wave", "gradient", "reactive", "ripple", "starlight", "fire", "wheel", "rain", "snake", "ambient", "keyframes", "audio", "script"] } } },
+        "mask": { "type": "null" },
+        "group": { "type": ["string", "null"] }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "title": "lighting-profile",
+      "type": "object",
+      "required": ["format", "name", "scene"],
+      "additionalProperties": false,
+      "properties": {
+        "format": { "const": 1 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "description": { "type": "string" },
+        "scene": { "type": "object", "required": ["layers"], "properties": {
+          "layers": { "type": "array", "minItems": 1, "maxItems": 32, "items": { "$ref": "#/$defs/layer" } },
+          "brightness": { "type": "number", "minimum": 0, "maximum": 1 },
+          "groups": { "type": "array" } } }
+      }
+    },
+    {
+      "title": "desk-profile",
+      "type": "object",
+      "required": ["format", "name", "width", "height", "layers", "slots"],
+      "additionalProperties": false,
+      "properties": {
+        "format": { "const": 1 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "description": { "type": "string" },
+        "width": { "type": "number", "minimum": 10, "maximum": 1000, "description": "Desk units (about centimetres)." },
+        "height": { "type": "number", "minimum": 10, "maximum": 1000 },
+        "brightness": { "type": "number", "minimum": 0, "maximum": 1 },
+        "layers": { "type": "array", "minItems": 1, "maxItems": 32, "items": { "$ref": "#/$defs/layer" } },
+        "slots": { "type": "array", "minItems": 1, "maxItems": 12, "items": { "type": "object", "required": ["kind", "x", "y", "w", "h"], "properties": {
+          "kind": { "enum": ["keyboard", "mouse", "mousepad", "laptop", "other"] }, "x": { "type": "number" }, "y": { "type": "number" }, "w": { "type": "number" }, "h": { "type": "number" }, "label": { "type": "string" } } } }
+      }
+    }
+  ]
+}

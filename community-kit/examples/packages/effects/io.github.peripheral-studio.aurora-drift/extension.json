@@ -1,0 +1,26 @@
+{
+  "apiVersion": 1,
+  "id": "io.github.peripheral-studio.aurora-drift",
+  "name": "Aurora Drift",
+  "version": "1.0.0",
+  "author": {
+    "name": "Peripheral Studio",
+    "url": "https://github.com/beeters2345-cloud/Peripheral-Studio"
+  },
+  "description": "Soft bands of colour drifting across every device, with palette, speed, band size and direction settings.",
+  "license": "Apache-2.0",
+  "minAppVersion": "0.4.0-alpha.3",
+  "contents": [
+    {
+      "kind": "lighting-effect",
+      "path": "effect.json"
+    }
+  ],
+  "tags": [
+    "effect",
+    "ambient",
+    "calm"
+  ],
+  "changelog": "First version.",
+  "testing": "Compiled by the engine and the preview with every default; previewed on a keyboard, mouse and mousepad drawing. Not yet run on physical devices."
+}

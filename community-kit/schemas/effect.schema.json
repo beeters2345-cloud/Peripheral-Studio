@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://beeters2345-cloud.github.io/Peripheral-Studio-Community/schemas/effect.schema.json",
+  "title": "Community RGB effect (lighting-effect content)",
+  "description": "A PSFX script and its settings. Checked by crates/ps-extensions/src/content.rs (check_effect); the language is crates/ps-fx (reference: community-kit/docs/effects.md).",
+  "type": "object",
+  "required": ["format", "name"],
+  "additionalProperties": false,
+  "oneOf": [{ "required": ["script"] }, { "required": ["source"] }],
+  "properties": {
+    "format": { "const": "psfx/1" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+    "description": { "type": "string" },
+    "script": { "type": "string", "description": "Path of a .psfx file in the package." },
+    "source": { "type": "string", "maxLength": 8000, "description": "The script inline." },
+    "params": {
+      "type": "array",
+      "maxItems": 24,
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "type"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$", "description": "The name the script uses. Not an input or function name." },
+          "label": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "help": { "type": "string" },
+          "type": { "enum": ["number", "color", "palette", "toggle", "choice"] },
+          "min": { "type": "number" },
+          "max": { "type": "number" },
+          "step": { "type": "number", "exclusiveMinimum": 0 },
+          "default": {},
+          "options": { "type": "array", "items": { "type": "object", "required": ["value", "label"], "properties": { "value": { "type": "number" }, "label": { "type": "string" } } } }
+        },
+        "allOf": [
+          { "if": { "properties": { "type": { "const": "number" } } }, "then": { "required": ["min", "max", "default"], "properties": { "default": { "type": "number" } } } },
+          { "if": { "properties": { "type": { "const": "color" } } }, "then": { "required": ["default"], "properties": { "default": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" } } } },
+          { "if": { "properties": { "type": { "const": "palette" } } }, "then": { "required": ["default"], "properties": { "default": { "type": "array", "minItems": 1, "maxItems": 16, "items": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" } } } } },
+          { "if": { "properties": { "type": { "const": "toggle" } } }, "then": { "required": ["default"], "properties": { "default": { "type": "boolean" } } } },
+          { "if": { "properties": { "type": { "const": "choice" } } }, "then": { "required": ["options", "default"], "properties": { "default": { "type": "number" } } } }
+        ]
+      }
+    }
+  }
+}

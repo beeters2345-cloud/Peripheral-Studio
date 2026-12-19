@@ -9,7 +9,7 @@ pub mod docs;
 pub mod schema;
 
 use std::collections::{BTreeSet, HashMap};
-use std::sync::OnceLock;
+use std::sync::{OnceLock, RwLock};
 
 use ps_core::{Art, Capabilities, Collection, Connection, DeviceInfo, Identity, KeyPos, Layout, Support, feature, page};
 pub use schema::*;
@@ -54,15 +54,142 @@ pub fn all() -> &'static [Definition] {
     &db().defs
 }
 
-pub fn get(id: &str) -> Option<&'static Definition> {
+// ---- community overlay --------------------------------------------------------------------------
+
+/// Definitions from installed community packages: new devices, and built-in devices with a
+/// community layout applied. They are looked up before the built-in ones.
+static OVERLAY: RwLock<Vec<&'static Definition>> = RwLock::new(Vec::new());
+
+/// Replaces the community overlay (called when packages are installed, enabled or removed).
+/// Every definition must already be validated ([`parse_external`] for new devices,
+/// [`apply_layout`] for layouts). Replaced definitions stay allocated (a few kilobytes per
+/// change, which happens only when the user changes packages).
+pub fn set_overlay(defs: Vec<Definition>) {
+    let leaked: Vec<&'static Definition> = defs.into_iter().map(|d| &*Box::leak(Box::new(d))).collect();
+    if let Ok(mut o) = OVERLAY.write() {
+        *o = leaked;
+    }
+}
+
+fn overlay() -> Vec<&'static Definition> {
+    OVERLAY.read().map(|o| o.clone()).unwrap_or_default()
+}
+
+/// Whether a definition comes from a community package.
+pub fn is_community(id: &str) -> bool {
+    overlay().iter().any(|d| d.id == id) && !all().iter().any(|d| d.id == id)
+}
+
+/// Built-in definitions and community ones, community first where an id is in both.
+pub fn all_with_overlay() -> Vec<&'static Definition> {
+    let o = overlay();
+    let mut v: Vec<&'static Definition> = o.clone();
+    v.extend(all().iter().filter(|d| !o.iter().any(|x| x.id == d.id)));
+    v.sort_by(|a, b| a.id.cmp(&b.id));
+    v
+}
+
+fn builtin_get(id: &str) -> Option<&'static Definition> {
     all().iter().find(|d| d.id == id)
+}
+
+fn builtin_lookup(vid: u16, pid: u16) -> Vec<&'static Definition> {
+    let db = db();
+    db.by_ids.get(&(vid, pid)).map(|v| v.iter().map(|&i| &db.defs[i]).collect()).unwrap_or_default()
+}
+
+pub fn get(id: &str) -> Option<&'static Definition> {
+    overlay().into_iter().find(|d| d.id == id).or_else(|| builtin_get(id))
 }
 
 /// Definitions whose USB ids match. Usually one; several means the ids are shared and the user
 /// picks the model (or a read-only probe tells them apart).
 pub fn lookup(vid: u16, pid: u16) -> Vec<&'static Definition> {
-    let db = db();
-    db.by_ids.get(&(vid, pid)).map(|v| v.iter().map(|&i| &db.defs[i]).collect()).unwrap_or_default()
+    let o = overlay();
+    let mut v: Vec<&'static Definition> = builtin_lookup(vid, pid).into_iter().map(|d| o.iter().copied().find(|x| x.id == d.id).unwrap_or(d)).collect();
+    v.extend(o.iter().copied().filter(|d| builtin_get(&d.id).is_none() && d.matches(vid, pid).is_some()));
+    v
+}
+
+/// A community layout for an existing device (`device-layout` package content).
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct LayoutPackage {
+    /// Format version (1).
+    pub format: u32,
+    /// Id of the definition it draws (built-in or from a community package).
+    pub device: String,
+    /// Keyboard variants (ISO, JIS, …). They are offered first, so the first becomes the default.
+    #[serde(default)]
+    pub keyboards: Vec<KeyboardLayout>,
+    /// Mouse or mousepad zones, outline and size (replace the device's own).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub zones: Option<Vec<Zone>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub art: Option<ps_core::Art>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size: Option<[f32; 2]>,
+}
+
+/// The definition with a community layout applied, validated like any definition. The device's
+/// protocol, ids and support status are never changed by a layout.
+pub fn apply_layout(base: &Definition, l: &LayoutPackage) -> Result<Definition, String> {
+    if l.format != 1 {
+        return Err(format!("layout format {} is not supported (this build reads format 1)", l.format));
+    }
+    if l.device != base.id {
+        return Err(format!("layout is for {}, not {}", l.device, base.id));
+    }
+    let mut d = base.clone();
+    match base.kind {
+        Kind::Keyboard => {
+            if l.keyboards.is_empty() {
+                return Err("a keyboard layout needs at least one entry in keyboards".into());
+            }
+            if l.zones.is_some() || l.art.is_some() {
+                return Err("keyboard layouts use keyboards, not zones or art".into());
+            }
+            let mut seen = BTreeSet::new();
+            for k in &l.keyboards {
+                if !seen.insert(k.variant.clone()) {
+                    return Err(format!("variant {:?} appears twice", k.variant));
+                }
+                keyboard_keys(k).map_err(|e| format!("variant {:?}: {e}", k.variant))?;
+            }
+            d.keyboards.retain(|k| !seen.contains(&k.variant));
+            let mut ks = l.keyboards.clone();
+            ks.extend(d.keyboards);
+            d.keyboards = ks;
+        }
+        _ => {
+            if !l.keyboards.is_empty() {
+                return Err("only keyboards take keyboard layouts".into());
+            }
+            if l.zones.is_none() && l.art.is_none() && l.size.is_none() {
+                return Err("the layout changes nothing (zones, art or size)".into());
+            }
+            if let Some(z) = &l.zones {
+                d.zones = z.clone();
+            }
+            if l.art.is_some() {
+                d.art = l.art.clone();
+            }
+            if l.size.is_some() {
+                d.size = l.size;
+            }
+        }
+    }
+    let problems = validate(&d);
+    if !problems.is_empty() {
+        return Err(problems.join("; "));
+    }
+    // A layout must not leave LEDs the device has without a place, or invent new ones.
+    if let (Some(before), Some(after)) = (layout(base), layout(&d))
+        && base.kind != Kind::Keyboard
+        && after.led_slots > before.led_slots.max(1)
+    {
+        return Err(format!("the layout uses {} LED slots; the device has {}", after.led_slots, before.led_slots));
+    }
+    Ok(d)
 }
 
 /// Definitions matching the ids and the USB product string. Several means the user is asked.
@@ -72,7 +199,7 @@ pub fn lookup_product(vid: u16, pid: u16, product: &str) -> Vec<&'static Definit
 
 /// The definition with this AULA model id (see `Definition::model_ids`).
 pub fn by_model_id(id: u16) -> Option<&'static Definition> {
-    all().iter().find(|d| d.has_model_id(id))
+    overlay().into_iter().find(|d| d.has_model_id(id)).or_else(|| all().iter().find(|d| d.has_model_id(id)))
 }
 
 /// Parses and validates one definition (built-in or from an extension).
@@ -100,12 +227,12 @@ pub fn parse_external(text: &str) -> Result<Definition, String> {
     if matches!(d.protocol, Protocol::Adapter { .. }) {
         p.push("community definitions cannot use a dedicated adapter".to_string());
     }
-    if get(&d.id).is_some() {
+    if builtin_get(&d.id).is_some() {
         p.push(format!("id {:?} is a built-in definition", d.id));
     }
     for u in &d.usb {
         let (Ok(v), Ok(pid)) = (u16::from_str_radix(&u.vid, 16), u16::from_str_radix(&u.pid, 16)) else { continue };
-        for b in lookup(v, pid) {
+        for b in builtin_lookup(v, pid) {
             if !(u.generic && b.usb.iter().any(|x| x.generic && x.vid.eq_ignore_ascii_case(&u.vid) && x.pid.eq_ignore_ascii_case(&u.pid))) {
                 p.push(format!("USB ids {}:{} belong to the built-in {}", u.vid, u.pid, b.id));
             }

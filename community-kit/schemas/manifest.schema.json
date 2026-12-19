@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://beeters2345-cloud.github.io/Peripheral-Studio-Community/schemas/manifest.schema.json",
+  "title": "Peripheral Studio community package manifest (extension.json), API version 1",
+  "description": "Checked by crates/ps-extensions (Manifest::validate and store::check_files) in the app and in the community repository's pull-request check.",
+  "type": "object",
+  "required": ["apiVersion", "id", "name", "version", "author", "description", "license", "minAppVersion", "contents"],
+  "additionalProperties": false,
+  "properties": {
+    "apiVersion": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+){2,}$", "maxLength": 100, "description": "Reverse-domain id, e.g. io.github.yourname.my-effect. Never changes between versions." },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$", "description": "Semantic version. Bump it whenever any file changes." },
+    "author": { "type": "object", "required": ["name"], "additionalProperties": false, "properties": { "name": { "type": "string", "minLength": 1 }, "url": { "type": "string", "format": "uri" } } },
+    "description": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "license": { "type": "string", "minLength": 1, "description": "SPDX expression, e.g. MIT or Apache-2.0." },
+    "minAppVersion": { "type": "string", "description": "Oldest Peripheral Studio version it works with (semver)." },
+    "platforms": { "type": "array", "items": { "enum": ["windows", "linux", "macos"] }, "description": "Empty or missing: every platform." },
+    "devices": {
+      "type": "array",
+      "description": "USB ids the package applies to. Device definitions must list every USB id they contain here.",
+      "items": { "type": "object", "required": ["vid", "pid"], "additionalProperties": false, "properties": {
+        "vid": { "type": "string", "pattern": "^[0-9a-fA-F]{4}$" },
+        "pid": { "type": "string", "pattern": "^[0-9a-fA-F]{4}$" },
+        "name": { "type": "string" } } }
+    },
+    "permissions": {
+      "type": "array",
+      "uniqueItems": true,
+      "description": "What the content reads. Must match what the content uses; users approve them, and an update that adds one asks again.",
+      "items": { "enum": ["key-presses", "audio-capture", "screen-capture", "hid-devices", "network"] }
+    },
+    "dependencies": { "type": "object", "additionalProperties": { "type": "string", "description": "Semver requirement, e.g. ^1.0" } },
+    "contents": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "object", "required": ["kind", "path"], "additionalProperties": false, "properties": {
+        "kind": { "enum": ["device-definition", "device-layout", "lighting-effect", "lighting-profile", "desk-profile", "ambient-preset", "audio-preset", "calibration-profile", "theme", "preset", "device-driver", "integration"],
+          "description": "Installable in this version: device-definition, device-layout, lighting-effect, lighting-profile, desk-profile. device-driver and integration run code and are refused." },
+        "path": { "type": "string", "pattern": "^[^\\\\:]+$", "description": "Relative path inside the package, with /." } } }
+    },
+    "repository": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" },
+    "tags": { "type": "array", "maxItems": 10, "items": { "type": "string", "minLength": 1, "maxLength": 24 } },
+    "previews": { "type": "array", "items": { "type": "string", "pattern": "\\.(png|jpe?g|webp)$" } },
+    "changelog": { "type": "string", "description": "What changed in this version." },
+    "knownIssues": { "type": "array", "items": { "type": "string" } },
+    "testing": { "type": "string", "description": "How it was tested: which devices, physically or simulated." }
+  }
+}

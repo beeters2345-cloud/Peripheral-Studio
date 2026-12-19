@@ -1,0 +1,102 @@
+{
+  "about": "The feature registry: every part of Peripheral Studio the community can extend, with its package kind, schema, documentation, AI prompt and example. The app's Community section, the website, the prompt generator and the consistency check (community-kit/tools/check-kit.mjs) all read this file. When a feature becomes extensible, add it here; the check fails until its schema, docs, prompt and example exist.",
+  "apiVersion": 1,
+  "psfx": "psfx/1",
+  "registry": {
+    "repository": "beeters2345-cloud/Peripheral-Studio-Community",
+    "index": "https://beeters2345-cloud.github.io/Peripheral-Studio-Community/registry/v1/index.json",
+    "site": "https://beeters2345-cloud.github.io/Peripheral-Studio/"
+  },
+  "categories": [
+    {
+      "id": "devices",
+      "label": "Device Compatibility",
+      "summary": "Recognise and draw a device, or drive it with a protocol family Peripheral Studio already implements.",
+      "kinds": ["device-definition"],
+      "status": "available",
+      "schema": "community-kit/schemas/device.schema.json",
+      "docs": "community-kit/docs/devices.md",
+      "prompt": "community-kit/prompts/device-compatibility.md",
+      "example": "io.github.peripheral-studio.wooting-60he",
+      "folder": "packages/devices"
+    },
+    {
+      "id": "layouts",
+      "label": "Device Layouts",
+      "summary": "Accurate drawings: keyboard variants (ANSI, ISO, …), mouse and mousepad outlines and zones.",
+      "kinds": ["device-layout"],
+      "status": "available",
+      "schema": "community-kit/schemas/layout.schema.json",
+      "docs": "community-kit/docs/layouts.md",
+      "prompt": "community-kit/prompts/device-layout.md",
+      "example": "io.github.peripheral-studio.wooting-60he-iso",
+      "folder": "packages/layouts"
+    },
+    {
+      "id": "effects",
+      "label": "RGB Effects",
+      "summary": "Animations written once in PSFX that adapt to every device, the shared desk and white-only keyboards.",
+      "kinds": ["lighting-effect"],
+      "status": "available",
+      "schema": "community-kit/schemas/effect.schema.json",
+      "docs": "community-kit/docs/effects.md",
+      "prompt": "community-kit/prompts/rgb-effect.md",
+      "example": "io.github.peripheral-studio.aurora-drift",
+      "folder": "packages/effects"
+    },
+    {
+      "id": "profiles",
+      "label": "Lighting Profiles",
+      "summary": "Layered scenes for one device, and desk profiles that run one picture across several devices.",
+      "kinds": ["lighting-profile", "desk-profile"],
+      "status": "available",
+      "schema": "community-kit/schemas/profile.schema.json",
+      "docs": "community-kit/docs/profiles.md",
+      "prompt": "community-kit/prompts/lighting-profile.md",
+      "example": "io.github.peripheral-studio.desk-rainbow",
+      "folder": "packages/profiles"
+    },
+    {
+      "id": "integrations",
+      "label": "Integrations",
+      "summary": "Bridges to games, music and other software. Planned: needs a sandbox before community code can run.",
+      "kinds": ["integration"],
+      "status": "planned",
+      "schema": null,
+      "docs": "community-kit/docs/integrations.md",
+      "prompt": "community-kit/prompts/integration.md",
+      "example": null,
+      "folder": "packages/integrations"
+    }
+  ],
+  "planned": [
+    { "id": "keybinds", "label": "Keybinds and remapping", "needs": "a remapping editor in the app (the F75 key matrix protocol is captured, the editor is not built)" },
+    { "id": "macros", "label": "Macros", "needs": "macro recording and playback in the app" },
+    { "id": "dpi", "label": "DPI and polling profiles", "needs": "DPI controls in the app" },
+    { "id": "calibration", "label": "Calibration presets", "needs": "an import path for calibration data that never overwrites personal calibration" }
+  ],
+  "verification": [
+    { "id": "official", "label": "Official", "meaning": "Maintained by Peripheral Studio." },
+    { "id": "community-verified", "label": "Community verified", "meaning": "Reviewed and tested on real hardware by maintainers, following docs/verification.md." },
+    { "id": "community", "label": "Community", "meaning": "Accepted contribution with documented testing." },
+    { "id": "experimental", "label": "Experimental", "meaning": "Early or incomplete; needs more testing." },
+    { "id": "unverified", "label": "Unverified", "meaning": "A local development package or a pending submission." },
+    { "id": "revoked", "label": "Revoked", "meaning": "Removed from distribution for a security, compatibility or reliability problem; installed copies stop loading." }
+  ],
+  "permissions": [
+    { "id": "key-presses", "label": "Key press timing", "meaning": "When and where on the board keys are pressed. Never which key, never text." },
+    { "id": "audio-capture", "label": "Audio level", "meaning": "How loud the computer's output is, 0 to 1. Never the audio itself." },
+    { "id": "screen-capture", "label": "Screen colours", "meaning": "Colours of the display, for Ambient Awareness layers in profiles." },
+    { "id": "hid-devices", "label": "Device access", "meaning": "Reserved for sandboxed drivers. Refused by this version." },
+    { "id": "network", "label": "Network", "meaning": "Reserved. Refused by this version." }
+  ],
+  "prompts": [
+    { "id": "device-compatibility", "label": "Add support for my device", "file": "community-kit/prompts/device-compatibility.md" },
+    { "id": "rgb-effect", "label": "Create an RGB effect", "file": "community-kit/prompts/rgb-effect.md" },
+    { "id": "device-layout", "label": "Create a device layout", "file": "community-kit/prompts/device-layout.md" },
+    { "id": "lighting-profile", "label": "Create a lighting profile", "file": "community-kit/prompts/lighting-profile.md" },
+    { "id": "device-improvement", "label": "Improve an existing device", "file": "community-kit/prompts/device-improvement.md" },
+    { "id": "integration", "label": "Create an integration", "file": "community-kit/prompts/integration.md" },
+    { "id": "core-feature", "label": "Contribute a new feature", "file": "community-kit/prompts/core-feature.md" }
+  ]
+}

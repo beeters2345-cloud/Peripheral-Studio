@@ -1,0 +1,8 @@
+// Ripple Rain: falling drops, and a ring spreading from every key you press.
+let col = floor(x * columns);
+let fall = fract(t * speed * (0.6 + hash(col, 7) * 0.8) + hash(col, 3));
+let drop = smoothstep(0.12, 0, abs(y - fall)) * step(0.5, hash(col, floor(t * speed + hash(col, 3))));
+let d = dist(x, y, hit_x, hit_y);
+let ring = smoothstep(0.06, 0, abs(d - hit_age * spread)) * clamp(1 - hit_age * 1.2, 0, 1);
+let key = clamp(1 - press * 3, 0, 1);
+color = mix(background, rain, drop) + splash * max(ring, key);

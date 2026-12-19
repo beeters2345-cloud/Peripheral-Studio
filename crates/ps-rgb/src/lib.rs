@@ -24,7 +24,7 @@ pub use adaptive::{AdaptiveProfile, AdaptiveState, Compensator, LegacyAdaptiveSt
 pub use ambient::{AmbientParams, MonoReading, ScreenFrame};
 pub use calibration::{Calibration, Corrector};
 pub use color::Color;
-pub use effects::{AudioParams, Direction, Effect, Hit, Interp, Keyframe, Keyframes, LedPoint, Repeat, Rotation, Trigger};
+pub use effects::{AudioParams, Direction, Effect, Hit, Interp, Keyframe, Keyframes, LedPoint, Repeat, Rotation, ScriptParams, ScriptValue, Trigger};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
@@ -180,6 +180,10 @@ pub struct Engine {
     renders: u64,
     /// Loudness 0..1 for Audio Meter layers (set by the caller before rendering).
     audio: f32,
+    /// Compiled community effects by layer id (recompiled when the layer's settings change).
+    scripts: HashMap<String, (ScriptParams, Option<Arc<ps_fx::Program>>, u64)>,
+    /// The last compile error of a community effect layer, by layer id.
+    script_errors: HashMap<String, String>,
 }
 
 /// Screen frames for Ambient layers: the latest frame of the display a layer asks for.
@@ -191,7 +195,7 @@ const HIT_MEMORY: f32 = 4.0;
 impl Engine {
     pub fn new(layout: &Layout) -> Self {
         let points = led_points(layout);
-        Self { placed: points.clone(), points, placement: None, monochrome: false, slots: layout.led_slots as usize, hits: Vec::new(), ambient: HashMap::new(), renders: 0, audio: 0.0 }
+        Self { placed: points.clone(), points, placement: None, monochrome: false, slots: layout.led_slots as usize, hits: Vec::new(), ambient: HashMap::new(), renders: 0, audio: 0.0, scripts: HashMap::new(), script_errors: HashMap::new() }
     }
 
     /// Loudness 0..1 of what the computer plays, for Audio Meter layers.
@@ -251,6 +255,32 @@ impl Engine {
         self.ambient.values().filter(|(_, used)| *used == self.renders).find_map(|(st, _)| st.mono_reading())
     }
 
+    /// Compile errors of community effect layers in the last render, by layer id.
+    pub fn script_errors(&self) -> &HashMap<String, String> {
+        &self.script_errors
+    }
+
+    fn script(&mut self, id: &str, p: &ScriptParams, now: u64) -> Option<Arc<ps_fx::Program>> {
+        if let Some((have, prog, used)) = self.scripts.get_mut(id)
+            && have == p
+        {
+            *used = now;
+            return prog.clone();
+        }
+        let prog = match p.compile() {
+            Ok(prog) => {
+                self.script_errors.remove(id);
+                Some(Arc::new(prog))
+            }
+            Err(e) => {
+                self.script_errors.insert(id.to_string(), e.to_string());
+                None
+            }
+        };
+        self.scripts.insert(id.to_string(), (p.clone(), prog.clone(), now));
+        prog
+    }
+
     /// Same as [`Engine::render`], with screen frames for Ambient Awareness layers.
     pub fn render_with(&mut self, scene: &Scene, t: f32, screens: Screens) -> Vec<Rgb> {
         self.hits.retain(|h| t - h.t < HIT_MEMORY);
@@ -277,10 +307,26 @@ impl Engine {
                 };
             }
         }
+        // Community effects: compiled once per settings change.
+        let mut progs: Vec<Option<Arc<ps_fx::Program>>> = vec![None; scene.layers.len()];
+        for (i, l) in scene.layers.iter().enumerate() {
+            if let Effect::Script(p) = &l.effect
+                && scene.shown(l)
+                && l.opacity > 0.0
+            {
+                progs[i] = self.script(&l.id, p, now);
+            }
+        }
         // Forget layers that have not been rendered for a while (deleted or hidden).
         if now.is_multiple_of(64) {
             self.ambient.retain(|_, (_, used)| now - *used < 300);
+            self.scripts.retain(|_, (_, _, used)| now - *used < 300);
+            let live: Vec<&String> = self.scripts.keys().collect();
+            self.script_errors.retain(|k, _| live.contains(&k));
         }
+        // Key presses as community effects see them: per LED, and the latest anywhere.
+        let latest = self.hits.iter().filter(|h| h.t <= t).max_by(|a, b| a.t.total_cmp(&b.t)).copied();
+        let n = self.placed.len() as f32;
         let mut out = vec![Rgb::BLACK; self.slots];
         let mut written = vec![false; self.slots];
         let master = scene.brightness.clamp(0.0, 1.0);
@@ -295,6 +341,32 @@ impl Engine {
                     (Effect::Ambient(_), Some(cols)) => (cols.get(pi).copied().unwrap_or(Color::BLACK), 1.0),
                     (Effect::Ambient(_), None) => (Color::BLACK, 0.0),
                     (Effect::Audio(a), _) => (a.color(self.audio), 1.0),
+                    (Effect::Script(_), _) => match &progs[li] {
+                        Some(prog) => {
+                            let local = self.points.get(pi).unwrap_or(p);
+                            let press = self.hits.iter().filter(|h| h.slot == p.slot && h.t <= t).map(|h| t - h.t).fold(1000.0f32, f32::min);
+                            let inp = ps_fx::Inputs {
+                                x: p.x,
+                                y: p.y,
+                                lx: local.x,
+                                ly: local.y,
+                                aspect: p.aspect,
+                                t,
+                                i: pi as f32,
+                                n,
+                                size_w: p.w,
+                                size_h: p.h,
+                                press,
+                                hit_x: latest.map_or(0.5, |h| h.x),
+                                hit_y: latest.map_or(0.5, |h| h.y),
+                                hit_age: latest.map_or(1000.0, |h| t - h.t),
+                                level: self.audio,
+                            };
+                            let (c, a) = prog.run(&inp);
+                            (Color::new(c[0], c[1], c[2]), a)
+                        }
+                        None => (Color::BLACK, 0.0),
+                    },
                     _ => effects::render(&layer.effect, p, t, &self.hits),
                 };
                 let a = (alpha * layer.opacity).clamp(0.0, 1.0);
@@ -598,4 +670,65 @@ mod tests {
         let back: Scene = serde_json::from_str(&serde_json::to_string(&s).unwrap()).unwrap();
         assert_eq!(back, s);
     }
+
+    fn script(source: &str) -> Effect {
+        Effect::Script(ScriptParams { package: None, name: "t".into(), source: source.into(), params: Default::default() })
+    }
+
+    #[test]
+    fn community_effects_follow_position_keys_audio_and_the_desk() {
+        let l = layout();
+        let mut e = Engine::new(&l);
+        // Left to right ramp.
+        let f = e.render(&Scene { layers: vec![layer(script("color = rgb(x, 0, 0);"))], ..Default::default() }, 0.0);
+        assert!(f[0].r < f[1].r && f[1].r < f[2].r && f[2].r < f[3].r, "{f:?}");
+        // On a desk, x is the desk position: a device on the right half sees only bright reds.
+        let placed = Scene { layers: vec![layer(script("color = rgb(x, 0, 0);"))], placement: Some(Placement { x: 0.5, y: 0.0, w: 0.5, h: 1.0, aspect: 2.0 }), ..Default::default() };
+        assert!(e.render(&placed, 0.0)[..4].iter().all(|c| c.r >= 127), "desk position");
+        let local = Scene { layers: vec![layer(script("color = rgb(lx, 0, 0);"))], ..placed.clone() };
+        assert!(e.render(&local, 0.0)[0].r < 64, "device-local position");
+        // Key presses: only the pressed LED lights, and it fades.
+        let keys = Scene { layers: vec![layer(script("color = gray(1 - clamp(press, 0, 1));"))], ..Default::default() };
+        assert!(keys.uses_keys());
+        let mut e = Engine::new(&l);
+        e.hit(2, 1.0);
+        let f = e.render(&keys, 1.0);
+        assert_eq!((f[1], f[2].r), (Rgb::BLACK, 255));
+        assert!(e.render(&keys, 1.5)[2].r < 140);
+        // Audio level.
+        let audio = Scene { layers: vec![layer(script("color = gray(level);"))], ..Default::default() };
+        assert!(audio.uses_audio());
+        e.set_audio(0.5);
+        assert_eq!(e.render(&audio, 0.0)[0].r, 128);
+    }
+
+    #[test]
+    fn a_broken_community_effect_is_transparent_and_reported() {
+        let l = layout();
+        let mut e = Engine::new(&l);
+        let mut bad = layer(script("color = nope;"));
+        bad.id = "bad".into();
+        let s = Scene { layers: vec![layer(Effect::Static { color: Rgb::new(0, 0, 255) }), bad], ..Default::default() };
+        assert_eq!(e.render(&s, 0.0)[0], Rgb::new(0, 0, 255), "layers below still show");
+        assert!(e.script_errors()["bad"].contains("unknown name"));
+        // Alpha blends over the layers below.
+        let half = Scene { layers: vec![layer(Effect::Static { color: Rgb::new(0, 0, 255) }), layer(script("color = #ff0000; alpha = 0.5;"))], ..Default::default() };
+        let c = e.render(&half, 0.0)[0];
+        assert!(c.r > 100 && c.b > 100, "{c:?}");
+    }
+
+    #[test]
+    fn community_effect_parameters_are_read_from_the_layer() {
+        let l = layout();
+        let mut e = Engine::new(&l);
+        let mut p = ScriptParams { package: Some("io.example.fx@1.0.0".into()), name: "Tint".into(), source: "color = tint * amount;".into(), params: Default::default() };
+        p.params.insert("tint".into(), ScriptValue::Color(Rgb::new(255, 0, 0)));
+        p.params.insert("amount".into(), ScriptValue::Num(0.5));
+        let json = serde_json::to_string(&Effect::Script(p.clone())).unwrap();
+        assert!(json.contains("\"type\":\"script\"") && json.contains("\"#ff0000\""), "{json}");
+        let back: Effect = serde_json::from_str(&json).unwrap();
+        assert_eq!(back, Effect::Script(p.clone()));
+        assert_eq!(e.render(&Scene { layers: vec![layer(back)], ..Default::default() }, 0.0)[0], Rgb::new(128, 0, 0));
+    }
+
 }
