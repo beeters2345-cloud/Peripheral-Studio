@@ -199,9 +199,16 @@ async function load() {
   for (const id of Object.keys(CHANNELS)) render(id, []);
   status.textContent = "Loading releases…";
   try {
-    const res = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=100`, { headers: { Accept: "application/vnd.github+json" } });
-    if (!res.ok) throw new Error(res.status === 403 ? "GitHub's request limit was reached" : `GitHub answered ${res.status}`);
-    const all = (await res.json()).filter((r) => !r.draft);
+    // GitHub returns at most 100 releases a page, newest first. Read every page (up to 1,000
+    // releases), so a stable release is still found after many alphas and betas.
+    const all = [];
+    for (let page = 1; page <= 10; page++) {
+      const res = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=100&page=${page}`, { headers: { Accept: "application/vnd.github+json" } });
+      if (!res.ok) throw new Error(res.status === 403 ? "GitHub's request limit was reached" : `GitHub answered ${res.status}`);
+      const batch = await res.json();
+      all.push(...batch.filter((r) => !r.draft));
+      if (batch.length < 100) break;
+    }
     const by = { stable: [], beta: [], alpha: [] };
     for (const r of all) { const ch = channelOf(r); if (ch) by[ch].push(r); }
     for (const id of Object.keys(by)) render(id, by[id]);
