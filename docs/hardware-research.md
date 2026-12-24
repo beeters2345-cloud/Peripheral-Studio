@@ -34,19 +34,25 @@ Sources:
 | Kind | Keyboard |
 | USB ids | `258A:010C` Wired (shared); `3554:FA09` Receiver (shared) |
 | AULA model ids | 01BA |
-| Protocol | None implemented |
-| Capabilities | lighting: not implemented |
-| Drawing | – |
-| Verification | Detection only |
+| Protocol | AULA report 6, live per-key frame `0x08` only (126 slots) |
+| Capabilities | hardware_effects: not implemented; lighting: implemented, unverified |
+| Drawing | Checked against references |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
-- Uses the same configuration protocol family as the AULA F75 (feature report 6) and the same USB ids. Peripheral Studio tells it apart by the model id in the keyboard's read-only identity reply, but its per-key LED map has not been verified, so nothing is sent to it yet.
+- Recognised by the model id in the keyboard's read-only identity reply (it shares USB ids with the F75 and other AULA keyboards).
+- Live per-key lighting uses the same frame as the AULA F75 (06 08 ... 7A 01, 126 slots at column x 6 + row), which this project verified on the F75 and independent projects drove on the F87 Pro and F65. Peripheral Studio sends only live frames and never writes the keyboard's stored lighting, so effects stored on the keyboard and saving lighting to it are not available; the keyboard returns to its own effect about a second after Peripheral Studio stops.
+- Lighting is controlled over the cable only; the 2.4 GHz receiver and Bluetooth are recognised but not driven.
+- Stored lighting is not written. This model shares the F75's report format, but its lighting settings block is laid out differently: the official app finds the effect fields by searching for a marker and model-specific arithmetic, and no public source documents those offsets or a verified per-key write for it. Peripheral Studio will not guess them, because a wrong write would change the keyboard's stored settings.
+- Key positions and sizes come from the official AULA app's layout file for this model (recorded by the MIT-licensed aula-studio project). Each key's LED slot comes from the same official data.
 
 Sources:
 
 - research/devices/aula-keyboards.json (Peripheral Studio research)
 - Dahuum/aula-studio data/models.json (MIT) (MIT (facts only))
+- research/devices/aula-light-indexes.json (LED index per key, MIT sources listed there) (Peripheral Studio research)
+- research/devices/aula-key-positions.json (from Dahuum/aula-studio data/models.json, MIT: the official apps' key positions) (MIT (facts only))
 
 ## AULA F108 Pro
 
@@ -57,18 +63,20 @@ Sources:
 | USB ids | `0C45:800A` Wired (shared), product "F108Pro" |
 | Protocol | None implemented |
 | Capabilities | lighting: not implemented |
-| Drawing | – |
+| Drawing | Checked against references |
 | Verification | Detection only |
 
 Known limitations:
 
-- Recognised by its USB ids and product string only; no drawing or controls yet.
+- Recognised by its USB ids and product string only. It uses a SONiX controller with 64-byte reports; the public research has encoders for parts of it but no verified way to send them (the read and write page counts disagree), so Peripheral Studio sends it nothing.
+- Key positions and sizes come from the official AULA app's layout file for this model (recorded by the MIT-licensed aula-studio project).
 
 Sources:
 
 - research/devices/aula-keyboards.json (Peripheral Studio research)
 - Dahuum/aula-studio docs (MIT) (MIT (facts only))
 - parsiya/f108-pro ai-docs/hid-protocol.md (Reference (facts only))
+- research/devices/aula-key-positions.json (from Dahuum/aula-studio data/models.json, MIT: the official apps' key positions) (MIT (facts only))
 
 ## AULA F75
 
@@ -100,15 +108,18 @@ Sources:
 | Database id | `aula-f75-max` |
 | Kind | Keyboard |
 | USB ids | `0C45:800A` Wired (shared), product "F75Max" |
-| Protocol | None implemented |
-| Capabilities | lighting: not implemented; screen: not implemented |
+| Protocol | AULA SONiX 64-byte feature reports (usage page FF13), live frame `0x20` |
+| Capabilities | hardware_effects: not implemented; lighting: implemented, unverified; screen: not implemented |
 | Drawing | Checked against references |
-| Verification | Detection only |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
-- The F75 Max uses a SONiX controller and a 64-byte report protocol, not the F75's: Peripheral Studio recognises and draws it but sends it nothing.
-- Only the wired connection is recognised. Its 2.4 GHz dongle reports an Apple keyboard id (05AC:024F) and is deliberately not matched.
+- Recognised by its USB ids, its USB product string (F75Max) and its 0xFF13 configuration collection; the ids are shared with other SONiX AULA keyboards.
+- Live per-key lighting uses the F75 Max's real-time frame (feature reports on usage page 0xFF13: 04 18, 04 28 with the clock, 04 02, then 04 20 with 8 pages of [LED, R, G, B] records and 04 02), as implemented and used on hardware by the MIT-licensed Aula-F75-Max-Driver. Peripheral Studio has not run it on an F75 Max yet.
+- Starting live lighting also sets the keyboard's clock to the computer's time, as the official app does.
+- Peripheral Studio never writes the keyboard's stored lighting. When it stops sending frames the keyboard keeps the last colours until you pick an effect with its Fn keys or reconnect it.
+- Only the wired connection is driven. Its 2.4 GHz dongle reports an Apple keyboard id (05AC:024F) and is deliberately not matched.
 - Only the ANSI layout is drawn; an ISO version has not been documented.
 
 Sources:
@@ -117,7 +128,7 @@ Sources:
 - research/devices/aula-keyboards.json (Peripheral Studio research)
 - Official EPOMAKER x AULA F75 MAX quick start guide (layout drawing, dimensions, screen) (Reference (facts only))
 - https://epomaker.com/products/epomaker-x-aula-f75-max (Public page (facts only))
-- https://github.com/VitalyArt/Aula-F75-Max-Driver (MIT): USB ids, interfaces, screen format (MIT (facts only))
+- https://github.com/VitalyArt/Aula-F75-Max-Driver @ 325d3815 (MIT): USB ids, interfaces, live frame, LED index per key, layout (MIT (facts only))
 - https://github.com/BrionGahl/f75ctl (MIT): USB ids (MIT (facts only))
 
 ## AULA F87
@@ -128,21 +139,26 @@ Sources:
 | Kind | Keyboard |
 | USB ids | `258A:010C` Wired (shared); `3554:FA09` Receiver (shared) |
 | AULA model ids | 008F, 0066 |
-| Protocol | None implemented |
-| Capabilities | lighting: not implemented |
-| Drawing | Approximate |
-| Verification | Detection only |
+| Protocol | AULA report 6, live per-key frame `0x08` only (126 slots) |
+| Capabilities | hardware_effects: not implemented; lighting: implemented, unverified |
+| Drawing | Checked against references |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
-- Uses the same configuration protocol family as the AULA F75 (feature report 6) and the same USB ids. Peripheral Studio tells it apart by the model id in the keyboard's read-only identity reply, but its per-key LED map has not been verified, so nothing is sent to it yet.
-- The drawing uses the standard ANSI tenkeyless arrangement; it has not been checked against photos of this model.
+- Recognised by the model id in the keyboard's read-only identity reply (it shares USB ids with the F75 and other AULA keyboards).
+- Live per-key lighting uses the same frame as the AULA F75 (06 08 ... 7A 01, 126 slots at column x 6 + row), which this project verified on the F75 and independent projects drove on the F87 Pro and F65. Peripheral Studio sends only live frames and never writes the keyboard's stored lighting, so effects stored on the keyboard and saving lighting to it are not available; the keyboard returns to its own effect about a second after Peripheral Studio stops.
+- Lighting is controlled over the cable only; the 2.4 GHz receiver and Bluetooth are recognised but not driven.
+- Stored lighting is not written. This model shares the F75's report format, but its lighting settings block is laid out differently: the official app finds the effect fields by searching for a marker and model-specific arithmetic, and no public source documents those offsets or a verified per-key write for it. Peripheral Studio will not guess them, because a wrong write would change the keyboard's stored settings.
+- Key positions and sizes come from the official AULA app's layout file for this model (recorded by the MIT-licensed aula-studio project). Each key's LED slot comes from the same official data.
 
 Sources:
 
 - research/devices/aula-keyboards.json (Peripheral Studio research)
 - Dahuum/aula-studio data/models.json (MIT) (MIT (facts only))
 - Radiance-Philippines/aula-f87-control docs/PROTOCOL.md (GPL-2.0 (facts only, no code))
+- research/devices/aula-light-indexes.json (LED index per key, MIT sources listed there) (Peripheral Studio research)
+- research/devices/aula-key-positions.json (from Dahuum/aula-studio data/models.json, MIT: the official apps' key positions) (MIT (facts only))
 
 ## AULA F87 Pro
 
@@ -152,21 +168,26 @@ Sources:
 | Kind | Keyboard |
 | USB ids | `258A:010C` Wired (shared); `3554:FA09` Receiver (shared) |
 | AULA model ids | 010B, 00A9 |
-| Protocol | None implemented |
-| Capabilities | lighting: not implemented |
-| Drawing | Approximate |
-| Verification | Detection only |
+| Protocol | AULA report 6, live per-key frame `0x08` only (126 slots) |
+| Capabilities | hardware_effects: not implemented; lighting: implemented, unverified |
+| Drawing | Checked against references |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
-- Uses the same configuration protocol family as the AULA F75 (feature report 6) and the same USB ids. Peripheral Studio tells it apart by the model id in the keyboard's read-only identity reply, but its per-key LED map has not been verified, so nothing is sent to it yet.
-- The drawing uses the standard ANSI tenkeyless arrangement; it has not been checked against photos of this model.
+- Recognised by the model id in the keyboard's read-only identity reply (it shares USB ids with the F75 and other AULA keyboards).
+- Live per-key lighting uses the same frame as the AULA F75 (06 08 ... 7A 01, 126 slots at column x 6 + row), which this project verified on the F75 and independent projects drove on the F87 Pro and F65. Peripheral Studio sends only live frames and never writes the keyboard's stored lighting, so effects stored on the keyboard and saving lighting to it are not available; the keyboard returns to its own effect about a second after Peripheral Studio stops.
+- Lighting is controlled over the cable only; the 2.4 GHz receiver and Bluetooth are recognised but not driven.
+- Stored lighting is not written. This model shares the F75's report format, but its lighting settings block is laid out differently: the official app finds the effect fields by searching for a marker and model-specific arithmetic, and no public source documents those offsets or a verified per-key write for it. Peripheral Studio will not guess them, because a wrong write would change the keyboard's stored settings.
+- Key positions and sizes come from the official AULA app's layout file for this model (recorded by the MIT-licensed aula-studio project). Each key's LED slot comes from the same official data.
 
 Sources:
 
 - research/devices/aula-keyboards.json (Peripheral Studio research)
 - Dahuum/aula-studio data/models.json (MIT) (MIT (facts only))
 - HowardJoness/aula-f87pro-rgb (Reference (facts only))
+- research/devices/aula-light-indexes.json (LED index per key, MIT sources listed there) (Peripheral Studio research)
+- research/devices/aula-key-positions.json (from Dahuum/aula-studio data/models.json, MIT: the official apps' key positions) (MIT (facts only))
 
 ## AULA F98 Pro
 
@@ -177,18 +198,20 @@ Sources:
 | USB ids | `0C45:800A` Wired (shared), product "F98Pro" |
 | Protocol | None implemented |
 | Capabilities | lighting: not implemented |
-| Drawing | – |
+| Drawing | Checked against references |
 | Verification | Detection only |
 
 Known limitations:
 
-- Recognised by its USB ids and product string only; no drawing or controls yet.
+- Recognised by its USB ids and product string only. It uses a SONiX controller with 64-byte reports; the public research has encoders for parts of it but no verified way to send them (the read and write page counts disagree), so Peripheral Studio sends it nothing.
+- Key positions and sizes come from the official AULA app's layout file for this model (recorded by the MIT-licensed aula-studio project).
 
 Sources:
 
 - research/devices/aula-keyboards.json (Peripheral Studio research)
 - Dahuum/aula-studio docs (MIT) (MIT (facts only))
 - parsiya/f108-pro ai-docs/hid-protocol.md (Reference (facts only))
+- research/devices/aula-key-positions.json (from Dahuum/aula-studio data/models.json, MIT: the official apps' key positions) (MIT (facts only))
 
 ## AULA F99
 
@@ -198,21 +221,25 @@ Sources:
 | Kind | Keyboard |
 | USB ids | `258A:010C` Wired (shared); `3554:FA09` Receiver (shared) |
 | AULA model ids | 00A4, 00C3 |
-| Protocol | None implemented |
-| Capabilities | lighting: not implemented |
-| Drawing | Approximate |
-| Verification | Detection only |
+| Protocol | AULA report 6, live per-key frame `0x08` only (126 slots) |
+| Capabilities | hardware_effects: not implemented; lighting: implemented, unverified |
+| Drawing | Checked against references |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
-- Uses the same configuration protocol family as the AULA F75 (feature report 6) and the same USB ids. Peripheral Studio tells it apart by the model id in the keyboard's read-only identity reply, but its per-key LED map has not been verified, so nothing is sent to it yet.
-- The drawing follows the key arrangement in OpenRGB's AULA F99 layout (facts only); key sizes are standard and not measured from photos. The knob is not drawn because its position is not documented.
+- Recognised by the model id in the keyboard's read-only identity reply (it shares USB ids with the F75 and other AULA keyboards).
+- Live per-key lighting uses the same frame as the AULA F75 (06 08 ... 7A 01, 126 slots at column x 6 + row), which this project verified on the F75 and independent projects drove on the F87 Pro and F65. Peripheral Studio sends only live frames and never writes the keyboard's stored lighting, so effects stored on the keyboard and saving lighting to it are not available; the keyboard returns to its own effect about a second after Peripheral Studio stops.
+- Lighting is controlled over the cable only; the 2.4 GHz receiver and Bluetooth are recognised but not driven.
+- Stored lighting is not written. This model shares the F75's report format, but its lighting settings block is laid out differently: the official app finds the effect fields by searching for a marker and model-specific arithmetic, and no public source documents those offsets or a verified per-key write for it. Peripheral Studio will not guess them, because a wrong write would change the keyboard's stored settings.
+- Key positions and LED slots come from the MIT-licensed aula-f99-pro-hub project's key map for the F99 Pro, which that tool also uses for the F99; the F99 itself is untested.
 
 Sources:
 
 - research/devices/aula-keyboards.json (Peripheral Studio research)
 - OpenRGB MR !3062 SinowealthKeyboard10cDevices.cpp (facts only) (GPL-2.0 (facts only, no code))
 - OpenRGB issue #5166 (GPL-2.0 (facts only, no code))
+- research/devices/aula-light-indexes.json (LED index per key, MIT sources listed there) (Peripheral Studio research)
 
 ## AULA F99 Pro
 
@@ -222,20 +249,24 @@ Sources:
 | Kind | Keyboard |
 | USB ids | `258A:010C` Wired (shared); `3554:FA09` Receiver (shared) |
 | AULA model ids | 0058 |
-| Protocol | None implemented |
-| Capabilities | lighting: not implemented |
-| Drawing | Approximate |
-| Verification | Detection only |
+| Protocol | AULA report 6, live per-key frame `0x08` only (126 slots) |
+| Capabilities | hardware_effects: not implemented; lighting: implemented, unverified |
+| Drawing | Checked against references |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
-- Uses the same configuration protocol family as the AULA F75 (feature report 6) and the same USB ids. Peripheral Studio tells it apart by the model id in the keyboard's read-only identity reply, but its per-key LED map has not been verified, so nothing is sent to it yet.
-- The drawing follows the key arrangement in OpenRGB's AULA F99 layout (facts only); key sizes are standard and not measured from photos. The knob is not drawn because its position is not documented.
+- Recognised by the model id in the keyboard's read-only identity reply (it shares USB ids with the F75 and other AULA keyboards).
+- Live per-key lighting uses the same frame as the AULA F75 (06 08 ... 7A 01, 126 slots at column x 6 + row), which this project verified on the F75 and independent projects drove on the F87 Pro and F65. Peripheral Studio sends only live frames and never writes the keyboard's stored lighting, so effects stored on the keyboard and saving lighting to it are not available; the keyboard returns to its own effect about a second after Peripheral Studio stops.
+- Lighting is controlled over the cable only; the 2.4 GHz receiver and Bluetooth are recognised but not driven.
+- Stored lighting is not written. This model shares the F75's report format, but its lighting settings block is laid out differently: the official app finds the effect fields by searching for a marker and model-specific arithmetic, and no public source documents those offsets or a verified per-key write for it. Peripheral Studio will not guess them, because a wrong write would change the keyboard's stored settings.
+- Key positions and LED slots come from the MIT-licensed aula-f99-pro-hub project's key map.
 
 Sources:
 
 - research/devices/aula-keyboards.json (Peripheral Studio research)
 - xx12ek/aula-f99-pro-hub (Reference (facts only))
+- research/devices/aula-light-indexes.json (LED index per key, MIT sources listed there) (Peripheral Studio research)
 
 ## AULA H108
 
@@ -245,19 +276,25 @@ Sources:
 | Kind | Keyboard |
 | USB ids | `258A:010C` Wired (shared); `3554:FA09` Receiver (shared) |
 | AULA model ids | 037C |
-| Protocol | None implemented |
-| Capabilities | lighting: not implemented |
-| Drawing | – |
-| Verification | Detection only |
+| Protocol | AULA report 6, live per-key frame `0x08` only (126 slots) |
+| Capabilities | hardware_effects: not implemented; lighting: implemented, unverified |
+| Drawing | Checked against references |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
-- Uses the same configuration protocol family as the AULA F75 (feature report 6) and the same USB ids. Peripheral Studio tells it apart by the model id in the keyboard's read-only identity reply, but its per-key LED map has not been verified, so nothing is sent to it yet.
+- Recognised by the model id in the keyboard's read-only identity reply (it shares USB ids with the F75 and other AULA keyboards).
+- Live per-key lighting uses the same frame as the AULA F75 (06 08 ... 7A 01, 126 slots at column x 6 + row), which this project verified on the F75 and independent projects drove on the F87 Pro and F65. Peripheral Studio sends only live frames and never writes the keyboard's stored lighting, so effects stored on the keyboard and saving lighting to it are not available; the keyboard returns to its own effect about a second after Peripheral Studio stops.
+- Lighting is controlled over the cable only; the 2.4 GHz receiver and Bluetooth are recognised but not driven.
+- Stored lighting is not written. This model shares the F75's report format, but its lighting settings block is laid out differently: the official app finds the effect fields by searching for a marker and model-specific arithmetic, and no public source documents those offsets or a verified per-key write for it. Peripheral Studio will not guess them, because a wrong write would change the keyboard's stored settings.
+- Key positions and sizes come from the official AULA app's layout file for this model (recorded by the MIT-licensed aula-studio project). Each key's LED slot comes from the same official data.
 
 Sources:
 
 - research/devices/aula-keyboards.json (Peripheral Studio research)
 - Dahuum/aula-studio data/models.json (MIT) (MIT (facts only))
+- research/devices/aula-light-indexes.json (LED index per key, MIT sources listed there) (Peripheral Studio research)
+- research/devices/aula-key-positions.json (from Dahuum/aula-studio data/models.json, MIT: the official apps' key positions) (MIT (facts only))
 
 ## AULA S75 Pro
 
@@ -268,18 +305,157 @@ Sources:
 | USB ids | `0C45:800A` Wired (shared), product "S75Pro"; `0C45:FEFE` Receiver |
 | Protocol | None implemented |
 | Capabilities | lighting: not implemented |
-| Drawing | – |
+| Drawing | Checked against references |
 | Verification | Detection only |
 
 Known limitations:
 
-- Recognised by its USB ids and product string only; no drawing or controls yet.
+- Recognised by its USB ids and product string only. It uses a SONiX controller with 64-byte reports; the public research has encoders for parts of it but no verified way to send them (the read and write page counts disagree), so Peripheral Studio sends it nothing.
+- Key positions and sizes come from the official AULA app's layout file for this model (recorded by the MIT-licensed aula-studio project).
 
 Sources:
 
 - research/devices/aula-keyboards.json (Peripheral Studio research)
 - Dahuum/aula-studio docs (MIT) (MIT (facts only))
 - parsiya/f108-pro ai-docs/hid-protocol.md (Reference (facts only))
+- research/devices/aula-key-positions.json (from Dahuum/aula-studio data/models.json, MIT: the official apps' key positions) (MIT (facts only))
+
+## A4Tech Bloody MP-50RS
+
+| | |
+|---|---|
+| Database id | `bloody-mp-50rs` |
+| Kind | Mousepad |
+| USB ids | `09DA:FA60` Wired |
+| Protocol | A4Tech Bloody report 7 direct colour on FFF2:6009, 10 LEDs |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Recognised by its USB ids and its vendor collection (usage page FFF2, usage 6009).
+- Colours are sent with the direct-colour report (feature report 7: 07 03 06 01 take control, 07 03 06 00 ... 01 enable, 07 03 06 02 + R,G,B per LED). It is volatile: the mouse returns to its stored lighting when it is reconnected. Nothing else is ever sent: no profile, key, sensor, firmware or flash command.
+- OpenRGB lists ten LEDs in one zone without their positions: the drawing spreads them around the edge in order, which may not match the pad.
+- The drawing is a plain rounded rectangle at an assumed size; it has not been measured.
+
+Sources:
+
+- OpenRGB Controllers/A4TechController/BloodyMouseController @ 0589517e (facts only: ids, usage, LED numbers per zone) (GPL-2.0 (facts only, no code))
+
+## A4Tech Bloody W60 Pro
+
+| | |
+|---|---|
+| Database id | `bloody-w60-pro` |
+| Kind | Mouse |
+| USB ids | `09DA:37EA` Wired |
+| Protocol | A4Tech Bloody report 7 direct colour on FF33:0529, 15 LEDs |
+| Capabilities | dpi: not implemented; hardware_effects: not implemented; lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Recognised by its USB ids and its vendor collection (usage page FF33, usage 0529, which is also the model id the mouse reports).
+- Colours are sent with the direct-colour report (feature report 7: 07 03 06 01 take control, 07 03 06 00 ... 01 enable, 07 03 06 02 + R,G,B per LED). It is volatile: the mouse returns to its stored lighting when it is reconnected. Nothing else is ever sent: no profile, key, sensor, firmware or flash command.
+- The drawing is a generic Bloody mouse outline and the lit areas are placed approximately from the LED descriptions; it has not been traced from photos of this model.
+
+Sources:
+
+- OpenRGB Controllers/A4TechController/BloodyMouseController @ 0589517e (facts only: ids, usage, LED numbers per zone) (GPL-2.0 (facts only, no code))
+
+## A4Tech Bloody W70 Max
+
+| | |
+|---|---|
+| Database id | `bloody-w70-max` |
+| Kind | Mouse |
+| USB ids | `09DA:79EF` Wired |
+| Protocol | A4Tech Bloody report 7 direct colour on FF33:0518, 15 LEDs |
+| Capabilities | dpi: not implemented; hardware_effects: not implemented; lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Recognised by its USB ids and its vendor collection (usage page FF33, usage 0518, which is also the model id the mouse reports).
+- Colours are sent with the direct-colour report (feature report 7: 07 03 06 01 take control, 07 03 06 00 ... 01 enable, 07 03 06 02 + R,G,B per LED). It is volatile: the mouse returns to its stored lighting when it is reconnected. Nothing else is ever sent: no profile, key, sensor, firmware or flash command.
+- OpenRGB gives it the W90 Max's LED layout.
+- The drawing is a generic Bloody mouse outline and the lit areas are placed approximately from the LED descriptions; it has not been traced from photos of this model.
+
+Sources:
+
+- OpenRGB Controllers/A4TechController/BloodyMouseController @ 0589517e (facts only: ids, usage, LED numbers per zone) (GPL-2.0 (facts only, no code))
+
+## A4Tech Bloody W90 Max
+
+| | |
+|---|---|
+| Database id | `bloody-w90-max` |
+| Kind | Mouse |
+| USB ids | `09DA:3666` Wired |
+| Protocol | A4Tech Bloody report 7 direct colour on FF33:053D, 15 LEDs |
+| Capabilities | dpi: not implemented; hardware_effects: not implemented; lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Recognised by its USB ids and its vendor collection (usage page FF33, usage 053D, which is also the model id the mouse reports).
+- Colours are sent with the direct-colour report (feature report 7: 07 03 06 01 take control, 07 03 06 00 ... 01 enable, 07 03 06 02 + R,G,B per LED). It is volatile: the mouse returns to its stored lighting when it is reconnected. Nothing else is ever sent: no profile, key, sensor, firmware or flash command.
+- The drawing is a generic Bloody mouse outline and the lit areas are placed approximately from the LED descriptions; it has not been traced from photos of this model.
+
+Sources:
+
+- OpenRGB Controllers/A4TechController/BloodyMouseController @ 0589517e (facts only: ids, usage, LED numbers per zone) (GPL-2.0 (facts only, no code))
+
+## A4Tech Bloody W90 Pro
+
+| | |
+|---|---|
+| Database id | `bloody-w90-pro` |
+| Kind | Mouse |
+| USB ids | `09DA:39B6` Wired |
+| Protocol | A4Tech Bloody report 7 direct colour on FF33:054D, 15 LEDs |
+| Capabilities | dpi: not implemented; hardware_effects: not implemented; lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Recognised by its USB ids and its vendor collection (usage page FF33, usage 054D, which is also the model id the mouse reports).
+- Colours are sent with the direct-colour report (feature report 7: 07 03 06 01 take control, 07 03 06 00 ... 01 enable, 07 03 06 02 + R,G,B per LED). It is volatile: the mouse returns to its stored lighting when it is reconnected. Nothing else is ever sent: no profile, key, sensor, firmware or flash command.
+- OpenRGB gives it the W90 Max's LED layout.
+- The drawing is a generic Bloody mouse outline and the lit areas are placed approximately from the LED descriptions; it has not been traced from photos of this model.
+
+Sources:
+
+- OpenRGB Controllers/A4TechController/BloodyMouseController @ 0589517e (facts only: ids, usage, LED numbers per zone) (GPL-2.0 (facts only, no code))
+
+## A4Tech Bloody W95 Max
+
+| | |
+|---|---|
+| Database id | `bloody-w95-max` |
+| Kind | Mouse |
+| USB ids | `09DA:1434` Wired |
+| Protocol | A4Tech Bloody report 7 direct colour on FF33:0578, 15 LEDs |
+| Capabilities | dpi: not implemented; hardware_effects: not implemented; lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Recognised by its USB ids and its vendor collection (usage page FF33, usage 0578, which is also the model id the mouse reports).
+- Colours are sent with the direct-colour report (feature report 7: 07 03 06 01 take control, 07 03 06 00 ... 01 enable, 07 03 06 02 + R,G,B per LED). It is volatile: the mouse returns to its stored lighting when it is reconnected. Nothing else is ever sent: no profile, key, sensor, firmware or flash command.
+- The W95 Max takes OpenRGB's W90 Max reports unchanged (bloody-w95-linux, tested on hardware).
+- The drawing is a generic Bloody mouse outline and the lit areas are placed approximately from the LED descriptions; it has not been traced from photos of this model.
+
+Sources:
+
+- https://github.com/sprinterz5/bloody-w95-linux @ 8deb874 (MIT): ids, model id, LED map made on hardware, volatile direct mode (MIT (facts only))
+- OpenRGB Controllers/A4TechController/BloodyMouseController @ 0589517e (facts only: ids, usage, LED numbers per zone) (GPL-2.0 (facts only, no code))
 
 ## Razer Abyssus 1800
 
@@ -436,9 +612,9 @@ Sources:
 | Kind | Mouse |
 | USB ids | `1532:0062` Receiver |
 | Protocol | Razer 90-byte report, transaction id 0x1F, no frame 1×0 |
-| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: not implemented; macros: not implemented; polling: implemented, unverified; remap: not implemented |
+| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: hardware cannot; macros: not implemented; polling: implemented, unverified; remap: not implemented |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
@@ -821,6 +997,566 @@ Sources:
 - https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py (GPL-2.0 (facts only, no code))
 - research/devices/razer-protocol.md (Peripheral Studio research)
 
+## Razer BlackWidow 2019
+
+| | |
+|---|---|
+| Database id | `razer-blackwidow-2019` |
+| Kind | Keyboard |
+| USB ids | `1532:0241` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 6×22 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer BlackWidow Chroma
+
+| | |
+|---|---|
+| Database id | `razer-blackwidow-chroma` |
+| Kind | Keyboard |
+| USB ids | `1532:0203` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, standard frame 6×22 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer BlackWidow Chroma Overwatch
+
+| | |
+|---|---|
+| Database id | `razer-blackwidow-chroma-overwatch` |
+| Kind | Keyboard |
+| USB ids | `1532:0211` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, standard frame 6×22 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Partial support |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- OpenRGB has no key map for this model, so its lit positions are drawn as a plain grid in frame order.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer BlackWidow Chroma Tournament Edition
+
+| | |
+|---|---|
+| Database id | `razer-blackwidow-chroma-tournament-edition` |
+| Kind | Keyboard |
+| USB ids | `1532:0209` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, standard frame 6×22 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer BlackWidow Chroma V2
+
+| | |
+|---|---|
+| Database id | `razer-blackwidow-chroma-v2` |
+| Kind | Keyboard |
+| USB ids | `1532:0221` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, standard frame 6×22 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer BlackWidow Elite
+
+| | |
+|---|---|
+| Database id | `razer-blackwidow-elite` |
+| Kind | Keyboard |
+| USB ids | `1532:0228` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 6×22 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer BlackWidow V3
+
+| | |
+|---|---|
+| Database id | `razer-blackwidow-v3` |
+| Kind | Keyboard |
+| USB ids | `1532:024E` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, extended frame 6×22 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Keys that OpenRGB's map gives no LED (Alt, Space) are drawn unlit.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer BlackWidow V3 Mini (Wired)
+
+| | |
+|---|---|
+| Database id | `razer-blackwidow-v3-mini-wired` |
+| Kind | Keyboard |
+| USB ids | `1532:0258` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 5×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Keys that OpenRGB's map gives no LED (Menu) are drawn unlit.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer BlackWidow V3 Mini (Wireless)
+
+| | |
+|---|---|
+| Database id | `razer-blackwidow-v3-mini-wireless` |
+| Kind | Keyboard |
+| USB ids | `1532:0271` Receiver |
+| Protocol | Razer 90-byte report, transaction id 0x9F, extended frame 5×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Keys that OpenRGB's map gives no LED (Menu) are drawn unlit.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer BlackWidow V3 Pro (Wired)
+
+| | |
+|---|---|
+| Database id | `razer-blackwidow-v3-pro-wired` |
+| Kind | Keyboard |
+| USB ids | `1532:025A` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, extended frame 6×22 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer BlackWidow V3 Pro (Wireless)
+
+| | |
+|---|---|
+| Database id | `razer-blackwidow-v3-pro-wireless` |
+| Kind | Keyboard |
+| USB ids | `1532:025C` Receiver |
+| Protocol | Razer 90-byte report, transaction id 0x3F, extended frame 6×22 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer BlackWidow V3 TKL
+
+| | |
+|---|---|
+| Database id | `razer-blackwidow-v3-tkl` |
+| Kind | Keyboard |
+| USB ids | `1532:0A24` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, extended frame 6×18 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer BlackWidow V4
+
+| | |
+|---|---|
+| Database id | `razer-blackwidow-v4` |
+| Kind | Keyboard |
+| USB ids | `1532:0287` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 8×23 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Firmware revisions put the control report on different interfaces; Peripheral Studio tries each one OpenRGB lists.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer BlackWidow V4 75% (Wired)
+
+| | |
+|---|---|
+| Database id | `razer-blackwidow-v4-75-wired` |
+| Kind | Keyboard |
+| USB ids | `1532:02A5` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 6×18 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Keys that OpenRGB's map gives no LED (Menu) are drawn unlit.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer BlackWidow V4 Low Profile TKL (Wired)
+
+| | |
+|---|---|
+| Database id | `razer-blackwidow-v4-low-profile-tkl-wired` |
+| Kind | Keyboard |
+| USB ids | `1532:02D4` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 6×18 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer BlackWidow V4 Low Profile TKL (Wireless)
+
+| | |
+|---|---|
+| Database id | `razer-blackwidow-v4-low-profile-tkl-wireless` |
+| Kind | Keyboard |
+| USB ids | `1532:02D2` Receiver |
+| Protocol | Razer 90-byte report, transaction id 0x9F, extended frame 6×18 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer BlackWidow V4 Pro
+
+| | |
+|---|---|
+| Database id | `razer-blackwidow-v4-pro` |
+| Kind | Keyboard |
+| USB ids | `1532:028D` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 8×23 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Firmware revisions put the control report on different interfaces; Peripheral Studio tries each one OpenRGB lists.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer BlackWidow V4 Pro 75% (Wired)
+
+| | |
+|---|---|
+| Database id | `razer-blackwidow-v4-pro-75-wired` |
+| Kind | Keyboard |
+| USB ids | `1532:02B3` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 6×18 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Keys that OpenRGB's map gives no LED (Menu) are drawn unlit.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer BlackWidow V4 Pro 75% (Wireless)
+
+| | |
+|---|---|
+| Database id | `razer-blackwidow-v4-pro-75-wireless` |
+| Kind | Keyboard |
+| USB ids | `1532:02B4` Receiver |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 6×18 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Keys that OpenRGB's map gives no LED (Menu) are drawn unlit.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer BlackWidow V4 TKL (Wired)
+
+| | |
+|---|---|
+| Database id | `razer-blackwidow-v4-tkl-wired` |
+| Kind | Keyboard |
+| USB ids | `1532:02D7` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 6×18 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer BlackWidow V4 TKL (Wireless)
+
+| | |
+|---|---|
+| Database id | `razer-blackwidow-v4-tkl-wireless` |
+| Kind | Keyboard |
+| USB ids | `1532:02D5` Receiver |
+| Protocol | Razer 90-byte report, transaction id 0x9F, extended frame 6×18 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer BlackWidow V4 X
+
+| | |
+|---|---|
+| Database id | `razer-blackwidow-v4-x` |
+| Kind | Keyboard |
+| USB ids | `1532:0293` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 6×22 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer BlackWidow X Chroma
+
+| | |
+|---|---|
+| Database id | `razer-blackwidow-x-chroma` |
+| Kind | Keyboard |
+| USB ids | `1532:0216` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, standard frame 6×22 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer BlackWidow X Chroma Tournament Edition
+
+| | |
+|---|---|
+| Database id | `razer-blackwidow-x-chroma-tournament-edition` |
+| Kind | Keyboard |
+| USB ids | `1532:021A` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, standard frame 6×22 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
 ## Razer Cobra
 
 | | |
@@ -909,6 +1645,75 @@ Sources:
 - https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp (GPL-2.0 (facts only, no code))
 - https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py (GPL-2.0 (facts only, no code))
 - research/devices/razer-protocol.md (Peripheral Studio research)
+
+## Razer Cynosa Chroma
+
+| | |
+|---|---|
+| Database id | `razer-cynosa-chroma` |
+| Kind | Keyboard |
+| USB ids | `1532:022A` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, extended frame 6×22 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Cynosa Lite
+
+| | |
+|---|---|
+| Database id | `razer-cynosa-lite` |
+| Kind | Keyboard |
+| USB ids | `1532:023F` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, extended frame 1×1 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- This keyboard is lit in wide zones; the drawing divides the board evenly from left to right, which has not been checked against the real zone boundaries.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Cynosa V2
+
+| | |
+|---|---|
+| Database id | `razer-cynosa-v2` |
+| Kind | Keyboard |
+| USB ids | `1532:025E` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 6×22 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
 
 ## Razer DeathAdder 1800
 
@@ -1036,10 +1841,10 @@ Sources:
 | Database id | `razer-deathadder-chroma` |
 | Kind | Mouse |
 | USB ids | `1532:0043` Wired |
-| Protocol | Razer 90-byte report, transaction id 0x1F (or 0x3F), no frame 1×0 |
-| Capabilities | dpi: implemented, unverified; lighting: not implemented; macros: not implemented; polling: implemented, unverified; remap: not implemented |
+| Protocol | Razer 90-byte report, transaction id 0x1F (or 0x3F), per-LED frame 1×2 |
+| Capabilities | dpi: implemented, unverified; lighting: implemented, unverified; macros: not implemented; polling: implemented, unverified; remap: not implemented; zones: implemented, unverified |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
@@ -1174,13 +1979,14 @@ Sources:
 | Database id | `razer-deathadder-v2` |
 | Kind | Mouse |
 | USB ids | `1532:0084` Wired |
-| Protocol | Razer 90-byte report, transaction id 0x1F (or 0x3F), no frame 1×0 |
-| Capabilities | dpi: implemented, unverified; lighting: not implemented; macros: not implemented; polling: implemented, unverified; remap: not implemented |
+| Protocol | Razer 90-byte report, transaction id 0x1F (or 0x3F), extended frame 1×2 |
+| Capabilities | dpi: implemented, unverified; lighting: implemented, unverified; macros: not implemented; polling: implemented, unverified; remap: not implemented; zones: implemented, unverified |
 | Drawing | Approximate |
 | Verification | Partial support |
 
 Known limitations:
 
+- OpenRazer and OpenRGB disagree on this model's LED count (1 or 2); Peripheral Studio follows OpenRGB's zone list. Check every zone with Identify lighting zones.
 - The sources disagree on the transaction id (0x1F or 0X3F); the read-only identity check tries both.
 - Button remapping and macros are not implemented yet.
 
@@ -1202,13 +2008,14 @@ Sources:
 | Database id | `razer-deathadder-v2-lite` |
 | Kind | Mouse |
 | USB ids | `1532:00A1` Wired |
-| Protocol | Razer 90-byte report, transaction id 0x1F, no frame 1×0 |
-| Capabilities | dpi: implemented, unverified; dpi_stages: not implemented; lighting: not implemented; macros: not implemented; polling: implemented, unverified; remap: not implemented |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 1×1 |
+| Capabilities | dpi: implemented, unverified; dpi_stages: not implemented; lighting: implemented, unverified; macros: not implemented; polling: implemented, unverified; remap: not implemented; zones: implemented, unverified |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
+- Which frame position drives which LED is taken from the order OpenRazer lists them in: check each zone with Identify lighting zones.
 - Button remapping and macros are not implemented yet.
 - The drawing is a generic outline: this model's dimensions have not been researched yet.
 
@@ -1283,9 +2090,9 @@ Sources:
 | Kind | Mouse |
 | USB ids | `1532:009C` Receiver |
 | Protocol | Razer 90-byte report, transaction id 0x1F, no frame 1×0 |
-| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: not implemented; macros: not implemented; polling: implemented, unverified; remap: not implemented |
+| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: hardware cannot; macros: not implemented; polling: implemented, unverified; remap: not implemented |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
@@ -1416,9 +2223,9 @@ Sources:
 | Kind | Mouse |
 | USB ids | `1532:00BE` Wired; `1532:00BF` Receiver |
 | Protocol | Razer 90-byte report, transaction id 0x1F, no frame 1×0 |
-| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: not implemented; macros: not implemented; polling: implemented, unverified; remap: not implemented |
+| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: hardware cannot; macros: not implemented; polling: implemented, unverified; remap: not implemented |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
@@ -1432,6 +2239,146 @@ Sources:
 - openrazer driver/razermouse_driver.c: USB_DEVICE_ID_RAZER_DEATHADDER_V4_PRO_WIRELESS (razer_attr_* switch cases, probe) (GPL-2.0 (facts only, no code))
 - openrazer daemon/openrazer_daemon/hardware/mouse.py: class RazerDeathAdderV4ProWireless (GPL-2.0 (facts only, no code))
 - research/devices/razer-protocol.md (Peripheral Studio research)
+
+## Razer DeathStalker Chroma
+
+| | |
+|---|---|
+| Database id | `razer-deathstalker-chroma` |
+| Kind | Keyboard |
+| USB ids | `1532:0204` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, one-row frame 1×12 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- This keyboard is lit in wide zones; the drawing divides the board evenly from left to right, which has not been checked against the real zone boundaries.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer DeathStalker V2
+
+| | |
+|---|---|
+| Database id | `razer-deathstalker-v2` |
+| Kind | Keyboard |
+| USB ids | `1532:0295` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 6×22 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer DeathStalker V2 Pro TKL (Wired)
+
+| | |
+|---|---|
+| Database id | `razer-deathstalker-v2-pro-tkl-wired` |
+| Kind | Keyboard |
+| USB ids | `1532:0298` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 6×17 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Keys that OpenRGB's map gives no LED (Pause, PrtSc, ScrLk) are drawn unlit.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer DeathStalker V2 Pro TKL (Wireless)
+
+| | |
+|---|---|
+| Database id | `razer-deathstalker-v2-pro-tkl-wireless` |
+| Kind | Keyboard |
+| USB ids | `1532:0296` Receiver |
+| Protocol | Razer 90-byte report, transaction id 0x9F, extended frame 6×17 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Keys that OpenRGB's map gives no LED (Pause, PrtSc, ScrLk) are drawn unlit.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer DeathStalker V2 Pro (Wired)
+
+| | |
+|---|---|
+| Database id | `razer-deathstalker-v2-pro-wired` |
+| Kind | Keyboard |
+| USB ids | `1532:0292` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x9F, extended frame 6×22 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer DeathStalker V2 Pro (Wireless)
+
+| | |
+|---|---|
+| Database id | `razer-deathstalker-v2-pro-wireless` |
+| Kind | Keyboard |
+| USB ids | `1532:0290` Receiver |
+| Protocol | Razer 90-byte report, transaction id 0x9F, extended frame 6×22 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
 
 ## Razer Diamondback Chroma
 
@@ -1644,6 +2591,261 @@ Sources:
 - OpenRGB RazerControllerDetect.cpp: REGISTER_HID_DETECTOR for RAZER_GOLIATHUS_CHROMA_EXTENDED_PID (GPL-2.0 (facts only, no code))
 - research/devices/razer-protocol.md (Peripheral Studio research)
 
+## Razer Huntsman
+
+| | |
+|---|---|
+| Database id | `razer-huntsman` |
+| Kind | Keyboard |
+| USB ids | `1532:0227` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, extended frame 6×22 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Huntsman Elite
+
+| | |
+|---|---|
+| Database id | `razer-huntsman-elite` |
+| Kind | Keyboard |
+| USB ids | `1532:0226` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, extended frame 9×22 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Huntsman Mini
+
+| | |
+|---|---|
+| Database id | `razer-huntsman-mini` |
+| Kind | Keyboard |
+| USB ids | `1532:0257` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, extended frame 5×15 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Huntsman Mini Analog
+
+| | |
+|---|---|
+| Database id | `razer-huntsman-mini-analog` |
+| Kind | Keyboard |
+| USB ids | `1532:0282` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 5×15 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Huntsman Tournament Edition
+
+| | |
+|---|---|
+| Database id | `razer-huntsman-tournament-edition` |
+| Kind | Keyboard |
+| USB ids | `1532:0243` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, extended frame 6×18 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Huntsman V2
+
+| | |
+|---|---|
+| Database id | `razer-huntsman-v2` |
+| Kind | Keyboard |
+| USB ids | `1532:026C` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, extended frame 6×22 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Huntsman V2 Analog
+
+| | |
+|---|---|
+| Database id | `razer-huntsman-v2-analog` |
+| Kind | Keyboard |
+| USB ids | `1532:0266` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, extended frame 9×22 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Huntsman V2 TKL
+
+| | |
+|---|---|
+| Database id | `razer-huntsman-v2-tkl` |
+| Kind | Keyboard |
+| USB ids | `1532:026B` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, extended frame 6×17 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Huntsman V3 HE Magnetic Mini
+
+| | |
+|---|---|
+| Database id | `razer-huntsman-v3-he-magnetic-mini` |
+| Kind | Keyboard |
+| USB ids | `1532:02E4` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, extended frame 6×22 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Partial support |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- OpenRGB has no key map for this model, so its lit positions are drawn as a plain grid in frame order.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Huntsman V3 Pro
+
+| | |
+|---|---|
+| Database id | `razer-huntsman-v3-pro` |
+| Kind | Keyboard |
+| USB ids | `1532:02A6` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, extended frame 6×22 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Keys that OpenRGB's map gives no LED (→) are drawn unlit.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Huntsman V3 Pro TKL White
+
+| | |
+|---|---|
+| Database id | `razer-huntsman-v3-pro-tkl-white` |
+| Kind | Keyboard |
+| USB ids | `1532:02A7` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, extended frame 6×19 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Keys that OpenRGB's map gives no LED (Pause, PrtSc, ScrLk) are drawn unlit.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
 ## Razer HyperPolling Wireless Dongle
 
 | | |
@@ -1820,10 +3022,10 @@ Sources:
 | Database id | `razer-mamba-2012` |
 | Kind | Mouse |
 | USB ids | `1532:0024` Wired; `1532:0025` Receiver |
-| Protocol | Razer 90-byte report, transaction id 0x3F, no frame 1×0 |
-| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; lighting: not implemented; macros: not implemented; polling: implemented, unverified; remap: not implemented |
+| Protocol | Razer 90-byte report, transaction id 0x3F, per-LED frame 1×1 |
+| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; lighting: implemented, unverified; macros: not implemented; polling: implemented, unverified; remap: not implemented; zones: implemented, unverified |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
@@ -1949,6 +3151,106 @@ Sources:
 - OpenRGB RazerControllerDetect.cpp: REGISTER_HID_DETECTOR for RAZER_MAMBA_2018_WIRELESS_PID (GPL-2.0 (facts only, no code))
 - https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp (GPL-2.0 (facts only, no code))
 - https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py (GPL-2.0 (facts only, no code))
+- research/devices/razer-protocol.md (Peripheral Studio research)
+
+## Razer Mouse Bungee V3 Chroma
+
+| | |
+|---|---|
+| Database id | `razer-mouse-bungee-v3-chroma` |
+| Kind | Accessory |
+| USB ids | `1532:0F1D` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 1×8 |
+| Capabilities | lighting: implemented, unverified; zones: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- The position and running direction of the individual LEDs are estimated from photos: check them with Identify lighting zones.
+- The drawing is a generic round base: this accessory's dimensions have not been researched yet, and its LED positions are spread evenly.
+
+Sources:
+
+- openrazer driver/razeraccessory_driver.c: USB_DEVICE_ID_RAZER_MOUSE_BUNGEE_V3_CHROMA (razer_attr_* switch cases, probe) (GPL-2.0 (facts only, no code))
+- openrazer daemon/openrazer_daemon/hardware/accessory.py: class RazerMouseBungeeV3Chroma (GPL-2.0 (facts only, no code))
+- OpenRGB Controllers/RazerController/RazerDevices.cpp: mouse_bungee_device (RAZER_MOUSE_BUNGEE_V3_CHROMA_PID) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerControllerDetect.cpp: REGISTER_HID_DETECTOR for RAZER_MOUSE_BUNGEE_V3_CHROMA_PID (GPL-2.0 (facts only, no code))
+- research/devices/razer-protocol.md (Peripheral Studio research)
+
+## Razer Mouse Dock
+
+| | |
+|---|---|
+| Database id | `razer-mouse-dock` |
+| Kind | Accessory |
+| USB ids | `1532:007E` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, extended frame 1×1 |
+| Capabilities | lighting: implemented, unverified; zones: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- The drawing is a generic round base: this accessory's dimensions have not been researched yet, and its LED positions are spread evenly.
+
+Sources:
+
+- openrazer driver/razeraccessory_driver.c: USB_DEVICE_ID_RAZER_MOUSE_DOCK (razer_attr_* switch cases, probe) (GPL-2.0 (facts only, no code))
+- openrazer daemon/openrazer_daemon/hardware/accessory.py: class RazerMouseDock (GPL-2.0 (facts only, no code))
+- OpenRGB Controllers/RazerController/RazerDevices.cpp: mouse_dock_chroma_device (RAZER_MOUSE_DOCK_CHROMA_PID) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerControllerDetect.cpp: REGISTER_HID_DETECTOR for RAZER_MOUSE_DOCK_CHROMA_PID (GPL-2.0 (facts only, no code))
+- research/devices/razer-protocol.md (Peripheral Studio research)
+
+## Razer Mouse Dock Pro
+
+| | |
+|---|---|
+| Database id | `razer-mouse-dock-pro` |
+| Kind | Accessory |
+| USB ids | `1532:00A4` Receiver |
+| Protocol | Razer 90-byte report, transaction id 0xFF, extended frame 1×9 |
+| Capabilities | lighting: implemented, unverified; zones: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Partial support |
+
+Known limitations:
+
+- OpenRazer and OpenRGB disagree on this model's LED count (8 or 9); Peripheral Studio follows OpenRGB's zone list. Check every zone with Identify lighting zones.
+- The position and running direction of the individual LEDs are estimated from photos: check them with Identify lighting zones.
+- The drawing is a generic round base: this accessory's dimensions have not been researched yet, and its LED positions are spread evenly.
+
+Sources:
+
+- openrazer driver/razeraccessory_driver.c: USB_DEVICE_ID_RAZER_MOUSE_DOCK_PRO (razer_attr_* switch cases, probe) (GPL-2.0 (facts only, no code))
+- openrazer daemon/openrazer_daemon/hardware/accessory.py: class RazerMouseDockPro (GPL-2.0 (facts only, no code))
+- OpenRGB Controllers/RazerController/RazerDevices.cpp: mouse_dock_pro_device (RAZER_MOUSE_DOCK_PRO_PID) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerControllerDetect.cpp: REGISTER_HID_DETECTOR for RAZER_MOUSE_DOCK_PRO_PID (GPL-2.0 (facts only, no code))
+- research/devices/razer-protocol.md (Peripheral Studio research)
+
+## Razer Mouse Dock V2 Pro
+
+| | |
+|---|---|
+| Database id | `razer-mouse-dock-v2-pro` |
+| Kind | Accessory |
+| USB ids | `1532:00F1` Receiver |
+| Protocol | Razer 90-byte report, transaction id 0xFF, extended frame 1×8 |
+| Capabilities | lighting: implemented, unverified; zones: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- The position and running direction of the individual LEDs are estimated from photos: check them with Identify lighting zones.
+- The drawing is a generic round base: this accessory's dimensions have not been researched yet, and its LED positions are spread evenly.
+
+Sources:
+
+- openrazer driver/razeraccessory_driver.c: USB_DEVICE_ID_RAZER_MOUSE_DOCK_V2_PRO (razer_attr_* switch cases, probe) (GPL-2.0 (facts only, no code))
+- openrazer daemon/openrazer_daemon/hardware/accessory.py: class RazerMouseDockV2Pro (GPL-2.0 (facts only, no code))
+- OpenRGB Controllers/RazerController/RazerDevices.cpp: mouse_dock_v2_pro_device (RAZER_MOUSE_DOCK_V2_PRO_PID) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerControllerDetect.cpp: REGISTER_HID_DETECTOR for RAZER_MOUSE_DOCK_V2_PRO_PID (GPL-2.0 (facts only, no code))
 - research/devices/razer-protocol.md (Peripheral Studio research)
 
 ## Razer Naga
@@ -2099,10 +3401,10 @@ Sources:
 | Database id | `razer-naga-epic-chroma` |
 | Kind | Mouse |
 | USB ids | `1532:003E` Wired; `1532:003F` Receiver |
-| Protocol | Razer 90-byte report, transaction id 0x1F (or 0x3F), no frame 1×0 |
-| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; lighting: not implemented; macros: not implemented; polling: implemented, unverified; remap: not implemented |
+| Protocol | Razer 90-byte report, transaction id 0x1F (or 0x3F), per-LED frame 1×2 |
+| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; lighting: implemented, unverified; macros: not implemented; polling: implemented, unverified; remap: not implemented; zones: implemented, unverified |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
@@ -2361,13 +3663,15 @@ Sources:
 | Database id | `razer-naga-x` |
 | Kind | Mouse |
 | USB ids | `1532:0096` Wired |
-| Protocol | Razer 90-byte report, transaction id 0x1F, no frame 1×0 |
-| Capabilities | dpi: implemented, unverified; dpi_stages: not implemented; lighting: not implemented; macros: not implemented; polling: implemented, unverified; remap: not implemented |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 1×2 |
+| Capabilities | dpi: implemented, unverified; dpi_stages: not implemented; lighting: implemented, unverified; macros: not implemented; polling: implemented, unverified; remap: not implemented; zones: implemented, unverified |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
+- Which frame position drives which LED is taken from the order OpenRazer lists them in: check each zone with Identify lighting zones.
+- The position and running direction of the individual LEDs are estimated from photos: check them with Identify lighting zones.
 - Button remapping and macros are not implemented yet.
 
 Sources:
@@ -2377,6 +3681,167 @@ Sources:
 - https://www.tomshardware.com/reviews/razer-naga-x (Public page (facts only))
 - https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py (GPL-2.0 (facts only, no code))
 - research/devices/razer-protocol.md (Peripheral Studio research)
+
+## Razer Ornata Chroma
+
+| | |
+|---|---|
+| Database id | `razer-ornata-chroma` |
+| Kind | Keyboard |
+| USB ids | `1532:021E` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, extended frame 6×22 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Ornata Chroma V2
+
+| | |
+|---|---|
+| Database id | `razer-ornata-chroma-v2` |
+| Kind | Keyboard |
+| USB ids | `1532:025D` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 6×22 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Ornata V3
+
+| | |
+|---|---|
+| Database id | `razer-ornata-v3` |
+| Kind | Keyboard |
+| USB ids | `1532:028F` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 1×10 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- This keyboard is lit in wide zones; the drawing divides the board evenly from left to right, which has not been checked against the real zone boundaries.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Ornata V3 rev2
+
+| | |
+|---|---|
+| Database id | `razer-ornata-v3-rev2` |
+| Kind | Keyboard |
+| USB ids | `1532:02A1` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 1×10 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- This keyboard is lit in wide zones; the drawing divides the board evenly from left to right, which has not been checked against the real zone boundaries.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Ornata V3 TKL
+
+| | |
+|---|---|
+| Database id | `razer-ornata-v3-tkl` |
+| Kind | Keyboard |
+| USB ids | `1532:02A3` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 1×8 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- This keyboard is lit in wide zones; the drawing divides the board evenly from left to right, which has not been checked against the real zone boundaries.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Ornata V3 X
+
+| | |
+|---|---|
+| Database id | `razer-ornata-v3-x` |
+| Kind | Keyboard |
+| USB ids | `1532:0294` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 1×1 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- This keyboard is lit in wide zones; the drawing divides the board evenly from left to right, which has not been checked against the real zone boundaries.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Ornata V3 X Rev2
+
+| | |
+|---|---|
+| Database id | `razer-ornata-v3-x-rev2` |
+| Kind | Keyboard |
+| USB ids | `1532:02A2` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 1×1 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- This keyboard is lit in wide zones; the drawing divides the board evenly from left to right, which has not been checked against the real zone boundaries.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
 
 ## Razer Orochi
 
@@ -2482,9 +3947,9 @@ Sources:
 | Kind | Mouse |
 | USB ids | `1532:00E0` Receiver |
 | Protocol | Razer 90-byte report, transaction id 0x1F, no frame 1×0 |
-| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: not implemented; macros: not implemented; polling: implemented, unverified; remap: not implemented |
+| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: hardware cannot; macros: not implemented; polling: implemented, unverified; remap: not implemented |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
@@ -2528,9 +3993,9 @@ Sources:
 | Kind | Mouse |
 | USB ids | `1532:0080` Wired; `1532:0077` Receiver |
 | Protocol | Razer 90-byte report, transaction id 0x1F, no frame 1×0 |
-| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: not implemented; macros: not implemented; polling: implemented, unverified; remap: not implemented |
+| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: hardware cannot; macros: not implemented; polling: implemented, unverified; remap: not implemented |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
@@ -2555,9 +4020,9 @@ Sources:
 | Kind | Mouse |
 | USB ids | `1532:009A` Receiver |
 | Protocol | Razer 90-byte report, transaction id 0x1F, no frame 1×0 |
-| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: not implemented; macros: not implemented; polling: implemented, unverified; remap: not implemented |
+| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: hardware cannot; macros: not implemented; polling: implemented, unverified; remap: not implemented |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
@@ -2671,6 +4136,52 @@ Sources:
 - https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py (GPL-2.0 (facts only, no code))
 - research/devices/razer-protocol.md (Peripheral Studio research)
 
+## Razer Tartarus Pro
+
+| | |
+|---|---|
+| Database id | `razer-tartarus-pro` |
+| Kind | Keyboard |
+| USB ids | `1532:0244` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 1×21 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- The keypad is drawn as a grid of its lit positions, not as its real shape.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Tartarus V2
+
+| | |
+|---|---|
+| Database id | `razer-tartarus-v2` |
+| Kind | Keyboard |
+| USB ids | `1532:022B` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 4×6 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- The keypad is drawn as a grid of its lit positions, not as its real shape.
+- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+
+Sources:
+
+- research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
 ## Razer Viper
 
 | | |
@@ -2762,9 +4273,9 @@ Sources:
 | Kind | Mouse |
 | USB ids | `1532:009E` Wired; `1532:009F` Receiver |
 | Protocol | Razer 90-byte report, transaction id 0x1F, no frame 1×0 |
-| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: not implemented; macros: not implemented; polling: implemented, unverified; remap: not implemented |
+| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: hardware cannot; macros: not implemented; polling: implemented, unverified; remap: not implemented |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
@@ -2893,9 +4404,9 @@ Sources:
 | Kind | Mouse |
 | USB ids | `1532:00DE` Wired; `1532:00DF` Receiver |
 | Protocol | Razer 90-byte report, transaction id 0x1F, no frame 1×0 |
-| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: not implemented; macros: not implemented; polling: implemented, unverified; remap: not implemented |
+| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: hardware cannot; macros: not implemented; polling: implemented, unverified; remap: not implemented |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
@@ -2918,9 +4429,9 @@ Sources:
 | Kind | Mouse |
 | USB ids | `1532:00E5` Wired; `1532:00E6` Receiver |
 | Protocol | Razer 90-byte report, transaction id 0x1F, no frame 1×0 |
-| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: not implemented; macros: not implemented; polling: implemented, unverified; remap: not implemented |
+| Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: hardware cannot; macros: not implemented; polling: implemented, unverified; remap: not implemented |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 

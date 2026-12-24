@@ -19,9 +19,12 @@
  "protocol": {
   "family": "razer",
   "transaction_id": "0x3F",
-  "frame": "none",
+  "frame": "per_led",
   "rows": 1,
-  "cols": 0,
+  "cols": 1,
+  "led_ids": [
+   "0x01"
+  ],
   "max_dpi": 6400,
   "polling": [
    125,
@@ -41,11 +44,15 @@
    "polling": "0xFF"
   }
  },
- "status": "partial",
+ "status": "implemented_unverified",
  "features": {
   "lighting": {
-   "status": "not_implemented",
-   "note": "Only whole-zone firmware effects are documented for this model; Peripheral Studio streams per-LED frames."
+   "status": "unverified",
+   "note": "Software-rendered effects streamed as volatile LED colours (not stored in the device)."
+  },
+  "zones": {
+   "status": "unverified",
+   "note": "1 independently addressable LEDs in 1 zone(s)."
   },
   "dpi": {
    "status": "unverified",
@@ -106,7 +113,18 @@
   ],
   "accuracy": "approximate"
  },
- "zones": [],
+ "zones": [
+  {
+   "id": "wheel",
+   "label": "Scroll wheel",
+   "led": 0,
+   "x": 30.0,
+   "y": 18.5,
+   "w": 6,
+   "h": 13,
+   "shape": "rect"
+  }
+ ],
  "limitations": [
   "Button remapping and macros are not implemented yet.",
   "The drawing is a generic outline: this model's dimensions have not been researched yet."

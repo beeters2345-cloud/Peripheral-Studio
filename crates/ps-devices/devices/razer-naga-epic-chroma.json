@@ -19,9 +19,13 @@
  "protocol": {
   "family": "razer",
   "transaction_id": "0x1F",
-  "frame": "none",
+  "frame": "per_led",
   "rows": 1,
-  "cols": 0,
+  "cols": 2,
+  "led_ids": [
+   "0x01",
+   "0x05"
+  ],
   "max_dpi": 8200,
   "polling": [
    125,
@@ -42,11 +46,15 @@
    "polling": "0xFF"
   }
  },
- "status": "partial",
+ "status": "implemented_unverified",
  "features": {
   "lighting": {
-   "status": "not_implemented",
-   "note": "Only whole-zone firmware effects are documented for this model; Peripheral Studio streams per-LED frames."
+   "status": "unverified",
+   "note": "Software-rendered effects streamed as volatile LED colours (not stored in the device)."
+  },
+  "zones": {
+   "status": "unverified",
+   "note": "2 independently addressable LEDs in 2 zone(s)."
   },
   "dpi": {
    "status": "unverified",
@@ -107,7 +115,28 @@
   ],
   "accuracy": "approximate"
  },
- "zones": [],
+ "zones": [
+  {
+   "id": "wheel",
+   "label": "Scroll wheel",
+   "led": 0,
+   "x": 30.0,
+   "y": 18.5,
+   "w": 6,
+   "h": 13,
+   "shape": "rect"
+  },
+  {
+   "id": "side",
+   "label": "Side panel",
+   "led": 1,
+   "x": 0.6,
+   "y": 37.5,
+   "w": 7,
+   "h": 45.0,
+   "shape": "rect"
+  }
+ ],
  "limitations": [
   "The sources disagree on the transaction id (0x1F or 0X3F); the read-only identity check tries both.",
   "Button remapping and macros are not implemented yet.",

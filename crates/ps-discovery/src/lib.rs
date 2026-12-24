@@ -50,10 +50,19 @@ fn chosen() -> Vec<(String, String)> {
 }
 
 pub mod detect;
+pub mod generic;
+
 
 pub fn adapters() -> Vec<Arc<dyn Adapter>> {
     // Order matters: dedicated, verified adapters first; the database adapters claim the rest.
-    vec![Arc::new(aula_f75::AulaF75), Arc::new(razer_naga_pro::NagaPro), Arc::new(razer_chroma::RazerChroma), Arc::new(detect::DatabaseDetect)]
+    vec![
+        Arc::new(aula_f75::AulaF75),
+        Arc::new(razer_naga_pro::NagaPro),
+        Arc::new(razer_chroma::RazerChroma),
+        Arc::new(aula_sonix::AulaSonix),
+        Arc::new(bloody::BloodyDirect),
+        Arc::new(detect::DatabaseDetect),
+    ]
 }
 
 struct Cached {
@@ -63,11 +72,57 @@ struct Cached {
     info: DeviceInfo,
 }
 
+/// What discovery decided about one physical device in the last scan, and why. Shown in
+/// Settings → Diagnostics so a missing device can be explained instead of guessed at.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct Decision {
+    /// Physical device id (USB instance id). Redacted in exported reports.
+    pub id: String,
+    pub vid: u16,
+    pub pid: u16,
+    pub product: String,
+    pub manufacturer: String,
+    /// `interface page:usage` of every HID collection, e.g. `if1 FF00:0001`.
+    pub collections: Vec<String>,
+    /// `driver` (a dedicated or protocol driver), `database` (recognised, detection only),
+    /// `unsupported` (shown without a driver), `driver_failed` (shown, the driver crashed),
+    /// `ignored` (not a peripheral; not shown).
+    pub outcome: String,
+    pub adapter: Option<String>,
+    /// The dashboard name when the device is shown.
+    pub shown_as: Option<String>,
+    pub reason: String,
+}
+
+static LAST_REPORT: Mutex<Vec<Decision>> = Mutex::new(Vec::new());
+/// Set by "Retry" in Diagnostics: forget every cached description and describe again.
+static RETRY: AtomicBool = AtomicBool::new(false);
+
+/// The decisions of the most recent scan.
+pub fn report() -> Vec<Decision> {
+    LAST_REPORT.lock().map(|r| r.clone()).unwrap_or_default()
+}
+
+/// Asks the watcher to identify every device again (after a failed initialisation, for example).
+pub fn retry_all() {
+    RETRY.store(true, Ordering::Relaxed);
+    RESCAN.store(true, Ordering::Relaxed);
+}
+
+/// Asks the watcher for a fresh scan.
+pub fn rescan() {
+    RESCAN.store(true, Ordering::Relaxed);
+}
+
 pub struct Discovery {
     adapters: Vec<Arc<dyn Adapter>>,
     cache: HashMap<String, Cached>,
     /// The computer's model strings, read once (built-in devices such as the ASUS keyboard).
     model: Option<asus_tuf_a14::SystemModel>,
+    /// Whether the computer's own devices (the ASUS keyboard) are looked for. Off in tests.
+    platform: bool,
+    /// Decisions of the last scan.
+    pub decisions: Vec<Decision>,
 }
 
 impl Default for Discovery {
@@ -76,12 +131,32 @@ impl Default for Discovery {
     }
 }
 
+fn panic_text(p: &(dyn std::any::Any + Send)) -> String {
+    p.downcast_ref::<&str>().map(|s| s.to_string()).or_else(|| p.downcast_ref::<String>().cloned()).unwrap_or_else(|| "unknown error".into())
+}
+
+fn summary(cols: &[Collection]) -> Vec<String> {
+    let mut v: Vec<String> = cols.iter().map(|c| format!("if{} {:04X}:{:04X}", c.interface, c.usage_page, c.usage)).collect();
+    v.sort();
+    v
+}
+
 impl Discovery {
     pub fn new(adapters: Vec<Arc<dyn Adapter>>) -> Self {
-        Self { adapters, cache: HashMap::new(), model: None }
+        Self { adapters, cache: HashMap::new(), model: None, platform: true, decisions: Vec::new() }
     }
 
-    /// One discovery pass. Returns supported physical devices, sorted by name.
+    /// Discovery over given collections only (tests and fixtures): no platform devices.
+    pub fn for_tests() -> Self {
+        Self { platform: false, ..Self::default() }
+    }
+
+    /// Like `for_tests`, with these adapters (for example one that fails on purpose).
+    pub fn for_tests_with(adapters: Vec<Arc<dyn Adapter>>) -> Self {
+        Self { platform: false, ..Self::new(adapters) }
+    }
+
+    /// One discovery pass. Returns the physical devices to show, sorted by name.
     pub fn scan(&mut self) -> Vec<DeviceInfo> {
         let collections = match ps_hid::snapshot() {
             Ok(c) => c,
@@ -91,35 +166,149 @@ impl Discovery {
             }
         };
         let ctx = ProbeContext { processes: running_watched(), allow_probe: true, permitted: permitted(), chosen: chosen() };
-        let mut groups: BTreeMap<(String, String), Vec<Collection>> = BTreeMap::new();
-        for c in collections {
-            if let Some(a) = self.adapters.iter().find(|a| a.claims_collection(&c)) {
-                groups.entry((a.id().to_string(), c.physical_id.clone())).or_default().push(c);
-            }
+        let out = self.scan_collections(collections, &ctx);
+        if let Ok(mut r) = LAST_REPORT.lock() {
+            *r = self.decisions.clone();
         }
+        out
+    }
+
+    /// One pass over these collections. Every external keyboard, mouse or peripheral from a known
+    /// vendor is returned, whether or not a driver claims it: discovery never depends on
+    /// lighting support, and a driver that fails cannot hide a device or stop the others.
+    pub fn scan_collections(&mut self, collections: Vec<Collection>, ctx: &ProbeContext) -> Vec<DeviceInfo> {
+        if RETRY.swap(false, Ordering::Relaxed) {
+            self.cache.clear();
+        }
+        let mut physical: BTreeMap<String, Vec<Collection>> = BTreeMap::new();
+        for c in collections {
+            physical.entry(c.physical_id.clone()).or_default().push(c);
+        }
+        let conflicts: Vec<String> =
+            ctx.processes.iter().chain(ctx.permitted.iter()).cloned().chain(ctx.chosen.iter().map(|(k, d)| format!("{k}={d}"))).collect();
         let mut seen = Vec::new();
-        for ((adapter_id, pid), mut cols) in groups {
-            cols.sort_by(|a, b| a.path.cmp(&b.path));
-            let signature = cols.iter().map(|c| c.path.as_str()).collect::<Vec<_>>().join("|");
-            let adapter = self.adapters.iter().find(|a| a.id() == adapter_id).expect("adapter").clone();
-            let conflicts: Vec<String> =
-                ctx.processes.iter().chain(ctx.permitted.iter()).cloned().chain(ctx.chosen.iter().map(|(k, d)| format!("{k}={d}"))).collect();
+        let mut decisions = Vec::new();
+        for (pid, mut all) in physical {
+            all.sort_by(|a, b| a.path.cmp(&b.path));
+            let first = all[0].clone();
+            let mut decision = Decision {
+                id: pid.clone(),
+                vid: first.vid,
+                pid: first.pid,
+                product: all.iter().map(|c| c.product.clone()).find(|p| !p.is_empty()).unwrap_or_default(),
+                manufacturer: all.iter().map(|c| c.manufacturer.clone()).find(|p| !p.is_empty()).unwrap_or_default(),
+                collections: summary(&all),
+                outcome: String::new(),
+                adapter: None,
+                shown_as: None,
+                reason: String::new(),
+            };
+            // The first adapter (in priority order) that claims any collection drives the device
+            // and is given the collections it claims.
+            let claim = self.adapters.iter().find_map(|a| {
+                let mine: Vec<Collection> = all.iter().filter(|c| a.claims_collection(c)).cloned().collect();
+                (!mine.is_empty()).then(|| (a.clone(), mine))
+            });
+            let verdict = generic::verdict(&pid, &all);
+            let signature = all.iter().map(|c| c.path.as_str()).collect::<Vec<_>>().join("|");
             let fresh = match self.cache.get(&pid) {
                 Some(c) => c.signature != signature || c.conflicts != conflicts || retry_due(c),
                 None => true,
             };
-            if fresh {
-                let info = adapter.describe(&pid, &cols, &ctx);
-                log::info!("described {} ({}): {:?}", info.name, pid, info.identity);
-                self.cache.insert(pid.clone(), Cached { signature, conflicts, info, at: std::time::Instant::now() });
+            match claim {
+                Some((adapter, cols)) => {
+                    decision.adapter = Some(adapter.id().to_string());
+                    if fresh {
+                        let described = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| adapter.describe(&pid, &cols, ctx)));
+                        let info = match described {
+                            Ok(info) => info,
+                            Err(p) => {
+                                let why = panic_text(p.as_ref());
+                                log::error!("the {} driver failed on {pid}: {why}", adapter.id());
+                                let kind = match &verdict {
+                                    generic::Verdict::Peripheral(k) => *k,
+                                    generic::Verdict::Ignored(_) => ps_core::DeviceKind::Other,
+                                };
+                                let mut info = generic::describe(
+                                    &pid,
+                                    &all,
+                                    kind,
+                                    &format!(
+                                        "The {} driver failed while identifying this device ({why}). It is shown read-only and nothing is sent to it. Settings → Diagnostics → Retry tries again.",
+                                        adapter.id()
+                                    ),
+                                );
+                                info.identity = ps_core::Identity::Deferred(match &info.identity {
+                                    ps_core::Identity::IdsOnly(t) => t.clone(),
+                                    other => format!("{other:?}"),
+                                });
+                                info
+                            }
+                        };
+                        log::info!("described {} ({}): {:?}", info.name, pid, info.identity);
+                        self.cache.insert(pid.clone(), Cached { signature, conflicts: conflicts.clone(), info, at: std::time::Instant::now() });
+                    }
+                    let info = &self.cache[&pid].info;
+                    decision.shown_as = Some(info.name.clone());
+                    let failed = matches!(&info.identity, ps_core::Identity::Deferred(t) if t.contains("driver failed"));
+                    decision.outcome = if failed {
+                        "driver_failed"
+                    } else if adapter.id() == detect::ADAPTER || (info.lighting.is_none() && !info.identity.allows_writes() && info.definition.is_some() && !ps_devices::get(info.definition.as_deref().unwrap_or("")).is_some_and(|d| d.controllable())) {
+                        "database"
+                    } else {
+                        "driver"
+                    }
+                    .to_string();
+                    decision.reason = match &info.identity {
+                        ps_core::Identity::Confirmed(t) | ps_core::Identity::IdsOnly(t) | ps_core::Identity::Deferred(t) | ps_core::Identity::Mismatch(t) => t.clone(),
+                    };
+                    seen.push(pid);
+                }
+                None => match verdict {
+                    generic::Verdict::Peripheral(kind) => {
+                        if fresh {
+                            let info = generic::describe(&pid, &all, kind, &generic::unsupported_reason(&all));
+                            log::info!("unsupported peripheral {} ({pid}) shown without a driver", info.name);
+                            self.cache.insert(pid.clone(), Cached { signature, conflicts: conflicts.clone(), info, at: std::time::Instant::now() });
+                        }
+                        let info = &self.cache[&pid].info;
+                        decision.outcome = "unsupported".into();
+                        decision.adapter = Some(generic::ADAPTER.into());
+                        decision.shown_as = Some(info.name.clone());
+                        decision.reason = generic::unsupported_reason(&all);
+                        seen.push(pid);
+                    }
+                    generic::Verdict::Ignored(why) => {
+                        decision.outcome = "ignored".into();
+                        decision.reason = why;
+                    }
+                },
             }
-            seen.push(pid);
+            decisions.push(decision);
         }
         // Built-in devices: found from the computer's model, not from USB ids.
-        if let Some(pid) = self.platform(&ctx) {
-            seen.push(pid);
+        if self.platform {
+            if let Some(pid) = self.platform(ctx) {
+                if let Some(c) = self.cache.get(&pid) {
+                    decisions.push(Decision {
+                        id: pid.clone(),
+                        vid: c.info.vid,
+                        pid: c.info.pid,
+                        product: c.info.name.clone(),
+                        manufacturer: c.info.vendor.clone(),
+                        collections: Vec::new(),
+                        outcome: "driver".into(),
+                        adapter: c.info.adapter.clone(),
+                        shown_as: Some(c.info.name.clone()),
+                        reason: "Found from the computer's model (built-in keyboard backlight).".into(),
+                    });
+                }
+                seen.push(pid);
+            }
         }
         self.cache.retain(|k, _| seen.contains(k));
+        decisions.sort_by(|a, b| (a.outcome == "ignored").cmp(&(b.outcome == "ignored")).then(a.product.cmp(&b.product)));
+        self.decisions = decisions;
         let mut out: Vec<DeviceInfo> = self.cache.values().map(|c| c.info.clone()).collect();
         out.sort_by(|a, b| a.name.cmp(&b.name).then(a.id.cmp(&b.id)));
         out
@@ -184,7 +373,17 @@ where
                     // Let a burst of interface notifications settle before scanning.
                     std::thread::sleep(Duration::from_millis(250));
                     while rx.try_recv().is_ok() {}
-                    let list = d.scan();
+                    let list = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| d.scan())) {
+                        Ok(l) => l,
+                        Err(p) => {
+                            // Never let one bad pass end discovery: start over with a fresh state.
+                            log::error!("discovery pass failed: {}", panic_text(p.as_ref()));
+                            d = Discovery::default();
+                            pending = false;
+                            next_full = std::time::Instant::now() + Duration::from_secs(2);
+                            continue;
+                        }
+                    };
                     let key = format!("{list:?}");
                     if key != last {
                         last = key;

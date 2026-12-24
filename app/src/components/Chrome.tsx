@@ -17,7 +17,8 @@ export function TabStrip({ tabs, active, devices, onSelect, beta }: {
   active: Tab;
   devices: DeviceInfo[];
   onSelect: (t: Tab) => void;
-  beta?: boolean;
+  /** Tooltip of the BETA badge; no badge when absent. */
+  beta?: string | null;
 }) {
   return (
     <div className="tabstrip" data-tauri-drag-region>
@@ -35,7 +36,7 @@ export function TabStrip({ tabs, active, devices, onSelect, beta }: {
         } else {
           const d = devices.find((x) => x.id === t.id);
           if (!d) return null;
-          icon = d.kind === "mouse" ? <MouseIcon size={18} /> : d.kind === "mousepad" ? <MousepadIcon size={18} /> : <KeyboardIcon size={18} />;
+          icon = d.kind === "mouse" || d.kind === "other" ? <MouseIcon size={18} /> : d.kind === "mousepad" ? <MousepadIcon size={18} /> : <KeyboardIcon size={18} />;
           label = deviceTabLabel(d);
         }
         return (
@@ -45,7 +46,7 @@ export function TabStrip({ tabs, active, devices, onSelect, beta }: {
           </button>
         );
       })}
-      {beta && <span className="beta-badge" title="Support for this operating system is a beta: some features are unavailable and device support is not yet verified on hardware">Beta</span>}
+      {beta && <span className="beta-badge" title={beta}>Beta</span>}
       <div className="drag" data-tauri-drag-region />
       <div className="winctl">
         <button aria-label="Minimize" onClick={() => win.minimize()}><Minimize /></button>

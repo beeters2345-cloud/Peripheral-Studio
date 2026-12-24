@@ -23,6 +23,7 @@ pub struct SimKeyboard {
     /// Live frames received, decoded payloads.
     pub live: Vec<(Instant, [u8; p::LIVE_LEN])>,
     pending: Option<[u8; p::REPORT_LEN]>,
+    last: Option<[u8; p::REPORT_LEN]>,
 }
 
 impl SimKeyboard {
@@ -37,6 +38,7 @@ impl SimKeyboard {
             log: Vec::new(),
             live: Vec::new(),
             pending: None,
+            last: None,
         };
         s.led.copy_from_slice(&led[..p::LED_LEN]);
         s.palette.copy_from_slice(&palette[..p::PALETTE_LEN]);
@@ -45,6 +47,28 @@ impl SimKeyboard {
             k[p::KEYMAP_LEN - 2..].copy_from_slice(&p::SIGNATURE);
         }
         s
+    }
+
+    /// A board with blank tables that answers the identity query with `id` (another AULA model).
+    pub fn with_identity(id: [u8; 6]) -> Self {
+        let mut s = Self::new(&[0; p::LED_LEN], &[0; p::PALETTE_LEN], &[0; p::PERKEY_LEN]);
+        s.id = id;
+        s
+    }
+
+    /// The command byte of every report received, in order.
+    pub fn sent_commands(&self) -> Vec<u8> {
+        self.log.iter().map(|(_, c, _)| *c).collect()
+    }
+
+    /// The last live frame, decoded.
+    pub fn last_live(&self) -> Option<Vec<ps_core::Rgb>> {
+        self.live.last().map(|(_, f)| p::decode_live(f))
+    }
+
+    /// The last report received, as sent.
+    pub fn last_report(&self) -> Option<&[u8; p::REPORT_LEN]> {
+        self.last.as_ref()
     }
 
     pub fn writes(&self, c: u8) -> usize {
@@ -61,6 +85,9 @@ impl FeatureIo for SimKeyboard {
         let len = u16::from_le_bytes([r[6], r[7]]);
         let now = Instant::now();
         self.log.push((now, c, len));
+        let mut copy = [0u8; p::REPORT_LEN];
+        copy.copy_from_slice(r);
+        self.last = Some(copy);
         let body = &r[p::HEADER_LEN..];
         let reply = |data: &[u8]| {
             let mut out = [0u8; p::REPORT_LEN];

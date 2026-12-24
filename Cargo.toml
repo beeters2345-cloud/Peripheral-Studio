@@ -12,6 +12,8 @@ members = [
     "crates/ps-payload",
     "crates/adapters/razer-chroma",
     "crates/adapters/aula-f75",
+    "crates/adapters/aula-sonix",
+    "crates/adapters/bloody",
     "crates/adapters/razer-naga-pro",
     "crates/adapters/asus-tuf-a14",
     "app/src-tauri",
@@ -37,6 +39,8 @@ ps-extensions = { path = "crates/ps-extensions" }
 ps-devices = { path = "crates/ps-devices" }
 ps-payload = { path = "crates/ps-payload" }
 razer-chroma = { path = "crates/adapters/razer-chroma" }
+aula-sonix = { path = "crates/adapters/aula-sonix" }
+bloody = { path = "crates/adapters/bloody" }
 aula-f75 = { path = "crates/adapters/aula-f75" }
 razer-naga-pro = { path = "crates/adapters/razer-naga-pro" }
 asus-tuf-a14 = { path = "crates/adapters/asus-tuf-a14" }

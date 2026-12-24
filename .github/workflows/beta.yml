@@ -1,0 +1,229 @@
+# Every push to the `beta` branch becomes a beta prerelease (vX.Y.Z-beta.N), or nothing if any
+# step fails: nothing broken is published.
+#
+#   1. version   next beta number (tools/release/beta.mjs next); a release commit on top of the
+#                pushed commit stamps it into Cargo.toml, app/package.json and CHANGELOG.md (with
+#                notes generated from the changes since the previous release). Only the tag
+#                points at that commit: the beta branch itself is never rewritten.
+#   2. test      Rust tests (Windows, Linux), UI type check and tests, dependency audit.
+#   3. build     the Windows installer (installed, repaired and updated on the runner), Linux and
+#                macOS beta packages, signed update packages (build-installers.yml).
+#   4. publish   a GitHub prerelease, never marked latest: the installers, the Windows update
+#                package with its signature, and SHA256SUMS.txt. Then the beta feeds that
+#                installed copies on the Beta channel read (publish-feed.yml); Stable feeds are
+#                never touched by a beta.
+# A failed run deletes its tag again.
+name: Beta release
+
+on:
+  push:
+    branches: [beta]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "research/**"
+      - "night-report/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: beta-release
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  TAURI_CLI: "@tauri-apps/cli@2.13.0"
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: v
+        name: Next beta version and its release commit
+        run: |
+          set -e
+          git fetch --tags --force
+          v=$(node tools/release/beta.mjs next)
+          tag="v$v"
+          echo "Beta $v from $(git rev-parse --short HEAD)"
+          node tools/release/beta.mjs stamp "$v"
+          node tools/release/sync-version.mjs --check "$tag"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Cargo.toml Cargo.lock app/package.json CHANGELOG.md
+          git commit -q -m "Release $v"
+          git tag -a "$tag" -m "Peripheral Studio $v (beta)"
+          git push origin "$tag"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beta-notes
+          path: beta-notes.md
+
+  test:
+    needs: version
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.tag }}
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: corepack enable
+      - uses: dtolnay/rust-toolchain@stable
+      - name: UI type check and tests
+        working-directory: app
+        shell: bash
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec tsc --noEmit
+          pnpm test
+      - name: Rust tests
+        run: cargo test --workspace --locked
+
+  audit:
+    needs: version
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.tag }}
+      - uses: EmbarkStudios/cargo-deny-action@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: corepack enable
+      - working-directory: app
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm audit --prod --audit-level high
+
+  build:
+    needs: [version, test, audit]
+    uses: ./.github/workflows/build-installers.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+      ref: ${{ needs.version.outputs.tag }}
+      sign: true
+    secrets: inherit
+
+  publish:
+    needs: [version, test, audit, build]
+    # The Windows installer is required; a failed Linux or macOS beta build leaves that platform out.
+    if: always() && needs.version.result == 'success' && needs.test.result == 'success' && needs.audit.result == 'success' && needs.build.result != 'cancelled'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      V: ${{ needs.version.outputs.version }}
+      TAG: ${{ needs.version.outputs.tag }}
+      REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.tag }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: installers-*
+          path: dist
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: beta-notes
+      - name: Downloads, checksums, signatures and notes
+        run: |
+          set -e
+          test -s dist/PeripheralStudio-Setup.exe || { echo "::error::the Windows installer is missing; nothing is published"; exit 1; }
+          test -s dist/update-windows-x64-setup.exe.sig || { echo "::error::the Windows update package is not signed; nothing is published"; exit 1; }
+          mkdir -p public updates
+          for f in PeripheralStudio-Setup.exe PeripheralStudio.deb PeripheralStudio.dmg; do [ -f "dist/$f" ] && cp "dist/$f" public/; done
+          cp dist/update-* updates/
+          node tools/release/release.mjs stage "$V" updates
+          node tools/release/release.mjs manifest "$V" updates "https://github.com/$REPO/releases/download/update-feed" > "updates/release-$V.json"
+          # Every update package must verify against the public key in this very source.
+          node tools/release/release.mjs verify "updates/release-$V.json" updates
+          # The Windows update package and its signature are attached to the beta too.
+          for f in updates/update-$V-windows-*; do cp "$f" public/; done
+          (cd public && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          dl="https://github.com/$REPO/releases/download/$TAG"
+          {
+            echo "> **Beta.** A preview for testing, not the stable release. Settings › Updates › Release channel › Beta keeps you on betas; Stable users are never offered them."
+            echo
+            echo "| | Download |"
+            echo "|---|---|"
+            echo "| **Windows** | [**PeripheralStudio-Setup.exe**]($dl/PeripheralStudio-Setup.exe) |"
+            [ -f public/PeripheralStudio.deb ] && echo "| Linux (beta platform) | [PeripheralStudio.deb]($dl/PeripheralStudio.deb) |"
+            [ -f public/PeripheralStudio.dmg ] && echo "| macOS (beta platform) | [PeripheralStudio.dmg]($dl/PeripheralStudio.dmg) |"
+            echo
+            echo "Checksums: [SHA256SUMS.txt]($dl/SHA256SUMS.txt). The update package's \`.sig\` is its minisign signature (the app checks it before installing)."
+            echo
+            cat beta-notes.md
+          } > notes.md
+          ls -la public updates
+      - name: Upload the update packages
+        run: |
+          if ! gh release view update-feed >/dev/null 2>&1; then
+            gh release create update-feed --prerelease --title "Update feed (used by the app, do not delete)" \
+              --notes "Signed update packages and metadata read by installed copies of Peripheral Studio. Written by the release workflows; download Peripheral Studio from the latest release instead."
+          fi
+          gh release upload update-feed updates/* --clobber
+      - name: Publish the prerelease
+        run: gh release create "$TAG" --verify-tag --prerelease --latest=false --title "Peripheral Studio $V (beta)" --notes-file notes.md public/*
+
+  feed:
+    needs: [version, publish]
+    uses: ./.github/workflows/publish-feed.yml
+    with:
+      tag: ${{ needs.version.outputs.tag }}
+      prerelease: true
+    permissions:
+      contents: write
+
+  cleanup:
+    # Nothing half-made stays behind: a failed or cancelled run removes its tag (and a release
+    # if one was created before a later step failed).
+    needs: [version, test, audit, build, publish, feed]
+    if: failure() || cancelled()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.version.outputs.tag }}
+    steps:
+      - name: Remove the unpublished beta
+        if: env.TAG != ''
+        run: |
+          if gh release view "$TAG" -R "${{ github.repository }}" >/dev/null 2>&1; then
+            if [ "${{ needs.feed.result }}" = "success" ]; then echo "already live; kept"; exit 0; fi
+            gh release delete "$TAG" -R "${{ github.repository }}" -y
+          fi
+          gh api -X DELETE "repos/${{ github.repository }}/git/refs/tags/$TAG" || true

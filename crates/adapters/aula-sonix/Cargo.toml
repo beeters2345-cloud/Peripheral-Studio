@@ -1,0 +1,13 @@
+[package]
+name = "aula-sonix"
+description = "AULA keyboards with the SONiX controller (F75 Max): live per-key lighting for Peripheral Studio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+ps-core.workspace = true
+ps-hid.workspace = true
+ps-devices.workspace = true

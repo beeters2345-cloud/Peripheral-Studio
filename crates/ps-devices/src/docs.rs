@@ -64,8 +64,10 @@ pub fn compatibility_markdown() -> String {
         let _ = writeln!(s, "| {} | {n} |", st.label());
     }
     let _ = writeln!(s, "| **Total researched** | **{}** |\n", all().len());
+    let unlit = all().iter().filter(|d| d.feature("lighting") == Some(FeatureStatus::Unsupported)).count();
+    let _ = writeln!(s, "Of these, {unlit} have **no controllable lighting** in hardware (their Lighting column reads \"No (hardware)\"); Peripheral Studio shows them no lighting controls.\n");
 
-    for (kind, title) in [(Kind::Keyboard, "Keyboards"), (Kind::Mouse, "Mice"), (Kind::Mousepad, "Mousepads")] {
+    for (kind, title) in [(Kind::Keyboard, "Keyboards"), (Kind::Mouse, "Mice"), (Kind::Mousepad, "Mousepads"), (Kind::Accessory, "Accessories")] {
         let list: Vec<&Definition> = all().iter().filter(|d| d.kind == kind).collect();
         if list.is_empty() {
             continue;
@@ -161,11 +163,15 @@ fn protocol_family(d: &Definition) -> String {
                 crate::RazerFrame::Extended => "extended",
                 crate::RazerFrame::Standard => "standard",
                 crate::RazerFrame::StandardOneRow => "one-row",
+                crate::RazerFrame::PerLed => "per-LED",
                 crate::RazerFrame::None => "no",
             },
             r.rows,
             r.cols
         ),
+        Protocol::AulaLive => "AULA report 6, live per-key frame `0x08` only (126 slots)".into(),
+        Protocol::AulaSonix => "AULA SONiX 64-byte feature reports (usage page FF13), live frame `0x20`".into(),
+        Protocol::Bloody(b) => format!("A4Tech Bloody report 7 direct colour on {}:{}, {} LEDs", b.usage_page, b.usage, b.leds),
         Protocol::None => "None implemented".into(),
     }
 }

@@ -41,7 +41,7 @@
  "features": {
   "lighting": {
    "status": "unsupported",
-   "note": "This model has no RGB lighting."
+   "note": "This model has no controllable lighting (OpenRazer exposes no LED for it)."
   },
   "dpi": {
    "status": "unverified",

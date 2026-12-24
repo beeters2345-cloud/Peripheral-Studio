@@ -14,9 +14,9 @@
  "protocol": {
   "family": "razer",
   "transaction_id": "0x1F",
-  "frame": "none",
+  "frame": "extended",
   "rows": 1,
-  "cols": 0,
+  "cols": 1,
   "max_dpi": 8500,
   "polling": [
    125,
@@ -30,11 +30,15 @@
    2
   ]
  },
- "status": "partial",
+ "status": "implemented_unverified",
  "features": {
   "lighting": {
-   "status": "not_implemented",
-   "note": "Only whole-zone firmware effects are documented for this model; Peripheral Studio streams per-LED frames."
+   "status": "unverified",
+   "note": "Software-rendered effects streamed as volatile frames, as on the verified Naga Pro."
+  },
+  "zones": {
+   "status": "unverified",
+   "note": "1 independently addressable LEDs in 1 zone(s)."
   },
   "dpi": {
    "status": "unverified",
@@ -94,8 +98,20 @@
   ],
   "accuracy": "approximate"
  },
- "zones": [],
+ "zones": [
+  {
+   "id": "logo",
+   "label": "Logo",
+   "led": 0,
+   "x": 26.0,
+   "y": 90.5,
+   "w": 14,
+   "h": 14,
+   "shape": "ellipse"
+  }
+ ],
  "limitations": [
+  "Which frame position drives which LED is taken from the order OpenRazer lists them in: check each zone with Identify lighting zones.",
   "Button remapping and macros are not implemented yet.",
   "The drawing is a generic outline: this model's dimensions have not been researched yet."
  ],
