@@ -456,7 +456,8 @@ fn new_id() -> String {
     format!("{:x}-{:x}", nanos as u64, N.fetch_add(1, Ordering::Relaxed))
 }
 
-fn write_atomic(path: &Path, data: &[u8]) -> Result<()> {
+/// Writes a whole file or leaves the old one: the data goes to a temporary file first.
+pub fn write_atomic(path: &Path, data: &[u8]) -> Result<()> {
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(err("create profile folder"))?;
     }

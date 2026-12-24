@@ -1,14 +1,18 @@
 //! Peripheral Studio's device database.
 //!
 //! Every supported (or researched) product is one JSON file in `devices/`, embedded at build
-//! time and parsed once, on first use. Discovery looks devices up by USB ids; the UI draws them
+//! time and read only when its device is looked up. Discovery looks devices up by USB ids; the UI draws them
 //! from the layout built here; the compatibility table in `docs/` is generated from the same data,
 //! so the documentation cannot drift from what the app does.
 
+pub mod regional;
+pub mod catalog;
+pub mod wireless;
 pub mod docs;
 pub mod schema;
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::BTreeSet;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{OnceLock, RwLock};
 
 use ps_core::{Art, Capabilities, Collection, Connection, DeviceInfo, Identity, KeyPos, Layout, Support, feature, page};
@@ -16,43 +20,59 @@ pub use schema::*;
 
 include!(concat!(env!("OUT_DIR"), "/files.rs"));
 
-struct Db {
-    defs: Vec<Definition>,
-    by_ids: HashMap<(u16, u16), Vec<usize>>,
+/// One built-in definition: what is needed to find it, and its text. The text stays in the
+/// executable and is parsed only when that model is looked up, so the size of the database does
+/// not matter at start-up.
+struct Entry {
+    id: &'static str,
+    model_ids: &'static [&'static str],
+    text: &'static str,
 }
 
-fn db() -> &'static Db {
-    static DB: OnceLock<Db> = OnceLock::new();
-    DB.get_or_init(|| {
-        let mut defs = Vec::with_capacity(FILES.len());
-        for (name, text) in FILES {
-            match parse(text) {
-                Ok(d) => defs.push(d),
-                // Invalid built-in files fail the test suite; at run time they are skipped.
-                Err(e) => log_error(&format!("device definition {name} is invalid: {e}")),
+fn cells() -> &'static [OnceLock<Option<Box<Definition>>>] {
+    static CELLS: OnceLock<Box<[OnceLock<Option<Box<Definition>>>]>> = OnceLock::new();
+    CELLS.get_or_init(|| ENTRIES.iter().map(|_| OnceLock::new()).collect())
+}
+
+fn entry(i: usize) -> Option<&'static Definition> {
+    cells()[i]
+        .get_or_init(|| match serde_json::from_str::<Definition>(ENTRIES[i].text) {
+            Ok(d) => Some(Box::new(d)),
+            // Invalid built-in files fail the test suite; at run time they are skipped.
+            Err(e) => {
+                eprintln!("device definition {} is invalid: {e}", ENTRIES[i].id);
+                None
             }
-        }
-        defs.sort_by(|a, b| a.id.cmp(&b.id));
-        let mut by_ids: HashMap<(u16, u16), Vec<usize>> = HashMap::new();
-        for (i, d) in defs.iter().enumerate() {
-            for u in &d.usb {
-                if let Some(k) = u.ids() {
-                    by_ids.entry(k).or_default().push(i);
-                }
-            }
-        }
-        Db { defs, by_ids }
-    })
+        })
+        .as_deref()
 }
 
-fn log_error(msg: &str) {
-    eprintln!("{msg}");
+/// Every built-in definition, sorted by id. This reads them all: use [`get`] or [`lookup`]
+/// for a connected device.
+pub fn all() -> Vec<&'static Definition> {
+    (0..ENTRIES.len()).filter_map(entry).collect()
 }
 
-/// Every built-in definition, sorted by id.
-pub fn all() -> &'static [Definition] {
-    &db().defs
+/// How many built-in definitions have been read so far (diagnostics and tests).
+pub fn loaded() -> usize {
+    cells().iter().filter(|c| c.get().is_some()).count()
 }
+
+static EXPERIMENTAL: AtomicBool = AtomicBool::new(false);
+
+/// Experimental drivers are offered only by the Latest Release version. A Stable version still
+/// recognises their devices but offers no control. Off until the app says which it is.
+pub fn set_experimental(on: bool) {
+    EXPERIMENTAL.store(on, Ordering::Relaxed);
+}
+
+pub fn experimental() -> bool {
+    EXPERIMENTAL.load(Ordering::Relaxed)
+}
+
+/// Shown on the device page of every experimental model.
+pub const EXPERIMENTAL_NOTICE: &str =
+    "Experimental: this lighting driver has not been tested on this device. It is off until you turn on Sync, and it only sends temporary colours.";
 
 // ---- community overlay --------------------------------------------------------------------------
 
@@ -77,25 +97,41 @@ fn overlay() -> Vec<&'static Definition> {
 
 /// Whether a definition comes from a community package.
 pub fn is_community(id: &str) -> bool {
-    overlay().iter().any(|d| d.id == id) && !all().iter().any(|d| d.id == id)
+    overlay().iter().any(|d| d.id == id) && builtin_index(id).is_none()
 }
 
 /// Built-in definitions and community ones, community first where an id is in both.
 pub fn all_with_overlay() -> Vec<&'static Definition> {
     let o = overlay();
     let mut v: Vec<&'static Definition> = o.clone();
-    v.extend(all().iter().filter(|d| !o.iter().any(|x| x.id == d.id)));
+    v.extend(all().into_iter().filter(|d| !o.iter().any(|x| x.id == d.id)));
     v.sort_by(|a, b| a.id.cmp(&b.id));
     v
 }
 
+/// How far support for a described device has been proven: from its definition, else from the
+/// name catalogue. An adapter may already have said so for a device without a definition.
+pub fn support_level(d: &DeviceInfo) -> ps_core::SupportLevel {
+    match d.definition.as_deref().or(d.adapter.as_deref()).and_then(get) {
+        Some(def) => def.support_level(),
+        None if d.support != ps_core::SupportLevel::Unknown => d.support,
+        None if catalog::lookup(d.vid, d.pid).is_some_and(|k| k.what == catalog::What::Named) => ps_core::SupportLevel::Known,
+        None => ps_core::SupportLevel::Unknown,
+    }
+}
+
 fn builtin_get(id: &str) -> Option<&'static Definition> {
-    all().iter().find(|d| d.id == id)
+    builtin_index(id).and_then(entry)
+}
+
+fn builtin_index(id: &str) -> Option<usize> {
+    ENTRIES.binary_search_by(|e| e.id.cmp(id)).ok()
 }
 
 fn builtin_lookup(vid: u16, pid: u16) -> Vec<&'static Definition> {
-    let db = db();
-    db.by_ids.get(&(vid, pid)).map(|v| v.iter().map(|&i| &db.defs[i]).collect()).unwrap_or_default()
+    let key = u32::from(vid) << 16 | u32::from(pid);
+    let from = BY_ID.partition_point(|&(k, _)| k < key);
+    BY_ID[from..].iter().take_while(|&&(k, _)| k == key).filter_map(|&(_, i)| entry(usize::from(i))).collect()
 }
 
 pub fn get(id: &str) -> Option<&'static Definition> {
@@ -199,7 +235,10 @@ pub fn lookup_product(vid: u16, pid: u16, product: &str) -> Vec<&'static Definit
 
 /// The definition with this AULA model id (see `Definition::model_ids`).
 pub fn by_model_id(id: u16) -> Option<&'static Definition> {
-    overlay().into_iter().find(|d| d.has_model_id(id)).or_else(|| all().iter().find(|d| d.has_model_id(id)))
+    overlay().into_iter().find(|d| d.has_model_id(id)).or_else(|| {
+        let hex = format!("{id:04X}");
+        ENTRIES.iter().position(|e| e.model_ids.iter().any(|m| m.eq_ignore_ascii_case(&hex))).and_then(entry)
+    })
 }
 
 /// Parses and validates one definition (built-in or from an extension).
@@ -221,6 +260,9 @@ pub fn parse(text: &str) -> Result<Definition, String> {
 pub fn parse_external(text: &str) -> Result<Definition, String> {
     let d = parse(text)?;
     let mut p = Vec::new();
+    if d.owner_tested {
+        p.push("community definitions cannot claim accepted owner tests".to_string());
+    }
     if d.status == Status::Verified || d.features.values().any(|f| f.status == FeatureStatus::Verified) {
         p.push("community definitions cannot claim verified support".to_string());
     }
@@ -320,6 +362,16 @@ pub fn validate(d: &Definition) -> Vec<String> {
             }
             Some((u16::from(b.leds), "the direct-colour report"))
         }
+        // Numbers are the device's own (key codes, zone ids); no driver has more than this.
+        Protocol::Direct(r) => {
+            if r.frame_ms.is_some_and(|ms| !(15..=1000).contains(&ms)) {
+                p.push("frame_ms must be 15 to 1000".into());
+            }
+            if r.controls().any(|c| c[1] == 0xFF68) {
+                p.push("usage page FF68 is the AULA screen channel and is never written to".into());
+            }
+            Some((384, "the driver's LED numbers"))
+        }
         _ => None,
     };
     if let Some((slots, what)) = frame_slots {
@@ -417,15 +469,23 @@ pub fn zone_layout(d: &Definition) -> Option<Layout> {
         .iter()
         .map(|z| KeyPos { id: z.id.clone(), label: z.label.clone(), x: z.x, y: z.y, w: z.w, h: z.h, led: Some(z.led), shape: z.shape.clone() })
         .collect();
-    Some(Layout { width: w, height: h, led_slots: slots, keys, art: Some(art) })
+    Some(Layout { width: w, height: h, led_slots: slots, keys, art: Some(art), variants: Vec::new(), variant: String::new() })
 }
 
 /// The keyboard drawing for one physical variant, in key units. LED slots follow the key order
 /// (row by row) unless the protocol maps them otherwise.
 pub fn keyboard_layout(d: &Definition, variant: Option<&str>) -> Option<Layout> {
+    let first = d.keyboards.first()?;
+    let derived;
     let k = match variant {
-        Some(v) => d.keyboards.iter().find(|k| k.variant == v)?,
-        None => d.keyboards.first()?,
+        Some(v) => match d.keyboards.iter().find(|k| k.variant == v) {
+            Some(k) => k,
+            None => {
+                derived = regional::derive(first, v)?;
+                &derived
+            }
+        },
+        None => first,
     };
     let keys = keyboard_keys(k).ok()?;
     let width = keys.iter().map(|k| k.x + k.w).chain(k.extras.iter().map(|e| e.x + e.w)).fold(0.0, f32::max);
@@ -433,8 +493,11 @@ pub fn keyboard_layout(d: &Definition, variant: Option<&str>) -> Option<Layout> 
     let slots = keys.iter().filter_map(|k| k.led).map(|l| l + 1).max().unwrap_or(0);
     let m = k.margin;
     let outline = rounded_rect(-m, -m, width + 2.0 * m, height + 2.0 * m, k.radius);
-    let art = Art { kind: "keyboard".into(), outline, parts: k.extras.clone(), accuracy: accuracy(d) };
-    Some(Layout { width, height, led_slots: slots, keys, art: Some(art) })
+    let written = d.keyboards.iter().any(|x| x.variant == k.variant);
+    let art = Art { kind: "keyboard".into(), outline, parts: k.extras.clone(), accuracy: if written { accuracy(d) } else { "estimated".into() } };
+    let variants = regional::options(d);
+    let variant = if variants.is_empty() { String::new() } else { k.variant.clone() };
+    Some(Layout { width, height, led_slots: slots, keys, art: Some(art), variants, variant })
 }
 
 fn accuracy(d: &Definition) -> String {
@@ -522,10 +585,10 @@ fn rounded_rect(x: f32, y: f32, w: f32, h: f32, r: f32) -> String {
     )
 }
 
-/// The layout a definition draws (keyboard: its first variant).
+/// The layout a definition draws (keyboard: the arrangement the owner chose, else its first).
 pub fn layout(d: &Definition) -> Option<Layout> {
     match d.kind {
-        Kind::Keyboard => keyboard_layout(d, None),
+        Kind::Keyboard => keyboard_layout(d, regional::chosen_for(d).as_deref()),
         _ => zone_layout(d),
     }
 }
@@ -534,7 +597,7 @@ pub fn layout(d: &Definition) -> Option<Layout> {
 pub fn counts() -> Vec<(Status, usize)> {
     let mut c: Vec<(Status, usize)> = Vec::new();
     for s in [Status::Verified, Status::ImplementedUnverified, Status::Partial, Status::DetectionOnly, Status::Unsupported] {
-        c.push((s, all().iter().filter(|d| d.status == s).count()));
+        c.push((s, all().into_iter().filter(|d| d.status == s).count()));
     }
     c
 }
@@ -601,6 +664,9 @@ pub fn detection_info(def: &Definition, physical_id: &str, c: &Collection, inter
         lighting: None,
         definition: Some(def.id.clone()),
         alternatives,
+        support: Default::default(),
+        serial: None,
+        twin: None,
     }
 }
 

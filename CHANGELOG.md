@@ -7,6 +7,59 @@ into its GitHub release notes and into the in-app "What's new" notice.
 
 ## [Unreleased]
 
+### Added (interface)
+- Settings › **Appearance**: turn interface animations on or off, choose Minimal, Standard or Enhanced, and follow the Windows animation setting. Changes apply at once and never affect the lighting of your devices.
+- One motion system for the whole app: pages, tabs, menus, dialogs, panels and selections move with the same timing, can be interrupted at any point, and stand still when nothing changes.
+- Studio › **Global shortcuts**: key combinations for next profile, previous profile, pause lighting and open Peripheral Studio (Windows). None is assigned until you choose one, and a combination another program already uses is reported.
+- Drop-down lists use the app's own design and work fully from the keyboard.
+- "Test this device" can open a public report form on GitHub with your report on the clipboard. You read it, paste it and submit it yourself; the app uploads nothing.
+
+### Changed (interface)
+- Layers in Chroma Studio show where they will land while you drag them. Scrollbars are dark and slim everywhere. Secondary text is easier to read.
+- After five minutes hidden in the tray, the window gives its memory back. Lighting carries on; opening the window again takes about a second.
+- Corsair, Logitech and other keyboards with long updates animate more smoothly: the frame time now counts from the start of an update instead of its end.
+
+### Fixed (interface)
+- AULA F75: a keyboard that an earlier version had left in empty per-key mode gets the effect saved in your profile back when Sync is turned off, instead of going dark.
+- The "has been updated" message no longer describes an older version when it was not opened in time.
+- Switching a profile from the tray menu now also changes the open page; before, the page kept showing the old profile and could save over the new one.
+- Pausing an effect and then leaving the page no longer leaves the effect frozen.
+- The desk's side panel no longer scrolls sideways in small windows.
+
+### Added (hardware support, Latest Release only)
+Everything in this section is experimental: it was tested with simulated devices only, is off by default and sends nothing until you turn on Sync for the device. The Stable version recognises these models but does not control them.
+- Lighting for 160 more models from ASUS, Corsair, Logitech, SteelSeries, HyperX, Roccat, EVGA and Cooler Master, with the same effects, Chroma Studio, calibration and desk as the devices already supported.
+- 55 more Razer products, including 36 Blade laptops.
+- Devices with the standard lighting interface (HID LampArray, the one behind Windows Dynamic Lighting), including built-in laptop lighting. The device describes its own lights and Peripheral Studio draws them where it says they are.
+- Laptop lighting controllers: per-key lighting on Lenovo Legion laptops with Spectrum lighting, MSI laptops with the SteelSeries per-key keyboard (1038:113A), and the four zones of the Dell G5 SE 5505 and G15 5511, 5520 and 5530. The laptop is asked what it has before anything is lit; commands that store something are blocked.
+- Settings › Hardware tests: Peripheral Studio can ask a Logitech, ASUS or Corsair wireless receiver which devices are paired with it. The question is read-only and is sent only if you allow it. Lighting over these receivers is not available yet.
+- "Test this device" on the Lighting page of untested models: lights one light at a time, asks what you see, and writes a report you can read, save and share. Nothing is uploaded, and the report holds no serial number, name or folder.
+
+### Changed (hardware support)
+- Keyboard layout: about 95 keyboard models can be drawn as ISO, and many also as ABNT2 (Brazilian) or JIS (Japanese), with the lights of the extra keys.
+- The Overview page says how a device's drawing and light positions are known: checked on the device, reported by it, from documentation, or estimated.
+- Devices show how far their support has been proven: tested, tested by owners, not yet tested, or recognised only.
+- About 850 more USB devices are shown by name when they do not report one themselves.
+- A device connected by cable and by its receiver or Bluetooth at the same time is listed once. If you own two of the same model, "I have two" on the device's page lists both; serial numbers and the number of connections are used where they tell them apart.
+- The device database is read one entry at a time when a device is found, instead of all at once.
+
+### Fixed (lighting output)
+- AULA F75: turning Sync off now gives the keyboard its own effect back; before, it kept the per-key mode Peripheral Studio had switched on.
+- AULA F75: an interrupted start of live lighting could lose track of the keyboard's own effect, so it was not restored later.
+- A Razer or Bloody device that stopped answering slowed down the other devices of its brand.
+- Choosing another model for a device kept driving it with the old model's lights until it was reconnected.
+- Closing the app waits until every device has been given back (up to 2.5 s) instead of always 0.8 s.
+- Settings are saved in one step, and a damaged settings file is kept as `settings.damaged.json` instead of being overwritten.
+- The Backslash key of the Corsair K100 is lit.
+
+### Fixed (privacy)
+- The list of community packages is downloaded only after you open the Community tab or have a package installed; before, it was downloaded each time the window opened. Settings › General now names both uses of the internet.
+
+### Fixed (hardware support)
+- The Calibration tab of keyboards, mice and mousepads now has the calibration controls; before, they were only on the Lighting tab.
+- Light layout of six Razer models: Basilisk V3 35K, Basilisk V3 Pro 35K Phantom Green Edition, Huntsman V3 Pro TKL White, Mamba Wireless, Mouse Dock Pro and Naga V2 Pro.
+- The "Identify lighting zones" dialog was narrower than its content.
+
 ### Added (community ecosystem)
 - A **Community** tab: browse community device support, layouts, RGB effects and lighting profiles from the community registry, with search, filters, verification levels, package pages, live effect previews (no device is touched), version history and rollback.
 - Community packages install, update, roll back, disable and uninstall without restarting. Every file is checked against the registry's size and SHA-256 before install; new permissions always need your approval, and automatic package updates (off by default) never approve them for you. Removing a package never changes your own profiles, desks or calibration.

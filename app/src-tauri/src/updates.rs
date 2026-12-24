@@ -565,8 +565,10 @@ impl Updates {
                 s.paused_version = None;
             } else if let Some(prev) = s.last_run_version.clone().filter(|v| newer(VERSION, v)) {
                 // Updated outside the app (installer run by hand, package manager).
-                if s.just_updated.is_none() {
-                    s.just_updated = Some(Updated { from: prev, to: VERSION.into(), notes: crate::changelog::section(VERSION).unwrap_or_default() });
+                // An unread notice about an older version is replaced; it still starts from there.
+                if s.just_updated.as_ref().is_none_or(|u| u.to != VERSION) {
+                    let from = s.just_updated.take().map_or(prev, |u| u.from);
+                    s.just_updated = Some(Updated { from, to: VERSION.into(), notes: crate::changelog::section(VERSION).unwrap_or_default() });
                 }
             }
             if s.staged.as_ref().is_some_and(|st| !st.usable()) {

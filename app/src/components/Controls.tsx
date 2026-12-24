@@ -1,7 +1,9 @@
 // Form controls in the Synapse style: thin tracks with a white fill, square-ish fields,
 // value boxes next to sliders. Disabled controls carry their reason in a tooltip.
-import type { ReactNode } from "react";
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ChevronDown } from "./Icons";
+import { useIndicator } from "./Motion";
+import { Popover } from "./Popover";
 
 export function Slider({ label, value, min, max, step = 1, onChange, disabled, format, reason }: {
   label?: string;
@@ -45,35 +47,72 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
   );
 }
 
-export function Select<T extends string | number>({ value, options, onChange, disabled, width }: {
+/** Dropdown list. The keyboard works as in a native one: arrows, Home/End, typing a name, Enter,
+ *  Escape; focus stays on the button and the list follows it (aria-activedescendant). */
+export function Select<T extends string | number>({ value, options, onChange, disabled, width, compact, label }: {
   value: T;
   options: { value: T; label: string; title?: string }[];
   onChange: (v: T) => void;
   disabled?: boolean;
   width?: number;
+  /** Smaller, sized to its content. */
+  compact?: boolean;
+  label?: string;
 }) {
+  const id = useId();
+  const ref = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const [at, setAt] = useState(-1);
+  const typed = useRef({ text: "", when: 0 });
+  const current = options.findIndex((o) => o.value === value);
+  const show = () => { setAt(Math.max(0, current)); setOpen(true); };
+  const pick = (i: number) => { setOpen(false); const o = options[i]; if (o && o.value !== value) onChange(o.value); };
+  const onKey = (e: KeyboardEvent) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const step = { ArrowDown: 1, ArrowUp: -1, PageDown: 8, PageUp: -8 }[e.key];
+    let used = true;
+    if (step || e.key === "Home" || e.key === "End") {
+      if (!open) show();
+      else setAt((i) => e.key === "Home" ? 0 : e.key === "End" ? options.length - 1 : Math.min(options.length - 1, Math.max(0, i + step!)));
+    } else if (e.key === "Enter" || e.key === " ") {
+      if (open) pick(at); else show();
+    } else if (e.key === "Tab") { setOpen(false); used = false; }
+    else if (e.key.length === 1) {
+      const now = performance.now();
+      typed.current = { text: (now - typed.current.when > 700 ? "" : typed.current.text) + e.key.toLowerCase(), when: now };
+      const i = options.findIndex((o) => o.label.toLowerCase().startsWith(typed.current.text));
+      if (i >= 0) { if (!open) setOpen(true); setAt(i); }
+    } else used = false;
+    if (used) { e.preventDefault(); e.stopPropagation(); }
+  };
   return (
-    <span className="select" style={width ? { width } : undefined}>
-      <select
-        value={String(value)}
-        disabled={disabled}
-        onChange={(e) => {
-          const o = options.find((x) => String(x.value) === e.target.value);
-          if (o) onChange(o.value);
-        }}
-      >
-        {options.map((o) => (
-          <option key={String(o.value)} value={String(o.value)} title={o.title}>{o.label}</option>
-        ))}
-      </select>
-      <ChevronDown size={14} />
+    <span className={`select${compact ? " compact" : ""}`} style={width ? { width } : undefined}>
+      <button type="button" ref={ref} className="select-btn" role="combobox" aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? id : undefined}
+        aria-activedescendant={open && at >= 0 ? `${id}-${at}` : undefined} aria-label={label} title={options[current]?.title} disabled={disabled}
+        onClick={() => (open ? setOpen(false) : show())} onKeyDown={onKey}>
+        <span className="ellipsis">{options[current]?.label ?? ""}</span>
+        <ChevronDown size={14} />
+      </button>
+      {open && (
+        <Popover anchor={ref} onClose={() => setOpen(false)} className="menu select-list" role="listbox" id={id} label={label} minWidth>
+          {options.map((o, i) => (
+            <div key={String(o.value)} id={`${id}-${i}`} role="option" aria-selected={o.value === value} title={o.title}
+              className={`menu-item${o.value === value ? " on" : ""}${i === at ? " at" : ""}`}
+              ref={i === at ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined}
+              onPointerMove={() => i !== at && setAt(i)} onPointerDown={(e) => e.preventDefault()} onClick={() => pick(i)}>
+              {o.label}
+            </div>
+          ))}
+        </Popover>
+      )}
     </span>
   );
 }
 
 export function Segmented<T extends string>({ items, value, onChange }: { items: { id: T; label: string; title?: string }[]; value: T; onChange: (v: T) => void }) {
+  const ref = useIndicator<HTMLDivElement>(value);
   return (
-    <div className="segmented" role="radiogroup">
+    <div className="segmented slides" role="radiogroup" ref={ref}>
       {items.map((i) => (
         <button key={i.id} role="radio" aria-checked={i.id === value} title={i.title} className={i.id === value ? "on" : ""} onClick={() => onChange(i.id)}>
           {i.label}
@@ -140,8 +179,9 @@ export function Check({ checked, onChange, label, disabled }: { checked: boolean
 
 /** Rounded two-or-more option switch ("Quick Effects | Advanced Effects"). */
 export function PillSwitch<T extends string>({ items, value, onChange }: { items: { id: T; label: string; title?: string }[]; value: T; onChange: (v: T) => void }) {
+  const ref = useIndicator<HTMLDivElement>(`${value} ${items.length}`);
   return (
-    <div className="pillswitch" role="radiogroup">
+    <div className="pillswitch slides" role="radiogroup" ref={ref}>
       {items.map((i) => (
         <button key={i.id} role="radio" aria-checked={i.id === value} title={i.title} className={i.id === value ? "on" : ""} onClick={() => onChange(i.id)}>
           {i.label}

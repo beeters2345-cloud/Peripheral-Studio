@@ -23,6 +23,9 @@ export function cached(): Cached | null {
 
 export type Fetched = { index: RegistryIndex | null; fetched: number; offline: boolean; error?: string; empty?: boolean };
 
+/** Whether this copy has ever opened the Community tab with a connection. */
+export const usedBefore = () => cached() !== null;
+
 /** The registry: the cached copy when fresh, otherwise the network (falling back to the cache). */
 export async function loadRegistry(force = false): Promise<Fetched> {
   const c = cached();

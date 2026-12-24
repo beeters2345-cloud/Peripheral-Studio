@@ -1,16 +1,63 @@
-﻿//! HID transport.
+//! HID transport.
 //!
 //! * [`snapshot`] lists every HID collection with the id of the physical USB/Bluetooth device it
 //!   belongs to, so discovery can show one entry per device however many collections it exposes.
 //! * [`FeatureChannel`] is a feature-report channel to one collection. It never decides what may
 //!   be sent: adapters wrap it with their own command allow-list.
 
-use std::sync::{Mutex, OnceLock};
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex, OnceLock, Weak};
+use std::time::Duration;
 
 use hidapi::{HidApi, HidDevice};
 use ps_core::{Error, Result};
 
 pub use ps_core::Collection;
+
+pub mod mock;
+
+/// Reports to and from one HID collection. Real channels, recordings and mocks share it, so every
+/// driver can be tested without hardware.
+pub trait HidIo: Send {
+    fn set_feature(&mut self, report: &[u8]) -> Result<()>;
+    /// `buf[0]` holds the report id. Returns the number of bytes read.
+    fn get_feature(&mut self, buf: &mut [u8]) -> Result<usize>;
+    /// Sends an output report (`report[0]` is the report id, 0 when the device has none).
+    fn write(&mut self, report: &[u8]) -> Result<()>;
+    /// Reads one input report; 0 bytes when none arrived in time.
+    fn read(&mut self, buf: &mut [u8], timeout: Duration) -> Result<usize>;
+}
+
+/// Collections nothing may ever be sent to, whatever a driver or a definition says.
+///
+/// Usage page 0xFF68 is the picture upload channel of AULA keyboards with a screen (F75 Max,
+/// F108 Pro and relatives). Writes there have damaged a keyboard's menus permanently.
+pub fn forbidden(c: &Collection) -> Option<&'static str> {
+    (c.usage_page == 0xFF68).then_some("this is the keyboard's screen channel; Peripheral Studio never writes to it")
+}
+
+/// Opens a collection after the permanent safety check ([`forbidden`]).
+pub fn open(c: &Collection) -> Result<FeatureChannel> {
+    match forbidden(c) {
+        Some(why) => Err(Error::Hid(why.into())),
+        None => FeatureChannel::open(&c.path),
+    }
+}
+
+/// The lock that keeps one device's request and reply together (discovery's identity check and
+/// the lighting share a device). One per physical device: a device that stops answering must not
+/// hold up another one of the same brand.
+pub fn bus(physical_id: &str) -> Arc<Mutex<()>> {
+    static ALL: Mutex<BTreeMap<String, Weak<Mutex<()>>>> = Mutex::new(BTreeMap::new());
+    let mut all = ALL.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(b) = all.get(physical_id).and_then(Weak::upgrade) {
+        return b;
+    }
+    all.retain(|_, b| b.strong_count() > 0);
+    let b = Arc::new(Mutex::new(()));
+    all.insert(physical_id.to_string(), Arc::downgrade(&b));
+    b
+}
 
 fn api() -> &'static Mutex<HidApi> {
     static API: OnceLock<Mutex<HidApi>> = OnceLock::new();
@@ -19,6 +66,9 @@ fn api() -> &'static Mutex<HidApi> {
 
 /// Enumerates all HID collections now.
 pub fn snapshot() -> Result<Vec<Collection>> {
+    if cfg!(feature = "simulation") {
+        return Ok(Vec::new());
+    }
     let mut api = api().lock().map_err(|_| Error::Hid("hidapi lock poisoned".into()))?;
     api.reset_devices().map_err(|e| Error::Hid(e.to_string()))?;
     api.add_devices(0, 0).map_err(|e| Error::Hid(e.to_string()))?;
@@ -49,6 +99,9 @@ pub struct FeatureChannel {
 
 impl FeatureChannel {
     pub fn open(path: &str) -> Result<Self> {
+        if cfg!(feature = "simulation") {
+            return Err(Error::Hid("a simulation opens no device".into()));
+        }
         let api = api().lock().map_err(|_| Error::Hid("hidapi lock poisoned".into()))?;
         let cpath = std::ffi::CString::new(path).map_err(|e| Error::Hid(e.to_string()))?;
         let dev = api.open_path(&cpath).map_err(|e| Error::Hid(open_error(&e.to_string())))?;
@@ -69,6 +122,21 @@ impl FeatureChannel {
     /// `buf[0]` must hold the report id.
     pub fn get_feature(&self, buf: &mut [u8]) -> Result<usize> {
         self.dev.get_feature_report(buf).map_err(|e| Error::Hid(e.to_string()))
+    }
+}
+
+impl HidIo for FeatureChannel {
+    fn set_feature(&mut self, report: &[u8]) -> Result<()> {
+        FeatureChannel::set_feature(self, report)
+    }
+    fn get_feature(&mut self, buf: &mut [u8]) -> Result<usize> {
+        FeatureChannel::get_feature(self, buf)
+    }
+    fn write(&mut self, report: &[u8]) -> Result<()> {
+        self.dev.write(report).map(|_| ()).map_err(|e| Error::Hid(e.to_string()))
+    }
+    fn read(&mut self, buf: &mut [u8], timeout: Duration) -> Result<usize> {
+        self.dev.read_timeout(buf, timeout.as_millis().min(i32::MAX as u128) as i32).map_err(|e| Error::Hid(e.to_string()))
     }
 }
 
@@ -180,6 +248,14 @@ mod win {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_aula_screen_channel_can_never_be_opened() {
+        let mut c = Collection { usage_page: 0xFF68, usage: 0x61, ..Default::default() };
+        assert!(open(&c).is_err_and(|e| e.to_string().contains("screen")));
+        c.usage_page = 0xFF13;
+        assert!(forbidden(&c).is_none());
+    }
 
     #[test]
     fn fallback_strips_interface_and_collection() {

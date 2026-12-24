@@ -6,7 +6,7 @@ import { appInfo, hasBackend } from "../backend";
 import { Button } from "../components/Controls";
 import { Modal } from "../lighting/ProfileBar";
 import { community, installErrorText, PERMISSION_TEXT, type FileIn, type InstallError, type Overview, type PackageView, type Permission, type RegistryIndex, type RegistryPackage, type RegistryVersion } from "./api";
-import { cmpVersion, compatible, latestFor, loadRegistry, satisfies } from "./registry";
+import { cmpVersion, compatible, latestFor, loadRegistry, satisfies, usedBefore } from "./registry";
 
 const AUTO_KEY = "ps.community.autoUpdate";
 
@@ -98,12 +98,18 @@ export function CommunityProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     appInfo().then((i) => setApp(i?.version)).catch(() => {});
     reload();
-    refresh(false);
+    // Nothing is downloaded until the owner opens the Community tab (CommunityPage asks then) or
+    // has packages, whose revocations must be noticed.
+    const wanted = () => usedBefore() || !!overviewRef.current?.packages.length;
     // The web view runs while the window is open: check again when it comes back after a while.
-    const onShow = () => document.visibilityState === "visible" && refresh(false);
+    const onShow = () => { if (document.visibilityState === "visible" && wanted()) void refresh(false); };
+    onShow();
     document.addEventListener("visibilitychange", onShow);
     return () => document.removeEventListener("visibilitychange", onShow);
   }, [reload, refresh]);
+
+  const hasPackages = !!overview?.packages.length;
+  useEffect(() => { if (hasPackages) void refresh(false); }, [hasPackages, refresh]);
 
   const installed = useCallback((id: string) => overview?.packages.find((p) => p.id === id), [overview]);
 

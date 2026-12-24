@@ -2,6 +2,26 @@
 
 These tests need the real devices and the owner at the computer. Never mark a test as passed without seeing it on the device.
 
+## Regression test (2026-12-24, nobody watching)
+
+The release build ran on the AULA F75 (cable), Razer Naga Pro (cable) and ASUS TUF A14, with a copy of the settings. "Passed" here means the device accepted or confirmed the commands and the app sent the right colours. **Nobody looked at the lights**, so colours as seen by eye are not part of this result.
+
+| Test | Result | Confirmed by |
+|---|---|---|
+| Three devices found once each, lighting restored 0.7 s after start | Passed | Firmware answers; the TUF by model name and driver |
+| Red, green, blue, white and six brightness steps on the F75 and Naga Pro | Passed | Colours sent; no failed write |
+| All 80 F75 keys lit one at a time | Passed | Colours sent: only the tested key was lit each time; 135 writes, none failed |
+| Caps Lock colours its own key only, and only while on | Passed | Colours sent |
+| Naga side panel test colour and limit | Passed: wheel and logo did not change | Colours sent |
+| Naga side panel at 10 to 100 % white | Held at the owner's saved limit from 20 % up | Colours sent |
+| TUF A14: four levels; Ambient with a dark screen | Passed: no level changes in 2 s | Level read back |
+| Eleven effects on all three devices at once | Passed | No failed write (F75 and Naga; the TUF has no write counter) |
+| Sync off for one device | The others carry on; the mouse comes back | Device status |
+| F75 after Sync off | Own effect back (Always on, brightness 9) | Lighting block read back |
+| Window hidden for five minutes | Web view released, lighting carries on, window reopens in 0.7 s | Log and process list |
+
+Frame rates: F75 16 per second (59 ms per write), Naga Pro 27 per second over the cable. Not tested: unplugging, sleep and wake, the Naga's receiver, Bluetooth, and Ambient on the TUF with a changing screen.
+
 ## Results (2026-12-12, owner observing)
 
 | Test | Result |

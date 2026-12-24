@@ -63,7 +63,7 @@ pub fn layout() -> Layout {
     }
     // The knob is a control without an LED of its own (matrix index 84 carries its key code).
     keys.push(KeyPos { id: "Knob".into(), label: "".into(), x: 15.0, y: 0.0, w: 1.0, h: 1.0, led: None, shape: "knob".into() });
-    Layout { width: 16.0, height: 6.25, led_slots: LED_SLOTS, keys, art: None }
+    Layout { width: 16.0, height: 6.25, led_slots: LED_SLOTS, keys, art: None, variants: Vec::new(), variant: String::new() }
 }
 
 #[cfg(test)]

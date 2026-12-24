@@ -14,7 +14,7 @@
 
   --text: #ffffff;
   --text-2: #b4b4b4;
-  --text-3: #727272;
+  --text-3: #8a8a8a;       /* 4.6:1 on the page, 5.5:1 on cards */
   --text-disabled: #555555;
 
   --accent: #ffffff;

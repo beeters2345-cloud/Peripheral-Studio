@@ -162,9 +162,9 @@ export function notes(version, prev) {
   const hw = checklist();
   const out = [];
   if (/-alpha/.test(version)) {
-    out.push(`**Alpha ${version}** — an experimental build: new features and hardware drivers that may be unfinished or unstable. ${prev ? `Changes since ${prev}.` : ""} Installed copies on the Alpha channel update to it automatically; Beta and Stable users are not offered it.`);
+    out.push(`**Alpha ${version}** — an experimental build: new features and hardware drivers that may be unfinished or unstable. ${prev ? `Changes since ${prev}.` : ""} Installed copies on the Latest Release channel update to it automatically; Stable users are not offered it.`);
   } else {
-    out.push(`**Beta ${version}** — a preview for testing. ${prev ? `Changes since ${prev}.` : "First beta."} Installed copies on the Beta or Alpha channel update to it automatically; Stable users are not offered it.`);
+    out.push(`**Beta ${version}** — a preview for testing. ${prev ? `Changes since ${prev}.` : "First beta."} Installed copies on the Latest Release channel update to it automatically; Stable users are not offered it.`);
   }
   out.push("");
   for (const [k, title] of SECTIONS) {

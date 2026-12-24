@@ -1,0 +1,27 @@
+name: Compatibility report
+description: Tell us how "Test this device" went in Peripheral Studio
+title: "Compatibility report: "
+labels: [compatibility-report]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public and shows your GitHub name. The app copied your report to the clipboard: paste it below and read it before you submit.
+  - type: textarea
+    id: report
+    attributes:
+      label: Report
+      description: Paste the report from the app, or attach the saved .json file. It holds the model, USB ids and your answers, never a serial number, name or folder.
+    validations: { required: true }
+  - type: textarea
+    id: problems
+    attributes:
+      label: Anything that went wrong
+      description: Wrong colours or lights, dropped connections, or how the device behaved when you plugged it in again. Photos help.
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Before you submit
+      options:
+        - { label: "I ran the test on my own device and read the report", required: true }
+        - { label: "The report may be published in this project. Git history can keep a copy even if it is removed later", required: true }

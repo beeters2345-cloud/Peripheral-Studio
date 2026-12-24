@@ -18,7 +18,7 @@ function rectOf(a: Anchor): DOMRect | null {
   return new DOMRect(a.x, a.y, 0, 0);
 }
 
-export function Popover({ anchor, onClose, children, width, className = "menu", role, align = "start", label }: {
+export function Popover({ anchor, onClose, children, width, className = "menu", role, align = "start", label, id, minWidth }: {
   anchor: Anchor;
   onClose: () => void;
   children: ReactNode;
@@ -27,6 +27,9 @@ export function Popover({ anchor, onClose, children, width, className = "menu", 
   role?: string;
   align?: "start" | "end";
   label?: string;
+  id?: string;
+  /** At least as wide as the anchor. */
+  minWidth?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [style, setStyle] = useState<CSSProperties>({ position: "fixed", left: -9999, top: -9999, visibility: "hidden" });
@@ -47,10 +50,10 @@ export function Popover({ anchor, onClose, children, width, className = "menu", 
     left = Math.max(MARGIN, Math.min(left, vw - w - MARGIN));
     const top = up ? Math.max(MARGIN, r.top - 4 - Math.min(natural, maxH)) : r.bottom + 4;
     setAbove(up);
-    const next: CSSProperties = { position: "fixed", left: Math.round(left), top: Math.round(top), width: width ? w : undefined, maxHeight: Math.round(maxH), overflowY: "auto" };
+    const next: CSSProperties = { position: "fixed", left: Math.round(left), top: Math.round(top), width: width ? w : undefined, minWidth: minWidth ? Math.round(r.width) : undefined, maxHeight: Math.round(maxH), overflowY: "auto" };
     // Only a real change re-renders (placing runs after every render of the content).
     setStyle((s) => (JSON.stringify(s) === JSON.stringify(next) ? s : next));
-  }, [anchor, width, align]);
+  }, [anchor, width, align, minWidth]);
 
   useLayoutEffect(() => { place(); });
 
@@ -59,25 +62,35 @@ export function Popover({ anchor, onClose, children, width, className = "menu", 
       const t = e.target as Node;
       if (ref.current?.contains(t)) return;
       if ("current" in anchor && anchor.current?.contains(t)) return;
+      // A list opened from inside this panel lies later in the document: it is part of it.
+      const inner = (t as Element).closest?.(".popover");
+      if (inner && ref.current && ref.current.compareDocumentPosition(inner) & Node.DOCUMENT_POSITION_FOLLOWING) return;
       onClose();
     };
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      // Escape closes one thing at a time: the newest panel, not the dialog or panel under it.
+      const open = document.querySelectorAll("body > .popover");
+      if (open[open.length - 1] !== ref.current) return;
+      e.stopPropagation();
+      onClose();
+    };
     const re = () => place();
     window.addEventListener("pointerdown", close, true);
-    window.addEventListener("keydown", key);
+    window.addEventListener("keydown", key, true);
     window.addEventListener("resize", re);
     // Anchors inside scrolling panels move: follow them (capture: scroll does not bubble).
     window.addEventListener("scroll", re, true);
     return () => {
       window.removeEventListener("pointerdown", close, true);
-      window.removeEventListener("keydown", key);
+      window.removeEventListener("keydown", key, true);
       window.removeEventListener("resize", re);
       window.removeEventListener("scroll", re, true);
     };
   }, [anchor, onClose, place]);
 
   return createPortal(
-    <div ref={ref} className={`${className} popover${above ? " above" : ""}`} role={role} aria-label={label} style={style}>
+    <div ref={ref} id={id} className={`${className} popover${above ? " above" : ""}`} role={role} aria-label={label} style={style}>
       {children}
     </div>,
     document.body,

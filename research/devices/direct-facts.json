@@ -1,0 +1,2584 @@
+{
+ "asus-gladius-ii-origin": {
+  "vendor": "ASUS",
+  "model": "Gladius II Origin",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "0B05:1845",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "0B05:1877",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "asus-gladius-ii-pnk-ltd": {
+  "vendor": "ASUS",
+  "model": "Gladius II PNK LTD",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "0B05:18CD",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "asus-rog-aura-terminal": {
+  "vendor": "ASUS",
+  "model": "ROG AURA Terminal",
+  "kind": "other",
+  "usb": [
+   {
+    "id": "0B05:1889",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "asus-rog-balteus": {
+  "vendor": "ASUS",
+  "model": "ROG Balteus",
+  "kind": "mousepad",
+  "usb": [
+   {
+    "id": "0B05:1891",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "asus-rog-balteus-qi": {
+  "vendor": "ASUS",
+  "model": "ROG Balteus Qi",
+  "kind": "mousepad",
+  "usb": [
+   {
+    "id": "0B05:1890",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "asus-rog-chakram": {
+  "vendor": "ASUS",
+  "model": "ROG Chakram",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "0B05:18E3",
+    "connection": "wired",
+    "stated": [
+     "receiver",
+     "wired"
+    ],
+    "shared": false
+   },
+   {
+    "id": "0B05:18E5",
+    "connection": "receiver",
+    "stated": [
+     "receiver"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "asus-rog-chakram-core": {
+  "vendor": "ASUS",
+  "model": "ROG Chakram Core",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "0B05:1958",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "asus-rog-chakram-x": {
+  "vendor": "ASUS",
+  "model": "ROG Chakram X",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "0B05:1A18",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   },
+   {
+    "id": "0B05:1A1A",
+    "connection": "receiver",
+    "stated": [
+     "receiver"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "asus-rog-falchion": {
+  "vendor": "ASUS",
+  "model": "ROG Falchion",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "0B05:193C",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   },
+   {
+    "id": "0B05:193E",
+    "connection": "receiver",
+    "stated": [
+     "receiver"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "asus-rog-gladius-ii-core": {
+  "vendor": "ASUS",
+  "model": "ROG Gladius II Core",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "0B05:18DD",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "asus-rog-keris": {
+  "vendor": "ASUS",
+  "model": "ROG Keris",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "0B05:195C",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "0B05:195E",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   },
+   {
+    "id": "0B05:1960",
+    "connection": "receiver",
+    "stated": [
+     "receiver"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "asus-rog-keris-wireless-aimpoint": {
+  "vendor": "ASUS",
+  "model": "ROG Keris Wireless Aimpoint",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "0B05:1A66",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   },
+   {
+    "id": "0B05:1A68",
+    "connection": "receiver",
+    "stated": [
+     "receiver"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "asus-rog-pugio": {
+  "vendor": "ASUS",
+  "model": "ROG Pugio",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "0B05:1846",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "asus-rog-pugio-ii": {
+  "vendor": "ASUS",
+  "model": "ROG Pugio II",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "0B05:1906",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   },
+   {
+    "id": "0B05:1908",
+    "connection": "receiver",
+    "stated": [
+     "receiver"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "asus-rog-spatha-x": {
+  "vendor": "ASUS",
+  "model": "ROG Spatha X",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "0B05:1977",
+    "connection": "wired",
+    "stated": [
+     "receiver",
+     "wired"
+    ],
+    "shared": false
+   },
+   {
+    "id": "0B05:1979",
+    "connection": "receiver",
+    "stated": [
+     "receiver"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "asus-rog-strix-flare": {
+  "vendor": "ASUS",
+  "model": "ROG Strix Flare",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "0B05:1875",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "asus-rog-strix-flare-cod": {
+  "vendor": "ASUS",
+  "model": "ROG Strix Flare COD",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "0B05:18AF",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "asus-rog-strix-flare-pnk-ltd": {
+  "vendor": "ASUS",
+  "model": "ROG Strix Flare PNK LTD",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "0B05:18CF",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "asus-rog-strix-impact-ii": {
+  "vendor": "ASUS",
+  "model": "ROG Strix Impact II",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "0B05:18E1",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "0B05:1947",
+    "connection": "wired",
+    "stated": [
+     "receiver",
+     "wired"
+    ],
+    "shared": false
+   },
+   {
+    "id": "0B05:1949",
+    "connection": "receiver",
+    "stated": [
+     "receiver"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "asus-rog-strix-impact-ii-electro-punk": {
+  "vendor": "ASUS",
+  "model": "ROG Strix Impact II Electro Punk",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "0B05:1956",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "asus-rog-strix-impact-ii-moonlight-white": {
+  "vendor": "ASUS",
+  "model": "ROG Strix Impact II Moonlight White",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "0B05:19D2",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "asus-rog-strix-impact-iii": {
+  "vendor": "ASUS",
+  "model": "ROG Strix Impact III",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "0B05:1A88",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "asus-rog-strix-scope": {
+  "vendor": "ASUS",
+  "model": "ROG Strix Scope",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "0B05:18F8",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "asus-rog-strix-scope-nx-tkl-moonlight-white": {
+  "vendor": "ASUS",
+  "model": "ROG Strix Scope NX TKL Moonlight White",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "0B05:19D0",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "asus-rog-strix-scope-rx": {
+  "vendor": "ASUS",
+  "model": "ROG Strix Scope RX",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "0B05:1951",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "asus-rog-strix-scope-rx-tkl": {
+  "vendor": "ASUS",
+  "model": "ROG Strix Scope RX TKL",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "0B05:1A05",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "0B05:1A07",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "asus-rog-strix-scope-tkl": {
+  "vendor": "ASUS",
+  "model": "ROG Strix Scope TKL",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "0B05:190C",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "asus-rog-strix-scope-tkl-pnk-ltd": {
+  "vendor": "ASUS",
+  "model": "ROG Strix Scope TKL PNK LTD",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "0B05:1954",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "asus-rog-throne": {
+  "vendor": "ASUS",
+  "model": "ROG Throne",
+  "kind": "headset_stand",
+  "usb": [
+   {
+    "id": "0B05:18D9",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "asus-rog-throne-qi": {
+  "vendor": "ASUS",
+  "model": "ROG Throne QI",
+  "kind": "headset_stand",
+  "usb": [
+   {
+    "id": "0B05:18C5",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "asus-strix-impact": {
+  "vendor": "ASUS",
+  "model": "Strix Impact",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "0B05:1847",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "asus-tuf-gaming-m3-gen-ii": {
+  "vendor": "ASUS",
+  "model": "TUF GAMING M3 (Gen II)",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "0B05:1A9B",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "cooler-master-mm711": {
+  "vendor": "Cooler Master",
+  "model": "MM711",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "2516:0101",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-dark-core-rgb-pro-se": {
+  "vendor": "Corsair",
+  "model": "Dark Core RGB Pro SE",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1B1C:1B7E",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   },
+   {
+    "id": "1B1C:1B7F",
+    "connection": "receiver",
+    "stated": [
+     "receiver"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-glaive-rgb": {
+  "vendor": "Corsair",
+  "model": "Glaive RGB",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1B1C:1B34",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-glaive-rgb-pro": {
+  "vendor": "Corsair",
+  "model": "Glaive RGB PRO",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1B1C:1B74",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-harpoon-rgb": {
+  "vendor": "Corsair",
+  "model": "Harpoon RGB",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1B1C:1B3C",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-harpoon-rgb-pro": {
+  "vendor": "Corsair",
+  "model": "Harpoon RGB PRO",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1B1C:1B75",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-harpoon-wireless": {
+  "vendor": "Corsair",
+  "model": "Harpoon Wireless",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1B1C:1B5E",
+    "connection": "wired",
+    "stated": [
+     "receiver",
+     "wired"
+    ],
+    "shared": false
+   },
+   {
+    "id": "1B1C:1B65",
+    "connection": "receiver",
+    "stated": [
+     "receiver"
+    ],
+    "shared": true
+   }
+  ]
+ },
+ "corsair-ironclaw-rgb": {
+  "vendor": "Corsair",
+  "model": "Ironclaw RGB",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1B1C:1B5D",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-ironclaw-wireless": {
+  "vendor": "Corsair",
+  "model": "Ironclaw Wireless",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1B1C:1B4C",
+    "connection": "wired",
+    "stated": [
+     "receiver",
+     "wired"
+    ],
+    "shared": false
+   },
+   {
+    "id": "1B1C:1B66",
+    "connection": "receiver",
+    "stated": [
+     "receiver"
+    ],
+    "shared": true
+   }
+  ]
+ },
+ "corsair-ironclaw-wireless-se": {
+  "vendor": "Corsair",
+  "model": "Ironclaw Wireless SE",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1B1C:2B00",
+    "connection": "receiver",
+    "stated": [
+     "receiver"
+    ],
+    "shared": false
+   },
+   {
+    "id": "1B1C:2B32",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-k100-mx-red": {
+  "vendor": "Corsair",
+  "model": "K100 MX Red",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "1B1C:1B7C",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "1B1C:1B7D",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "1B1C:1BC5",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-k55-rgb-pro-xt": {
+  "vendor": "Corsair",
+  "model": "K55 RGB PRO XT",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "1B1C:1BA1",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-k57-rgb": {
+  "vendor": "Corsair",
+  "model": "K57 RGB",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "1B1C:1B62",
+    "connection": "receiver",
+    "stated": [
+     "receiver"
+    ],
+    "shared": false
+   },
+   {
+    "id": "1B1C:1B6E",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-k60-rgb-pro": {
+  "vendor": "Corsair",
+  "model": "K60 RGB PRO",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "1B1C:1BA0",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-k60-rgb-pro-low-profile": {
+  "vendor": "Corsair",
+  "model": "K60 RGB PRO Low Profile",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "1B1C:1BAD",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-k60-rgb-pro-se": {
+  "vendor": "Corsair",
+  "model": "K60 RGB PRO SE",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "1B1C:1B8D",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-k65-lux-rgb": {
+  "vendor": "Corsair",
+  "model": "K65 LUX RGB",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "1B1C:1B37",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-k65-rgb": {
+  "vendor": "Corsair",
+  "model": "K65 RGB",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "1B1C:1B17",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-k65-rgb-rapidfire": {
+  "vendor": "Corsair",
+  "model": "K65 RGB RAPIDFIRE",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "1B1C:1B39",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-k68-red": {
+  "vendor": "Corsair",
+  "model": "K68 RED",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "1B1C:1B3F",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-k68-red-shadow": {
+  "vendor": "Corsair",
+  "model": "K68 RED SHADOW",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "1B1C:1BA5",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-k68-rgb": {
+  "vendor": "Corsair",
+  "model": "K68 RGB",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "1B1C:1B4F",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-k70-lux": {
+  "vendor": "Corsair",
+  "model": "K70 LUX",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "1B1C:1B33",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "1B1C:1B36",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-k70-pro-opx-white": {
+  "vendor": "Corsair",
+  "model": "K70 PRO OPX White",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "1B1C:1BD4",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-k70-rgb": {
+  "vendor": "Corsair",
+  "model": "K70 RGB",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "1B1C:1B13",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-k70-rgb-mk-2": {
+  "vendor": "Corsair",
+  "model": "K70 RGB MK.2",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "1B1C:1B49",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-k70-rgb-mk-2-low-profile": {
+  "vendor": "Corsair",
+  "model": "K70 RGB MK.2 Low Profile",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "1B1C:1B55",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-k70-rgb-mk-2-se": {
+  "vendor": "Corsair",
+  "model": "K70 RGB MK.2 SE",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "1B1C:1B6B",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-k70-rgb-pro": {
+  "vendor": "Corsair",
+  "model": "K70 RGB PRO",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "1B1C:1BB3",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "1B1C:1BC4",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-k70-rgb-rapidfire": {
+  "vendor": "Corsair",
+  "model": "K70 RGB RAPIDFIRE",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "1B1C:1B38",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-k95-rgb": {
+  "vendor": "Corsair",
+  "model": "K95 RGB",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "1B1C:1B11",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-k95-rgb-platinum": {
+  "vendor": "Corsair",
+  "model": "K95 RGB PLATINUM",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "1B1C:1B2D",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-k95-rgb-platinum-se": {
+  "vendor": "Corsair",
+  "model": "K95 RGB PLATINUM SE",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "1B1C:1B82",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-katar-pro": {
+  "vendor": "Corsair",
+  "model": "Katar Pro",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1B1C:1B93",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "1B1C:1B94",
+    "connection": "receiver",
+    "stated": [
+     "receiver"
+    ],
+    "shared": false
+   },
+   {
+    "id": "1B1C:1BAE",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-katar-pro-v2": {
+  "vendor": "Corsair",
+  "model": "Katar Pro V2",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1B1C:1BBA",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-katar-pro-xt": {
+  "vendor": "Corsair",
+  "model": "Katar Pro XT",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1B1C:1BAC",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-m55-rgb-pro": {
+  "vendor": "Corsair",
+  "model": "M55 RGB PRO",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1B1C:1B70",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-m65": {
+  "vendor": "Corsair",
+  "model": "M65",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1B1C:1B12",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-m65-pro": {
+  "vendor": "Corsair",
+  "model": "M65 PRO",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1B1C:1B2E",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-m65-rgb-elite": {
+  "vendor": "Corsair",
+  "model": "M65 RGB Elite",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1B1C:1B5A",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-m65-rgb-ultra-wired": {
+  "vendor": "Corsair",
+  "model": "M65 RGB Ultra Wired",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1B1C:1B9E",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-m65-rgb-ultra-wireless": {
+  "vendor": "Corsair",
+  "model": "M65 RGB Ultra Wireless",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1B1C:1BB5",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   },
+   {
+    "id": "1B1C:1BD6",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-m75-gaming-mouse": {
+  "vendor": "Corsair",
+  "model": "M75 Gaming Mouse",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1B1C:1BF0",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-m75-wireless": {
+  "vendor": "Corsair",
+  "model": "M75 Wireless",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1B1C:1BDC",
+    "connection": "receiver",
+    "stated": [
+     "receiver"
+    ],
+    "shared": false
+   },
+   {
+    "id": "1B1C:1BF1",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   },
+   {
+    "id": "1B1C:2B08",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-mm700": {
+  "vendor": "Corsair",
+  "model": "MM700",
+  "kind": "mousepad",
+  "usb": [
+   {
+    "id": "1B1C:1B9B",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-mm700-3xl": {
+  "vendor": "Corsair",
+  "model": "MM700 3XL",
+  "kind": "mousepad",
+  "usb": [
+   {
+    "id": "1B1C:1BC9",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-mm800-rgb-polaris": {
+  "vendor": "Corsair",
+  "model": "MM800 RGB Polaris",
+  "kind": "mousepad",
+  "usb": [
+   {
+    "id": "1B1C:1B3B",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-nightsword": {
+  "vendor": "Corsair",
+  "model": "Nightsword",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1B1C:1B5C",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-scimitar-elite-rgb": {
+  "vendor": "Corsair",
+  "model": "Scimitar Elite RGB",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1B1C:1B8B",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "1B1C:1BDB",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "1B1C:1BE3",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-scimitar-pro-rgb": {
+  "vendor": "Corsair",
+  "model": "Scimitar PRO RGB",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1B1C:1B3E",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-scimitar-rgb": {
+  "vendor": "Corsair",
+  "model": "Scimitar RGB",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1B1C:1B1E",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-st100-rgb": {
+  "vendor": "Corsair",
+  "model": "ST100 RGB",
+  "kind": "headset_stand",
+  "usb": [
+   {
+    "id": "1B1C:0A34",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "1B1C:0A36",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-strafe": {
+  "vendor": "Corsair",
+  "model": "Strafe",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "1B1C:1B20",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-strafe-mk-2": {
+  "vendor": "Corsair",
+  "model": "Strafe MK.2",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "1B1C:1B48",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-strafe-red": {
+  "vendor": "Corsair",
+  "model": "Strafe Red",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "1B1C:1B44",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-void-pro-usb": {
+  "vendor": "Corsair",
+  "model": "Void Pro USB",
+  "kind": "headset",
+  "usb": [
+   {
+    "id": "1B1C:0A17",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   },
+   {
+    "id": "1B1C:0A1D",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "corsair-void-pro-wireless": {
+  "vendor": "Corsair",
+  "model": "Void Pro Wireless",
+  "kind": "headset",
+  "usb": [
+   {
+    "id": "1B1C:0A14",
+    "connection": "receiver",
+    "stated": [
+     "receiver"
+    ],
+    "shared": false
+   },
+   {
+    "id": "1B1C:0A16",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "1B1C:0A1A",
+    "connection": "receiver",
+    "stated": [
+     "receiver"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "evga-z15-keyboard": {
+  "vendor": "EVGA",
+  "model": "Z15 Keyboard",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "3842:2608",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "3842:260E",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "evga-z20-keyboard": {
+  "vendor": "EVGA",
+  "model": "Z20 Keyboard",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "3842:260A",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "3842:2610",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "hyperx-alloy-elite-2": {
+  "vendor": "HyperX",
+  "model": "Alloy Elite 2",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "0951:1711",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "hyperx-alloy-elite-2-hp": {
+  "vendor": "HyperX",
+  "model": "Alloy Elite 2 (HP)",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "03F0:058F",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "hyperx-alloy-elite-rgb": {
+  "vendor": "HyperX",
+  "model": "Alloy Elite RGB",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "0951:16BE",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "hyperx-alloy-fps-rgb": {
+  "vendor": "HyperX",
+  "model": "Alloy FPS RGB",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "0951:16DC",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "hyperx-alloy-origins": {
+  "vendor": "HyperX",
+  "model": "Alloy Origins",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "0951:16E5",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "hyperx-alloy-origins-60": {
+  "vendor": "HyperX",
+  "model": "Alloy Origins 60",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "0951:1734",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "hyperx-alloy-origins-60-hp": {
+  "vendor": "HyperX",
+  "model": "Alloy Origins 60 (HP)",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "03F0:0C8E",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "hyperx-alloy-origins-65-hp": {
+  "vendor": "HyperX",
+  "model": "Alloy Origins 65 (HP)",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "03F0:038F",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "hyperx-pulsefire-core": {
+  "vendor": "HyperX",
+  "model": "Pulsefire Core",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "0951:16DE",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "hyperx-pulsefire-core-hp": {
+  "vendor": "HyperX",
+  "model": "Pulsefire Core (HP)",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "03F0:0D8F",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "hyperx-pulsefire-fps-pro": {
+  "vendor": "HyperX",
+  "model": "Pulsefire FPS Pro",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "0951:16D7",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "0951:1729",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "hyperx-pulsefire-haste": {
+  "vendor": "HyperX",
+  "model": "Pulsefire Haste",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "03F0:0F8F",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "0951:1727",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "hyperx-pulsefire-mat": {
+  "vendor": "HyperX",
+  "model": "Pulsefire Mat",
+  "kind": "mousepad",
+  "usb": [
+   {
+    "id": "03F0:0F8D",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "hyperx-pulsefire-mat-rgb-mouse-pad-xl": {
+  "vendor": "HyperX",
+  "model": "Pulsefire Mat RGB Mouse Pad XL",
+  "kind": "mousepad",
+  "usb": [
+   {
+    "id": "0951:1741",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "hyperx-pulsefire-raid": {
+  "vendor": "HyperX",
+  "model": "Pulsefire Raid",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "0951:16E4",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "hyperx-pulsefire-surge": {
+  "vendor": "HyperX",
+  "model": "Pulsefire Surge",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "0951:16D3",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "hyperx-pulsefire-surge-hp": {
+  "vendor": "HyperX",
+  "model": "Pulsefire Surge (HP)",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "03F0:0490",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "logitech-g-pro-gaming-mouse": {
+  "vendor": "Logitech",
+  "model": "G Pro Gaming Mouse",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "046D:C085",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "046D:C088",
+    "connection": "wired",
+    "stated": [
+     "receiver",
+     "wired"
+    ],
+    "shared": false
+   },
+   {
+    "id": "046D:C08C",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "logitech-g203-prodigy": {
+  "vendor": "Logitech",
+  "model": "G203 Prodigy",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "046D:C084",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "046D:C092",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "046D:C09D",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "logitech-g213": {
+  "vendor": "Logitech",
+  "model": "G213",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "046D:C336",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "logitech-g303-daedalus-apex": {
+  "vendor": "Logitech",
+  "model": "G303 Daedalus Apex",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "046D:C080",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "logitech-g403-hero": {
+  "vendor": "Logitech",
+  "model": "G403 HERO",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "046D:C08F",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "logitech-g403-prodigy-gaming-mouse": {
+  "vendor": "Logitech",
+  "model": "G403 Prodigy Gaming Mouse",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "046D:C082",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   },
+   {
+    "id": "046D:C083",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "logitech-g413": {
+  "vendor": "Logitech",
+  "model": "G413",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "046D:C33A",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "logitech-g502-hero-gaming-mouse": {
+  "vendor": "Logitech",
+  "model": "G502 HERO Gaming Mouse",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "046D:C08B",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "logitech-g502-proteus-spectrum-gaming-mouse": {
+  "vendor": "Logitech",
+  "model": "G502 Proteus Spectrum Gaming Mouse",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "046D:C332",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "logitech-g502-wireless-gaming-mouse": {
+  "vendor": "Logitech",
+  "model": "G502 Wireless Gaming Mouse",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "046D:C08D",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "logitech-g513": {
+  "vendor": "Logitech",
+  "model": "G513",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "046D:C33C",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   },
+   {
+    "id": "046D:C342",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "logitech-g633-gaming-headset": {
+  "vendor": "Logitech",
+  "model": "G633 Gaming Headset",
+  "kind": "headset",
+  "usb": [
+   {
+    "id": "046D:0A5C",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "logitech-g635-gaming-headset": {
+  "vendor": "Logitech",
+  "model": "G635 Gaming Headset",
+  "kind": "headset",
+  "usb": [
+   {
+    "id": "046D:0A89",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "logitech-g703-hero-wireless-gaming-mouse": {
+  "vendor": "Logitech",
+  "model": "G703 HERO Wireless Gaming Mouse",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "046D:C090",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "logitech-g703-wireless-gaming-mouse": {
+  "vendor": "Logitech",
+  "model": "G703 Wireless Gaming Mouse",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "046D:C087",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "logitech-g733-gaming-headset": {
+  "vendor": "Logitech",
+  "model": "G733 Gaming Headset",
+  "kind": "headset",
+  "usb": [
+   {
+    "id": "046D:0AB5",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   },
+   {
+    "id": "046D:0AFE",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   },
+   {
+    "id": "046D:0B1F",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "logitech-g813-rgb-mechanical-gaming-keyboard": {
+  "vendor": "Logitech",
+  "model": "G813 RGB Mechanical Gaming Keyboard",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "046D:C232",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "logitech-g815-rgb-mechanical-gaming-keyboard": {
+  "vendor": "Logitech",
+  "model": "G815 RGB Mechanical Gaming Keyboard",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "046D:C33F",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "logitech-g900-wireless-gaming-mouse": {
+  "vendor": "Logitech",
+  "model": "G900 Wireless Gaming Mouse",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "046D:C081",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "logitech-g903-wireless-gaming-mouse": {
+  "vendor": "Logitech",
+  "model": "G903 Wireless Gaming Mouse",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "046D:C086",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   },
+   {
+    "id": "046D:C091",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "logitech-g910": {
+  "vendor": "Logitech",
+  "model": "G910",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "046D:C32B",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "046D:C335",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "logitech-g915-wireless-rgb-mechanical-gaming-keyboard": {
+  "vendor": "Logitech",
+  "model": "G915 Wireless RGB Mechanical Gaming Keyboard",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "046D:C33E",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   },
+   {
+    "id": "046D:C541",
+    "connection": "wired",
+    "stated": [],
+    "shared": true
+   }
+  ]
+ },
+ "logitech-g915tkl-wireless-rgb-mechanical-gaming-keyboard": {
+  "vendor": "Logitech",
+  "model": "G915TKL Wireless RGB Mechanical Gaming Keyboard",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "046D:C343",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   },
+   {
+    "id": "046D:C545",
+    "connection": "wired",
+    "stated": [],
+    "shared": true
+   }
+  ]
+ },
+ "logitech-g933-lightsync-headset": {
+  "vendor": "Logitech",
+  "model": "G933 Lightsync Headset",
+  "kind": "headset",
+  "usb": [
+   {
+    "id": "046D:0A5B",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "logitech-g935-gaming-headset": {
+  "vendor": "Logitech",
+  "model": "G935 Gaming Headset",
+  "kind": "headset",
+  "usb": [
+   {
+    "id": "046D:0A87",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "logitech-pro": {
+  "vendor": "Logitech",
+  "model": "Pro",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "046D:C339",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "roccat-burst-core": {
+  "vendor": "Roccat",
+  "model": "Burst Core",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1E7D:2DE6",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "roccat-burst-pro": {
+  "vendor": "Roccat",
+  "model": "Burst Pro",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1E7D:2DE1",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "roccat-kone-aimo": {
+  "vendor": "Roccat",
+  "model": "Kone Aimo",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1E7D:2E27",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "roccat-kone-aimo-16k": {
+  "vendor": "Roccat",
+  "model": "Kone Aimo 16K",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1E7D:2E2C",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "roccat-kone-pro": {
+  "vendor": "Roccat",
+  "model": "Kone Pro",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1E7D:2C88",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "roccat-kone-xp": {
+  "vendor": "Roccat",
+  "model": "Kone XP",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1E7D:2C8B",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "steelseries-aerox-3-cs2-dragon-lore-edition-wireless-wired": {
+  "vendor": "SteelSeries",
+  "model": "Aerox 3 CS2 Dragon Lore Edition Wireless Wired",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1038:187A",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "steelseries-aerox-3-wired": {
+  "vendor": "SteelSeries",
+  "model": "Aerox 3 Wired",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1038:1836",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "steelseries-aerox-3-wireless-wired": {
+  "vendor": "SteelSeries",
+  "model": "Aerox 3 Wireless Wired",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1038:183A",
+    "connection": "wired",
+    "stated": [
+     "receiver",
+     "wired"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "steelseries-aerox-5-wired": {
+  "vendor": "SteelSeries",
+  "model": "Aerox 5 Wired",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1038:1850",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "steelseries-aerox-5-wireless-wired": {
+  "vendor": "SteelSeries",
+  "model": "Aerox 5 Wireless Wired",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1038:1854",
+    "connection": "wired",
+    "stated": [
+     "receiver",
+     "wired"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "steelseries-aerox-9-wireless-wired": {
+  "vendor": "SteelSeries",
+  "model": "Aerox 9 Wireless Wired",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1038:185A",
+    "connection": "wired",
+    "stated": [
+     "wired"
+    ],
+    "shared": false
+   }
+  ]
+ },
+ "steelseries-apex-3-tkl": {
+  "vendor": "SteelSeries",
+  "model": "Apex 3 TKL",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "1038:1622",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "steelseries-apex-m750": {
+  "vendor": "SteelSeries",
+  "model": "Apex M750",
+  "kind": "keyboard",
+  "usb": [
+   {
+    "id": "1038:0616",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "steelseries-rival-100": {
+  "vendor": "SteelSeries",
+  "model": "Rival 100",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1038:1702",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "1038:170A",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "1038:170B",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "1038:170C",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "1038:1814",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "steelseries-rival-106": {
+  "vendor": "SteelSeries",
+  "model": "Rival 106",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1038:1816",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "steelseries-rival-110": {
+  "vendor": "SteelSeries",
+  "model": "Rival 110",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1038:1729",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "steelseries-rival-3": {
+  "vendor": "SteelSeries",
+  "model": "Rival 3",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1038:1824",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "1038:184C",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "steelseries-rival-300": {
+  "vendor": "SteelSeries",
+  "model": "Rival 300",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1038:1384",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "1038:1392",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "1038:1394",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "1038:1710",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "1038:1712",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "1038:1714",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "1038:1716",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "1038:1718",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "1038:171A",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   },
+   {
+    "id": "1038:171C",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "steelseries-rival-310": {
+  "vendor": "SteelSeries",
+  "model": "Rival 310",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1038:1720",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "steelseries-rival-310-cs-go-howl-edition": {
+  "vendor": "SteelSeries",
+  "model": "Rival 310 CS:GO Howl Edition",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1038:171E",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "steelseries-rival-310-pubg-edition": {
+  "vendor": "SteelSeries",
+  "model": "Rival 310 PUBG Edition",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1038:1736",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "steelseries-rival-5": {
+  "vendor": "SteelSeries",
+  "model": "Rival 5",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1038:183C",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "steelseries-sensei-310": {
+  "vendor": "SteelSeries",
+  "model": "Sensei 310",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1038:1722",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "steelseries-sensei-ten": {
+  "vendor": "SteelSeries",
+  "model": "Sensei TEN",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1038:1832",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ },
+ "steelseries-sensei-ten-cs-go-neon-rider-edition": {
+  "vendor": "SteelSeries",
+  "model": "Sensei TEN CS:GO Neon Rider Edition",
+  "kind": "mouse",
+  "usb": [
+   {
+    "id": "1038:1834",
+    "connection": "wired",
+    "stated": [],
+    "shared": false
+   }
+  ]
+ }
+}

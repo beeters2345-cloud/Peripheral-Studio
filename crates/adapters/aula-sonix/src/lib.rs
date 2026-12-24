@@ -11,8 +11,6 @@
 pub mod device;
 pub mod protocol;
 
-use std::sync::Mutex;
-
 use ps_core::{Adapter, Collection, Connection, DeviceInfo, Error, Identity, LightingModel, ProbeContext, Result};
 use ps_devices::{Definition, Protocol};
 use ps_hid::FeatureChannel;
@@ -21,8 +19,6 @@ pub use device::{FrameResult, Sonix, Timing};
 
 pub const OFFICIAL_APP: &str = "aula f75 max.exe";
 pub const CONFIG_PAGE: u16 = 0xFF13;
-
-pub static BUS: Mutex<()> = Mutex::new(());
 
 /// Definitions this adapter drives for one collection: SONiX models whose ids and product match.
 fn candidates(c: &Collection) -> Vec<&'static Definition> {

@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Popover, usePopover } from "./Popover";
 import { ChevronDown } from "./Icons";
+import { Select } from "./Controls";
 import type { Hex } from "../lighting/api";
 
 export function hexToRgb(h: Hex): [number, number, number] {
@@ -283,13 +284,10 @@ export function GradientEditor({ colors, onChange, min = 1, max = 8, allowEmpty 
           <button className="swatch add" disabled={colors.length <= (allowEmpty ? 0 : min)} onClick={() => onChange(colors.filter((_, k) => k !== i))} aria-label="Remove colour">−</button>
           <span className="muted small">{colors.length ? `${colors.length} colours` : "Spectrum"}</span>
         </div>
-        <select className="mini-select" value="" onChange={(e) => {
-          const p = PALETTES.find((x) => x.name === e.target.value);
+        <Select compact label="Palettes" value="" onChange={(name: string) => {
+          const p = PALETTES.find((x) => x.name === name);
           if (p && (p.colors.length || allowEmpty)) { onChange(p.colors.length ? [...p.colors] : []); setSel(0); }
-        }} aria-label="Palettes">
-          <option value="">Palettes…</option>
-          {PALETTES.filter((p) => p.colors.length || allowEmpty).map((p) => <option key={p.name} value={p.name}>{p.name}</option>)}
-        </select>
+        }} options={[{ value: "", label: "Palettes…" }, ...PALETTES.filter((p) => p.colors.length || allowEmpty).map((p) => ({ value: p.name, label: p.name }))]} />
       </div>
       {colors.length > 0 && <ColorPicker value={colors[i]} onChange={(c) => onChange(colors.map((x, k) => (k === i ? c : x)), false)} />}
     </div>

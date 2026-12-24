@@ -3,10 +3,13 @@ import { Pills } from "../components/Chrome";
 import { ChevronDown, More, Profiles } from "../components/Icons";
 import { DeviceArt } from "../devices/Illustrations";
 import { ProfileBar } from "../lighting/ProfileBar";
-import { LightingPage } from "./LightingPage";
+import { AdaptiveCard } from "../lighting/AdaptiveCard";
+import { CalibrationCard } from "../lighting/CalibrationCard";
+import { isMouse } from "../devices/DeviceCanvas";
+import { LightingPage, MessageLine } from "./LightingPage";
 import { StudioPage } from "./StudioPage";
-import { ModelChooser, PerformanceCard } from "../devices/PerformanceCard";
-import { CONNECTION_LABEL, hex4, type DeviceInfo } from "../types";
+import { ArrangementChooser, ModelChooser, PerformanceCard, TwinChooser } from "../devices/PerformanceCard";
+import { CONNECTION_LABEL, hex4, layoutKnowledge, type DeviceInfo } from "../types";
 
 /** Groups shown as cards on each page, in Synapse's order. Features not listed fall into "Other". */
 const GROUPS: Record<string, { title: string; prefix: string[] }[]> = {
@@ -36,13 +39,13 @@ function StaticProfile() {
   return (
     <>
       <Profiles size={18} color="var(--text-2)" />
-      <span className="tooltip" data-tip="Profiles for this device arrive in a later stage. Nothing is saved yet.">
+      <span className="tooltip" data-tip="This device has no profiles, because Peripheral Studio does not control it.">
         <button className="dropdown" disabled>
           <span>Default profile</span>
           <ChevronDown size={14} />
         </button>
       </span>
-      <span className="tooltip" data-tip="Profile actions for this device arrive in a later stage.">
+      <span className="tooltip" data-tip="There are no profile actions for this device.">
         <button className="iconbtn" disabled aria-label="Profile actions"><More /></button>
       </span>
     </>
@@ -52,6 +55,7 @@ function StaticProfile() {
 export function DevicePage({ device, page, onPage }: { device: DeviceInfo; page: string; onPage: (p: string) => void }) {
   // Chroma Studio fills the window like Razer's; it has no cards below it.
   if (device.layout && page === "studio") return <StudioPage />;
+  const known = layoutKnowledge(device);
   const editor = device.layout && page === "lighting";
   const features = device.capabilities.features.filter((f) => f.page === page);
   const groups = GROUPS[page] ?? [{ title: page, prefix: [""] }];
@@ -76,9 +80,18 @@ export function DevicePage({ device, page, onPage }: { device: DeviceInfo; page:
         </div>
       )}
       {(device.alternatives?.length ?? 0) > 0 && <div className="stack"><ModelChooser device={device} /></div>}
+      {(device.layout?.variants?.length ?? 0) > 1 && (editor || page === "about") && <div className="stack"><ArrangementChooser device={device} /></div>}
+      {device.twin && <div className="stack"><TwinChooser device={device} /></div>}
       {page === "performance" && dbMouse && device.identity.state === "confirmed" && <div className="stack"><PerformanceCard device={device} /></div>}
       {showArt && (
         <div className="illustration"><DeviceArt device={device} size="page" /></div>
+      )}
+      {device.layout && device.lighting && device.lighting.kind !== "monochrome" && page === "calibration" && (
+        <div className="stack">
+          <MessageLine />
+          <CalibrationCard />
+          {isMouse(device) && <AdaptiveCard />}
+        </div>
       )}
       {editor && <LightingPage onOpenStudio={() => onPage("studio")} />}
       <div className="stack">
@@ -98,6 +111,7 @@ export function DevicePage({ device, page, onPage }: { device: DeviceInfo; page:
               <dt>Firmware</dt><dd>{device.firmware ?? "Not read"}</dd>
               <dt>USB ids</dt><dd>{hex4(device.vid)}:{hex4(device.pid)}</dd>
               <dt>Connection</dt><dd>{CONNECTION_LABEL[device.connection]}</dd>
+              {known && <><dt>Drawing</dt><dd>{known.drawing}</dd><dt>Light positions</dt><dd>{known.lights}</dd></>}
             </dl>
           </Card>
         )}

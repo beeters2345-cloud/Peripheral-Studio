@@ -1,18 +1,21 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { appInfo } from "../backend";
-import { Card, FeatureRow } from "../components/Blocks";
+import { Card } from "../components/Blocks";
 import { Segmented, Toggle } from "../components/Controls";
-import { motionMode, setMotion, useMotionSetting, type MotionSetting } from "../motion";
+import { Collapse } from "../components/Motion";
+import { levelOf, setMotion, systemReduced, useMotionSettings, type MotionIntensity } from "../motion";
 import { api, type Settings as AppSettings } from "../lighting/api";
 import { invoke } from "@tauri-apps/api/core";
 import { hasBackend, listDevices, type AppInfo } from "../backend";
 import { UpdatesSettings } from "../updates/UpdateUI";
 import { shell, type ShellPrefs, type ShellState } from "../shell";
 import { Diagnostics } from "./Diagnostics";
+import { isTested } from "../types";
 
-export type SettingsTab = "general" | "updates" | "hardware" | "diagnostics" | "about";
+export type SettingsTab = "general" | "appearance" | "updates" | "hardware" | "diagnostics" | "about";
 export const SETTINGS_TABS: { id: SettingsTab; label: string }[] = [
   { id: "general", label: "General" },
+  { id: "appearance", label: "Appearance" },
   { id: "updates", label: "Updates" },
   { id: "hardware", label: "Hardware tests" },
   { id: "diagnostics", label: "Diagnostics" },
@@ -35,28 +38,43 @@ const GATED: { adapter: string; name: string; sends: string; output: string }[] 
   },
 ];
 
+/** Receiver permissions (ps-drivers receivers.rs), by maker. */
+const RECEIVERS: Record<string, string> = { "receiver-logitech": "Logitech", "receiver-asus": "ASUS", "receiver-corsair": "Corsair" };
+
+/** Devices without a definition that describe their own lights. */
+const isSelfDescribing = (a?: string | null) => !!a && (a.startsWith("lamparray-") || a.startsWith("laptop-"));
+
 function HardwareTests() {
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => { api.settings().then(setSettings).catch((e) => setError(String(e?.message ?? e))); }, []);
   const permitted = settings?.permitted ?? [];
-  // Models from the device database that use the shared Razer protocol: the connected ones, and
+  // Untested models from the device database with a lighting driver: the connected ones, and
   // any allowed earlier (so the permission can be withdrawn while the device is unplugged).
-  const [models, setModels] = useState<{ adapter: string; name: string; connected: boolean }[]>([]);
+  const [models, setModels] = useState<{ adapter: string; name: string; connected: boolean; razer: boolean }[]>([]);
+  // Makers whose wireless receivers can say what is paired: connected ones, or allowed earlier.
+  const [receivers, setReceivers] = useState<string[]>([]);
+  // Devices with the standard lighting interface: they describe themselves, so no model is listed.
+  const [standard, setStandard] = useState<{ adapter: string; name: string }[]>([]);
   useEffect(() => {
     if (!hasBackend()) return;
     Promise.all([listDevices(), invoke<{ id: string; vendor: string; model: string }[]>("device_database")])
       .then(([devices, db]) => {
         const shared = (a: string | null | undefined): a is string => !!a && !GATED.some((g) => g.adapter === a) && db.some((d) => d.id === a);
-        const seen = new Map<string, { adapter: string; name: string; connected: boolean }>();
+        const seen = new Map<string, { adapter: string; name: string; connected: boolean; razer: boolean }>();
         for (const d of devices) {
-          if (shared(d.adapter) && d.definition === d.adapter && d.vendor === "Razer") seen.set(d.adapter, { adapter: d.adapter, name: d.name, connected: true });
+          if (shared(d.adapter) && d.definition === d.adapter && (d.vendor === "Razer" || !!d.lighting) && !isTested(d)) seen.set(d.adapter, { adapter: d.adapter, name: d.name, connected: true, razer: d.vendor === "Razer" });
         }
         for (const a of settings?.permitted ?? []) {
           const d = db.find((x) => x.id === a);
-          if (d && shared(a) && !seen.has(a)) seen.set(a, { adapter: a, name: `${d.vendor} ${d.model}`, connected: false });
+          if (d && shared(a) && !seen.has(a)) seen.set(a, { adapter: a, name: `${d.vendor} ${d.model}`, connected: false, razer: d.vendor === "Razer" });
         }
         setModels([...seen.values()]);
+        const ids = [...devices.flatMap((d) => d.capabilities.features.map((f) => f.id)), ...(settings?.permitted ?? [])];
+        const lamps = new Map(devices.filter((d) => isSelfDescribing(d.adapter)).map((d) => [d.adapter!, d.name]));
+        for (const a of settings?.permitted ?? []) if (isSelfDescribing(a) && !lamps.has(a)) lamps.set(a, `${a.startsWith("laptop-") ? "Laptop lighting" : "Standard lighting device"} ${a.slice(-9).replace("-", ":").toUpperCase()} (not connected)`);
+        setStandard([...lamps].map(([adapter, name]) => ({ adapter, name })));
+        setReceivers([...new Set(ids.filter((id) => id in RECEIVERS))]);
       })
       .catch(() => setModels([]));
   }, [settings?.permitted]);
@@ -89,9 +107,35 @@ function HardwareTests() {
           <Card key={m.adapter} title={m.name} extra={<Toggle checked={on} disabled={!settings} onChange={(v) => set(m.adapter, v)} label={on ? "Allowed" : "Not allowed"} />}>
             <dl className="kv">
               <dt>Status</dt><dd>{on ? "Allowed and synchronised." : "Not allowed. Nothing is sent to the device."}{m.connected ? "" : " Not connected now."}</dd>
-              <dt>Tested</dt><dd>Not yet tested on this model. It uses the shared Razer protocol, built from documented commands.</dd>
-              <dt>Identity check</dt><dd>Reads the firmware version (a read-only query) before anything else is sent.</dd>
-              <dt>Output</dt><dd>Live lighting frames, which are not stored in the device. Sensitivity and polling rate change only when you press Apply on its Performance page.</dd>
+              <dt>Tested</dt><dd>Not yet tested on this model. {m.razer ? "It uses the shared Razer protocol, built from documented commands." : "It uses its maker's lighting commands as documented by open-source projects."}</dd>
+              <dt>Identity check</dt><dd>{m.razer ? "Reads the firmware version (a read-only query) before anything else is sent." : "Checks that the device has the documented lighting interface. A device without exactly that interface is left alone."}</dd>
+              <dt>Output</dt><dd>Live lighting frames, which are not stored in the device.{m.razer ? " Sensitivity and polling rate change only when you press Apply on its Performance page." : ""}</dd>
+            </dl>
+          </Card>
+        );
+      })}
+      {standard.map((m) => {
+        const on = permitted.includes(m.adapter);
+        return (
+          <Card key={m.adapter} title={m.name} extra={<Toggle checked={on} disabled={!settings} onChange={(v) => set(m.adapter, v)} label={on ? "Allowed" : "Not allowed"} />}>
+            <dl className="kv">
+              <dt>Status</dt><dd>{on ? "Allowed and synchronised." : "Not allowed. Nothing is sent to the device."}</dd>
+              <dt>Tested</dt><dd>Experimental: not yet tested on this device. It uses the standard interface behind Windows Dynamic Lighting.</dd>
+              <dt>Identity check</dt><dd>Asks the device how many lights it has and where they are. A device that does not follow the standard exactly is left alone.</dd>
+              <dt>Output</dt><dd>Live lighting frames, which are not stored in the device. It gets its own effect back when Sync is turned off.</dd>
+            </dl>
+          </Card>
+        );
+      })}
+      {receivers.map((r) => {
+        const on = permitted.includes(r);
+        return (
+          <Card key={r} title={`${RECEIVERS[r]} wireless receivers`} extra={<Toggle checked={on} disabled={!settings} onChange={(v) => set(r, v)} label={on ? "Allowed" : "Not allowed"} />}>
+            <dl className="kv">
+              <dt>Status</dt><dd>{on ? "Allowed. The devices the receiver names are shown on the dashboard." : "Not allowed. Nothing is sent to the receiver."}</dd>
+              <dt>Tested</dt><dd>Experimental: not yet tested on a real receiver.</dd>
+              <dt>Question</dt><dd>Asks which devices are paired, once each time the receiver is connected. It never pairs, unpairs or changes anything.</dd>
+              <dt>Lighting</dt><dd>Not available over the receiver yet. Use the device's cable for lighting.</dd>
             </dl>
           </Card>
         );
@@ -100,11 +144,10 @@ function HardwareTests() {
   );
 }
 
-const MOTION: { id: MotionSetting; label: string; title: string }[] = [
-  { id: "system", label: "Match Windows", title: "Follow Windows' Animation effects setting" },
-  { id: "full", label: "Full", title: "All interface transitions" },
-  { id: "reduced", label: "Reduced", title: "Fades only, no movement" },
-  { id: "off", label: "Off", title: "No interface animation" },
+const INTENSITY: { id: MotionIntensity; label: string; title: string }[] = [
+  { id: "minimal", label: "Minimal", title: "Fades only: nothing moves" },
+  { id: "standard", label: "Standard", title: "Short movements that show where things come from" },
+  { id: "enhanced", label: "Enhanced", title: "The same movements with more travel" },
 ];
 
 /** Start-up and tray: the login entry, a silent start, the close button and automatic restoring. */
@@ -144,22 +187,39 @@ function StartupCard() {
   );
 }
 
-function InterfaceCard() {
-  const setting = useMotionSetting();
-  const mode = motionMode(setting);
+/** Settings › Appearance: interface motion. Applied at once and kept on this computer. */
+function Appearance() {
+  const m = useMotionSettings();
+  const reduced = systemReduced();
+  const level = levelOf(m, reduced);
+  const row = (label: string, note: string, control: ReactNode) => (
+    <div className="setting-row">
+      <div className="setting-text"><span className="flabel">{label}</span><span className="fnote">{note}</span></div>
+      {control}
+    </div>
+  );
   return (
-    <Card title="Interface">
-      <div className="setting-row">
-        <div className="setting-text">
-          <span className="flabel">Animations</span>
-          <span className="fnote">
-            {setting === "system" ? `Windows currently asks for ${mode === "full" ? "full" : "reduced"} motion. ` : ""}
-            Only affects this window. Lighting effects keep their own speed.
-          </span>
-        </div>
-        <Segmented items={MOTION} value={setting} onChange={setMotion} />
-      </div>
-    </Card>
+    <div className="stack">
+      <Card title="Motion">
+        {row("Enable animations", "Off: pages, menus and controls change at once, with no transitions.",
+          <Toggle checked={m.enabled} onChange={(enabled) => setMotion({ enabled })} />)}
+        <Collapse open={m.enabled}>
+          <div className="setting-group">
+            {row("Animation intensity", INTENSITY.find((i) => i.id === m.intensity)!.title + ".",
+              <Segmented items={INTENSITY} value={m.intensity} onChange={(intensity) => setMotion({ intensity })} />)}
+            {row("Follow Windows' reduced motion setting",
+              level === "minimal" && m.intensity !== "minimal" ? "Windows' animation effects are off, so Minimal is used now. Turn this off to use your own choice."
+                : "When animation effects are turned off in Windows, Minimal is used.",
+              <Toggle checked={m.followSystem} onChange={(followSystem) => setMotion({ followSystem })} />)}
+          </div>
+        </Collapse>
+      </Card>
+      <Card title="Lighting is not affected">
+        <p className="card-desc" style={{ margin: 0 }}>
+          These settings change this window only. Lighting effects, Ambient Awareness, Chroma Studio and their previews keep their own speed.
+        </p>
+      </Card>
+    </div>
   );
 }
 
@@ -169,6 +229,7 @@ export function Settings({ tab }: { tab: SettingsTab }) {
     appInfo().then(setInfo).catch(() => setInfo(null));
   }, []);
 
+  if (tab === "appearance") return <Appearance />;
   if (tab === "hardware") return <HardwareTests />;
   if (tab === "diagnostics") return <Diagnostics />;
   if (tab === "updates") return <UpdatesSettings />;
@@ -177,13 +238,9 @@ export function Settings({ tab }: { tab: SettingsTab }) {
     return (
       <div className="stack">
         <StartupCard />
-        <Card title="Application">
-          <FeatureRow f={{ id: "app.language", page: "general", label: "Language", support: "not_implemented", note: "English only for now." }} />
-        </Card>
-        <InterfaceCard />
         <Card title="Privacy">
           <p style={{ color: "var(--text-2)", lineHeight: 1.5, margin: 0 }}>
-            Peripheral Studio has no account and stores profiles on this computer only. Its only internet access is the update check: it downloads release information and updates from GitHub, and sends nothing about you or your devices (Settings › Updates can turn automatic checks off). Ambient Awareness samples the screen in memory, only while an ambient effect is running, and never saves or transmits it.
+            Peripheral Studio has no account and stores profiles on this computer only. It uses the internet for two things. The update check downloads release information and updates from GitHub (Settings › Updates can turn automatic checks off). The Community tab downloads the package list, and the packages you install, from GitHub once you have opened it. Neither sends anything about you or your devices. Ambient Awareness samples the screen in memory, only while an ambient effect is running, and never saves or transmits it.
           </p>
         </Card>
       </div>
@@ -195,7 +252,7 @@ export function Settings({ tab }: { tab: SettingsTab }) {
         <dl className="kv">
           <dt>Version</dt><dd>{info?.version ?? "Unknown (no backend)"}{info?.beta_platform ? ` (${info.platform === "macos" ? "macOS" : "Linux"} beta)` : ""}</dd>
           {info?.data_dir && <><dt>Settings folder</dt><dd>{info.data_dir}</dd></>}
-          {info?.extension_api != null && <><dt>Extensions</dt><dd>Extension API {info.extension_api}. Community extensions are planned; installed ones are kept in {info.extensions_dir} across updates. Extensions never run code in this version.</dd></>}
+          {info?.extension_api != null && <><dt>Extensions</dt><dd>Extension API {info.extension_api}. Community packages are kept in {info.extensions_dir} across updates. They cannot run code on this computer.</dd></>}
           {info?.migration_error && <><dt>Settings upgrade</dt><dd className="upd-err">{info.migration_error}</dd></>}
           <dt>Licence</dt><dd>Apache License 2.0</dd>
           <dt>Third-party software</dt><dd>Listed in THIRD_PARTY_NOTICES.md, shipped with the app.</dd>
@@ -203,7 +260,7 @@ export function Settings({ tab }: { tab: SettingsTab }) {
       </Card>
       <Card title="Trademarks">
         <p style={{ color: "var(--text-2)", lineHeight: 1.5, margin: 0 }}>
-          AULA, Razer and ASUS are trademarks of their owners. Peripheral Studio is an independent project and is not affiliated with or endorsed by them. Device names are used only to identify compatible hardware.
+          Product and company names, such as AULA, Razer and ASUS, are trademarks of their owners. Peripheral Studio is an independent project and is not affiliated with or endorsed by them. Device names are used only to identify compatible hardware.
         </p>
       </Card>
     </div>

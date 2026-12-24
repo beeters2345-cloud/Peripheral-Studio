@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://beeters2345-cloud.github.io/Peripheral-Studio-Community/schemas/compatibility-report.schema.json",
+  "title": "Compatibility report",
+  "description": "What an owner saw when Peripheral Studio lit their device, saved by the app after \"Test this device\". It names the model, never the unit or its owner. Read by ps_extensions::compat. A report never changes a device's status by itself.",
+  "type": "object",
+  "required": ["format", "appVersion", "platform", "date", "device", "answers", "outcome"],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": "peripheral-studio-compat/1" },
+    "appVersion": { "type": "string" },
+    "platform": { "enum": ["windows", "linux", "macos"] },
+    "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "device": {
+      "type": "object",
+      "required": ["name", "driver", "usb", "connection", "lights"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "definition": { "type": "string", "description": "Device definition id, when the model has one." },
+        "driver": { "type": "string" },
+        "usb": { "type": "string", "pattern": "^[0-9A-Fa-f]{4}:[0-9A-Fa-f]{4}$" },
+        "connection": { "enum": ["wired", "receiver", "bluetooth"] },
+        "firmware": { "type": "string" },
+        "interfaces": { "type": "array", "items": { "type": "string" } },
+        "arrangement": { "type": "string", "description": "Regional arrangement the drawing used, when the model has several (ANSI, ISO, ABNT2, JIS)." },
+        "lights": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "answers": {
+      "type": "array", "minItems": 1, "maxItems": 2000,
+      "items": { "oneOf": [
+        { "type": "object", "required": ["step", "ok"], "additionalProperties": false, "properties": { "step": { "const": "dark" }, "ok": { "type": "boolean" } } },
+        { "type": "object", "required": ["step", "led", "key", "seen"], "additionalProperties": false, "properties": { "step": { "const": "light" }, "led": { "type": "integer", "minimum": 0 }, "key": { "type": "string" }, "seen": { "enum": ["this", "another", "nothing", "several"] } } },
+        { "type": "object", "required": ["step", "sent", "seen"], "additionalProperties": false, "properties": { "step": { "const": "colour" }, "sent": { "enum": ["red", "green", "blue", "white"] }, "seen": { "enum": ["red", "green", "blue", "white", "other"] } } },
+        { "type": "object", "required": ["step", "seen"], "additionalProperties": false, "properties": { "step": { "const": "returned" }, "seen": { "enum": ["yes", "after_replug", "no"] } } }
+      ] }
+    },
+    "notes": { "type": "string", "maxLength": 1000 },
+    "outcome": { "enum": ["problem", "incomplete", "first_light", "full_map"], "description": "Follows from the answers." }
+  }
+}

@@ -147,10 +147,10 @@ export function ZoneCanvas({
         const preview = !!rect && inRect(k, rect);
         const isHover = hover === k.led;
         return (
-          <g key={k.id} opacity={dimUnlit && !isOut ? 0.45 : 1} pointerEvents="none">
+          <g key={k.id} className="zone" opacity={dimUnlit && !isOut ? 0.45 : 1} pointerEvents="none">
             {shape(k, 0, { fill: c ?? "#29292d", stroke: c ? "#00000055" : "#46464b", strokeWidth: 0.4, opacity: c ? 0.95 : 1 })}
-            {(isOut || preview || isHover) && shape(k, pad ? 1.6 : 1.1, {
-              fill: "none", stroke: "#ffffff", strokeWidth: isOut ? 0.8 : 0.6, strokeDasharray: isOut ? undefined : "1.6 1.2",
+            {(mode !== "none" || isOut) && shape(k, pad ? 1.6 : 1.1, {
+              fill: "none", stroke: "#ffffff", strokeWidth: 0.8, className: `zring${isOut ? " on" : preview ? " near" : isHover ? " over" : ""}`,
             })}
             <title>{k.label}</title>
           </g>

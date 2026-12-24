@@ -1,0 +1,20 @@
+{
+  "id": "old",
+  "name": "Old",
+  "adapter": "razer-naga-pro",
+  "modified": 1,
+  "lighting": {
+    "source": "hardware",
+    "hardware": null,
+    "studio": null,
+    "lights_on": true,
+    "switch_off": {
+      "display_off": false,
+      "idle": false,
+      "idle_minutes": 5,
+      "battery": false,
+      "battery_brightness": 50,
+      "battery_idle_minutes": 1
+    }
+  }
+}

@@ -6,6 +6,722 @@ Every product in Peripheral Studio's device database, with the facts it is built
 
 Generated definitions are rebuilt from those files by `tools/devices/gen_razer.py` and `tools/devices/gen_aula.py`.
 
+## ASUS Gladius II Origin
+
+| | |
+|---|---|
+| Database id | `asus-gladius-ii-origin` |
+| Kind | Mouse |
+| USB ids | `0B05:1845` Wired; `0B05:1877` Wired |
+| Protocol | Experimental direct colour, driver `asus_mouse` on interface 2 (FF01:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## ASUS Gladius II PNK LTD
+
+| | |
+|---|---|
+| Database id | `asus-gladius-ii-pnk-ltd` |
+| Kind | Mouse |
+| USB ids | `0B05:18CD` Wired |
+| Protocol | Experimental direct colour, driver `asus_mouse` on interface 2 (FF01:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## ASUS ROG AURA Terminal
+
+| | |
+|---|---|
+| Database id | `asus-rog-aura-terminal` |
+| Kind | Accessory |
+| USB ids | `0B05:1889` Wired |
+| Protocol | Experimental direct colour, driver `asus_terminal` on interface 65535 (0000:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## ASUS ROG Balteus
+
+| | |
+|---|---|
+| Database id | `asus-rog-balteus` |
+| Kind | Mousepad |
+| USB ids | `0B05:1891` Wired |
+| Protocol | Experimental direct colour, driver `asus_mat` on interface 65535 (FF06:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## ASUS ROG Balteus Qi
+
+| | |
+|---|---|
+| Database id | `asus-rog-balteus-qi` |
+| Kind | Mousepad |
+| USB ids | `0B05:1890` Wired |
+| Protocol | Experimental direct colour, driver `asus_mat` on interface 65535 (FF06:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## ASUS ROG Chakram
+
+| | |
+|---|---|
+| Database id | `asus-rog-chakram` |
+| Kind | Mouse |
+| USB ids | `0B05:18E3` Wired; `0B05:18E5` Receiver |
+| Protocol | Experimental direct colour, driver `asus_mouse` on interface 0 (FF01:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## ASUS ROG Chakram Core
+
+| | |
+|---|---|
+| Database id | `asus-rog-chakram-core` |
+| Kind | Mouse |
+| USB ids | `0B05:1958` Wired |
+| Protocol | Experimental direct colour, driver `asus_mouse` on interface 0 (FF01:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## ASUS ROG Chakram X
+
+| | |
+|---|---|
+| Database id | `asus-rog-chakram-x` |
+| Kind | Mouse |
+| USB ids | `0B05:1A18` Wired; `0B05:1A1A` Receiver |
+| Protocol | Experimental direct colour, driver `asus_mouse_direct` on interface 0 (FF01:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## ASUS ROG Falchion
+
+| | |
+|---|---|
+| Database id | `asus-rog-falchion` |
+| Kind | Keyboard |
+| USB ids | `0B05:193C` Wired; `0B05:193E` Receiver |
+| Protocol | Experimental direct colour, driver `asus_keys` on interface 1 (FF00:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## ASUS ROG Gladius II Core
+
+| | |
+|---|---|
+| Database id | `asus-rog-gladius-ii-core` |
+| Kind | Mouse |
+| USB ids | `0B05:18DD` Wired |
+| Protocol | Experimental direct colour, driver `asus_mouse` on interface 0 (FF01:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## ASUS ROG Keris
+
+| | |
+|---|---|
+| Database id | `asus-rog-keris` |
+| Kind | Mouse |
+| USB ids | `0B05:195C` Wired; `0B05:195E` Wired; `0B05:1960` Receiver |
+| Protocol | Experimental direct colour, driver `asus_mouse` on interface 0 (FF01:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## ASUS ROG Keris Wireless Aimpoint
+
+| | |
+|---|---|
+| Database id | `asus-rog-keris-wireless-aimpoint` |
+| Kind | Mouse |
+| USB ids | `0B05:1A66` Wired; `0B05:1A68` Receiver |
+| Protocol | Experimental direct colour, driver `asus_mouse_direct` on interface 0 (FF01:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## ASUS ROG Pugio
+
+| | |
+|---|---|
+| Database id | `asus-rog-pugio` |
+| Kind | Mouse |
+| USB ids | `0B05:1846` Wired |
+| Protocol | Experimental direct colour, driver `asus_mouse` on interface 2 (FF01:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## ASUS ROG Pugio II
+
+| | |
+|---|---|
+| Database id | `asus-rog-pugio-ii` |
+| Kind | Mouse |
+| USB ids | `0B05:1906` Wired; `0B05:1908` Receiver |
+| Protocol | Experimental direct colour, driver `asus_mouse` on interface 0 (FF01:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## ASUS ROG Spatha X
+
+| | |
+|---|---|
+| Database id | `asus-rog-spatha-x` |
+| Kind | Mouse |
+| USB ids | `0B05:1977` Wired; `0B05:1979` Receiver |
+| Protocol | Experimental direct colour, driver `asus_mouse_direct` on interface 0 (FF01:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## ASUS ROG Strix Flare
+
+| | |
+|---|---|
+| Database id | `asus-rog-strix-flare` |
+| Kind | Keyboard |
+| USB ids | `0B05:1875` Wired |
+| Protocol | Experimental direct colour, driver `asus_keys` on interface 1 (FF00:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## ASUS ROG Strix Flare COD
+
+| | |
+|---|---|
+| Database id | `asus-rog-strix-flare-cod` |
+| Kind | Keyboard |
+| USB ids | `0B05:18AF` Wired |
+| Protocol | Experimental direct colour, driver `asus_keys` on interface 1 (FF00:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## ASUS ROG Strix Flare PNK LTD
+
+| | |
+|---|---|
+| Database id | `asus-rog-strix-flare-pnk-ltd` |
+| Kind | Keyboard |
+| USB ids | `0B05:18CF` Wired |
+| Protocol | Experimental direct colour, driver `asus_keys` on interface 1 (FF00:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## ASUS ROG Strix Impact II
+
+| | |
+|---|---|
+| Database id | `asus-rog-strix-impact-ii` |
+| Kind | Mouse |
+| USB ids | `0B05:18E1` Wired; `0B05:1947` Wired; `0B05:1949` Receiver |
+| Protocol | Experimental direct colour, driver `asus_mouse` on interface 0 (FF01:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## ASUS ROG Strix Impact II Electro Punk
+
+| | |
+|---|---|
+| Database id | `asus-rog-strix-impact-ii-electro-punk` |
+| Kind | Mouse |
+| USB ids | `0B05:1956` Wired |
+| Protocol | Experimental direct colour, driver `asus_mouse` on interface 0 (FF01:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## ASUS ROG Strix Impact II Moonlight White
+
+| | |
+|---|---|
+| Database id | `asus-rog-strix-impact-ii-moonlight-white` |
+| Kind | Mouse |
+| USB ids | `0B05:19D2` Wired |
+| Protocol | Experimental direct colour, driver `asus_mouse` on interface 0 (FF01:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## ASUS ROG Strix Impact III
+
+| | |
+|---|---|
+| Database id | `asus-rog-strix-impact-iii` |
+| Kind | Mouse |
+| USB ids | `0B05:1A88` Wired |
+| Protocol | Experimental direct colour, driver `asus_mouse_direct` on interface 0 (FF01:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## ASUS ROG Strix Scope
+
+| | |
+|---|---|
+| Database id | `asus-rog-strix-scope` |
+| Kind | Keyboard |
+| USB ids | `0B05:18F8` Wired |
+| Protocol | Experimental direct colour, driver `asus_keys` on interface 1 (FF00:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## ASUS ROG Strix Scope NX TKL Moonlight White
+
+| | |
+|---|---|
+| Database id | `asus-rog-strix-scope-nx-tkl-moonlight-white` |
+| Kind | Keyboard |
+| USB ids | `0B05:19D0` Wired |
+| Protocol | Experimental direct colour, driver `asus_keys` on interface 1 (FF00:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+- Keys the light map does not list (PrtSc, ScrLk, Pause) are drawn unlit.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## ASUS ROG Strix Scope RX
+
+| | |
+|---|---|
+| Database id | `asus-rog-strix-scope-rx` |
+| Kind | Keyboard |
+| USB ids | `0B05:1951` Wired |
+| Protocol | Experimental direct colour, driver `asus_keys` on interface 1 (FF00:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## ASUS ROG Strix Scope RX TKL
+
+| | |
+|---|---|
+| Database id | `asus-rog-strix-scope-rx-tkl` |
+| Kind | Keyboard |
+| USB ids | `0B05:1A05` Wired; `0B05:1A07` Wired |
+| Protocol | Experimental direct colour, driver `asus_keys` on interface 1 (FF00:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## ASUS ROG Strix Scope TKL
+
+| | |
+|---|---|
+| Database id | `asus-rog-strix-scope-tkl` |
+| Kind | Keyboard |
+| USB ids | `0B05:190C` Wired |
+| Protocol | Experimental direct colour, driver `asus_keys` on interface 1 (FF00:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+- Keys the light map does not list (PrtSc, ScrLk, Pause) are drawn unlit.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## ASUS ROG Strix Scope TKL PNK LTD
+
+| | |
+|---|---|
+| Database id | `asus-rog-strix-scope-tkl-pnk-ltd` |
+| Kind | Keyboard |
+| USB ids | `0B05:1954` Wired |
+| Protocol | Experimental direct colour, driver `asus_keys` on interface 1 (FF00:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+- Keys the light map does not list (PrtSc, ScrLk, Pause) are drawn unlit.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## ASUS ROG Throne
+
+| | |
+|---|---|
+| Database id | `asus-rog-throne` |
+| Kind | Accessory |
+| USB ids | `0B05:18D9` Wired |
+| Protocol | Experimental direct colour, driver `asus_stand` on interface 0 (0000:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## ASUS ROG Throne QI
+
+| | |
+|---|---|
+| Database id | `asus-rog-throne-qi` |
+| Kind | Accessory |
+| USB ids | `0B05:18C5` Wired |
+| Protocol | Experimental direct colour, driver `asus_stand` on interface 0 (0000:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## ASUS Strix Impact
+
+| | |
+|---|---|
+| Database id | `asus-strix-impact` |
+| Kind | Mouse |
+| USB ids | `0B05:1847` Wired |
+| Protocol | Experimental direct colour, driver `asus_mouse` on interface 2 (FF01:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
 ## ASUS TUF Gaming A14 keyboard (FA401)
 
 | | |
@@ -25,6 +741,29 @@ Known limitations:
 Sources:
 
 - research/asus-tuf-a14.md (Peripheral Studio research)
+
+## ASUS TUF GAMING M3 (Gen II)
+
+| | |
+|---|---|
+| Database id | `asus-tuf-gaming-m3-gen-ii` |
+| Kind | Mouse |
+| USB ids | `0B05:1A9B` Wired |
+| Protocol | Experimental direct colour, driver `asus_mouse` on interface 2 (FF01:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
 
 ## AULA F108
 
@@ -457,6 +1196,2353 @@ Sources:
 - https://github.com/sprinterz5/bloody-w95-linux @ 8deb874 (MIT): ids, model id, LED map made on hardware, volatile direct mode (MIT (facts only))
 - OpenRGB Controllers/A4TechController/BloodyMouseController @ 0589517e (facts only: ids, usage, LED numbers per zone) (GPL-2.0 (facts only, no code))
 
+## Cooler Master MM711
+
+| | |
+|---|---|
+| Database id | `cooler-master-mm711` |
+| Kind | Mouse |
+| USB ids | `2516:0101` Wired |
+| Protocol | Experimental direct colour, driver `cooler_master_mm711` on interface 1 (FF00:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair Dark Core RGB Pro SE
+
+| | |
+|---|---|
+| Database id | `corsair-dark-core-rgb-pro-se` |
+| Kind | Mouse |
+| USB ids | `1B1C:1B7E` Wired; `1B1C:1B7F` Receiver |
+| Protocol | Experimental direct colour, driver `corsair_bragi` on interface 1 (FF42:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair Glaive RGB
+
+| | |
+|---|---|
+| Database id | `corsair-glaive-rgb` |
+| Kind | Mouse |
+| USB ids | `1B1C:1B34` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_mouse` on interface 1 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair Glaive RGB PRO
+
+| | |
+|---|---|
+| Database id | `corsair-glaive-rgb-pro` |
+| Kind | Mouse |
+| USB ids | `1B1C:1B74` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_mouse` on interface 1 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair Harpoon RGB
+
+| | |
+|---|---|
+| Database id | `corsair-harpoon-rgb` |
+| Kind | Mouse |
+| USB ids | `1B1C:1B3C` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_mouse` on interface 1 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair Harpoon RGB PRO
+
+| | |
+|---|---|
+| Database id | `corsair-harpoon-rgb-pro` |
+| Kind | Mouse |
+| USB ids | `1B1C:1B75` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_mouse` on interface 1 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair Harpoon Wireless
+
+| | |
+|---|---|
+| Database id | `corsair-harpoon-wireless` |
+| Kind | Mouse |
+| USB ids | `1B1C:1B5E` Wired |
+| Protocol | Experimental direct colour, driver `corsair_bragi` on interface 1 (FF42:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair Ironclaw RGB
+
+| | |
+|---|---|
+| Database id | `corsair-ironclaw-rgb` |
+| Kind | Mouse |
+| USB ids | `1B1C:1B5D` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_mouse` on interface 1 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair Ironclaw Wireless
+
+| | |
+|---|---|
+| Database id | `corsair-ironclaw-wireless` |
+| Kind | Mouse |
+| USB ids | `1B1C:1B4C` Wired |
+| Protocol | Experimental direct colour, driver `corsair_bragi` on interface 1 (FF42:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair Ironclaw Wireless SE
+
+| | |
+|---|---|
+| Database id | `corsair-ironclaw-wireless-se` |
+| Kind | Mouse |
+| USB ids | `1B1C:2B00` Receiver; `1B1C:2B32` Wired |
+| Protocol | Experimental direct colour, driver `corsair_bragi` on interface 1 (FF42:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair K100 MX Red
+
+| | |
+|---|---|
+| Database id | `corsair-k100-mx-red` |
+| Kind | Keyboard |
+| USB ids | `1B1C:1B7C` Wired; `1B1C:1B7D` Wired; `1B1C:1BC5` Wired |
+| Protocol | Experimental direct colour, driver `corsair_bragi` on interface 1 (FF42:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair K55 RGB PRO XT
+
+| | |
+|---|---|
+| Database id | `corsair-k55-rgb-pro-xt` |
+| Kind | Keyboard |
+| USB ids | `1B1C:1BA1` Wired |
+| Protocol | Experimental direct colour, driver `corsair_bragi` on interface 1 (FF42:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair K57 RGB
+
+| | |
+|---|---|
+| Database id | `corsair-k57-rgb` |
+| Kind | Keyboard |
+| USB ids | `1B1C:1B62` Receiver; `1B1C:1B6E` Wired |
+| Protocol | Experimental direct colour, driver `corsair_bragi` on interface 1 (FF42:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair K60 RGB PRO
+
+| | |
+|---|---|
+| Database id | `corsair-k60-rgb-pro` |
+| Kind | Keyboard |
+| USB ids | `1B1C:1BA0` Wired |
+| Protocol | Experimental direct colour, driver `corsair_bragi` on interface 1 (FF42:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair K60 RGB PRO Low Profile
+
+| | |
+|---|---|
+| Database id | `corsair-k60-rgb-pro-low-profile` |
+| Kind | Keyboard |
+| USB ids | `1B1C:1BAD` Wired |
+| Protocol | Experimental direct colour, driver `corsair_bragi` on interface 1 (FF42:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair K60 RGB PRO SE
+
+| | |
+|---|---|
+| Database id | `corsair-k60-rgb-pro-se` |
+| Kind | Keyboard |
+| USB ids | `1B1C:1B8D` Wired |
+| Protocol | Experimental direct colour, driver `corsair_bragi` on interface 1 (FF42:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair K65 LUX RGB
+
+| | |
+|---|---|
+| Database id | `corsair-k65-lux-rgb` |
+| Kind | Keyboard |
+| USB ids | `1B1C:1B37` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_keyboard` on interface 1 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair K65 RGB
+
+| | |
+|---|---|
+| Database id | `corsair-k65-rgb` |
+| Kind | Keyboard |
+| USB ids | `1B1C:1B17` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_keyboard` on interface 1 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair K65 RGB RAPIDFIRE
+
+| | |
+|---|---|
+| Database id | `corsair-k65-rgb-rapidfire` |
+| Kind | Keyboard |
+| USB ids | `1B1C:1B39` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_keyboard` on interface 1 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair K68 RED
+
+| | |
+|---|---|
+| Database id | `corsair-k68-red` |
+| Kind | Keyboard |
+| USB ids | `1B1C:1B3F` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_keyboard` on interface 1 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair K68 RED SHADOW
+
+| | |
+|---|---|
+| Database id | `corsair-k68-red-shadow` |
+| Kind | Keyboard |
+| USB ids | `1B1C:1BA5` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_keyboard` on interface 1 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair K68 RGB
+
+| | |
+|---|---|
+| Database id | `corsair-k68-rgb` |
+| Kind | Keyboard |
+| USB ids | `1B1C:1B4F` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_keyboard` on interface 1 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair K70 LUX
+
+| | |
+|---|---|
+| Database id | `corsair-k70-lux` |
+| Kind | Keyboard |
+| USB ids | `1B1C:1B33` Wired; `1B1C:1B36` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_keyboard` on interface 1 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair K70 PRO OPX White
+
+| | |
+|---|---|
+| Database id | `corsair-k70-pro-opx-white` |
+| Kind | Keyboard |
+| USB ids | `1B1C:1BD4` Wired |
+| Protocol | Experimental direct colour, driver `corsair_bragi` on interface 1 (FF42:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair K70 RGB
+
+| | |
+|---|---|
+| Database id | `corsair-k70-rgb` |
+| Kind | Keyboard |
+| USB ids | `1B1C:1B13` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_keyboard` on interface 1 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair K70 RGB MK.2
+
+| | |
+|---|---|
+| Database id | `corsair-k70-rgb-mk-2` |
+| Kind | Keyboard |
+| USB ids | `1B1C:1B49` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_keyboard` on interface 1 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair K70 RGB MK.2 Low Profile
+
+| | |
+|---|---|
+| Database id | `corsair-k70-rgb-mk-2-low-profile` |
+| Kind | Keyboard |
+| USB ids | `1B1C:1B55` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_keyboard` on interface 1 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair K70 RGB MK.2 SE
+
+| | |
+|---|---|
+| Database id | `corsair-k70-rgb-mk-2-se` |
+| Kind | Keyboard |
+| USB ids | `1B1C:1B6B` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_keyboard` on interface 1 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair K70 RGB PRO
+
+| | |
+|---|---|
+| Database id | `corsair-k70-rgb-pro` |
+| Kind | Keyboard |
+| USB ids | `1B1C:1BB3` Wired; `1B1C:1BC4` Wired |
+| Protocol | Experimental direct colour, driver `corsair_bragi` on interface 1 (FF42:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair K70 RGB RAPIDFIRE
+
+| | |
+|---|---|
+| Database id | `corsair-k70-rgb-rapidfire` |
+| Kind | Keyboard |
+| USB ids | `1B1C:1B38` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_keyboard` on interface 1 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair K95 RGB
+
+| | |
+|---|---|
+| Database id | `corsair-k95-rgb` |
+| Kind | Keyboard |
+| USB ids | `1B1C:1B11` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_keyboard` on interface 1 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair K95 RGB PLATINUM
+
+| | |
+|---|---|
+| Database id | `corsair-k95-rgb-platinum` |
+| Kind | Keyboard |
+| USB ids | `1B1C:1B2D` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_keyboard` on interface 1 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair K95 RGB PLATINUM SE
+
+| | |
+|---|---|
+| Database id | `corsair-k95-rgb-platinum-se` |
+| Kind | Keyboard |
+| USB ids | `1B1C:1B82` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_keyboard` on interface 1 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair Katar Pro
+
+| | |
+|---|---|
+| Database id | `corsair-katar-pro` |
+| Kind | Mouse |
+| USB ids | `1B1C:1B93` Wired; `1B1C:1B94` Receiver; `1B1C:1BAE` Wired |
+| Protocol | Experimental direct colour, driver `corsair_bragi` on interface 1 (FF42:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair Katar Pro V2
+
+| | |
+|---|---|
+| Database id | `corsair-katar-pro-v2` |
+| Kind | Mouse |
+| USB ids | `1B1C:1BBA` Wired |
+| Protocol | Experimental direct colour, driver `corsair_bragi` on interface 1 (FF42:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair Katar Pro XT
+
+| | |
+|---|---|
+| Database id | `corsair-katar-pro-xt` |
+| Kind | Mouse |
+| USB ids | `1B1C:1BAC` Wired |
+| Protocol | Experimental direct colour, driver `corsair_bragi` on interface 1 (FF42:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair M55 RGB PRO
+
+| | |
+|---|---|
+| Database id | `corsair-m55-rgb-pro` |
+| Kind | Mouse |
+| USB ids | `1B1C:1B70` Wired |
+| Protocol | Experimental direct colour, driver `corsair_bragi` on interface 1 (FF42:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair M65
+
+| | |
+|---|---|
+| Database id | `corsair-m65` |
+| Kind | Mouse |
+| USB ids | `1B1C:1B12` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_mouse` on interface 1 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair M65 PRO
+
+| | |
+|---|---|
+| Database id | `corsair-m65-pro` |
+| Kind | Mouse |
+| USB ids | `1B1C:1B2E` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_mouse` on interface 1 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair M65 RGB Elite
+
+| | |
+|---|---|
+| Database id | `corsair-m65-rgb-elite` |
+| Kind | Mouse |
+| USB ids | `1B1C:1B5A` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_mouse` on interface 1 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair M65 RGB Ultra Wired
+
+| | |
+|---|---|
+| Database id | `corsair-m65-rgb-ultra-wired` |
+| Kind | Mouse |
+| USB ids | `1B1C:1B9E` Wired |
+| Protocol | Experimental direct colour, driver `corsair_bragi` on interface 1 (FF42:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair M65 RGB Ultra Wireless
+
+| | |
+|---|---|
+| Database id | `corsair-m65-rgb-ultra-wireless` |
+| Kind | Mouse |
+| USB ids | `1B1C:1BB5` Wired; `1B1C:1BD6` Wired |
+| Protocol | Experimental direct colour, driver `corsair_bragi` on interface 1 (FF42:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair M75
+
+| | |
+|---|---|
+| Database id | `corsair-m75-gaming-mouse` |
+| Kind | Mouse |
+| USB ids | `1B1C:1BF0` Wired |
+| Protocol | Experimental direct colour, driver `corsair_bragi` on interface 1 (FF42:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair M75 Wireless
+
+| | |
+|---|---|
+| Database id | `corsair-m75-wireless` |
+| Kind | Mouse |
+| USB ids | `1B1C:1BDC` Receiver; `1B1C:1BF1` Wired; `1B1C:2B08` Wired |
+| Protocol | Experimental direct colour, driver `corsair_bragi` on interface 1 (FF42:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair MM700
+
+| | |
+|---|---|
+| Database id | `corsair-mm700` |
+| Kind | Mousepad |
+| USB ids | `1B1C:1B9B` Wired |
+| Protocol | Experimental direct colour, driver `corsair_bragi` on interface 1 (FF42:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair MM700 3XL
+
+| | |
+|---|---|
+| Database id | `corsair-mm700-3xl` |
+| Kind | Mousepad |
+| USB ids | `1B1C:1BC9` Wired |
+| Protocol | Experimental direct colour, driver `corsair_bragi` on interface 1 (FF42:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair MM800 RGB Polaris
+
+| | |
+|---|---|
+| Database id | `corsair-mm800-rgb-polaris` |
+| Kind | Mousepad |
+| USB ids | `1B1C:1B3B` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_strip` on interface 65535 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair Nightsword
+
+| | |
+|---|---|
+| Database id | `corsair-nightsword` |
+| Kind | Mouse |
+| USB ids | `1B1C:1B5C` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_mouse` on interface 1 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair Scimitar Elite RGB
+
+| | |
+|---|---|
+| Database id | `corsair-scimitar-elite-rgb` |
+| Kind | Mouse |
+| USB ids | `1B1C:1B8B` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_mouse` on interface 1 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair Scimitar PRO RGB
+
+| | |
+|---|---|
+| Database id | `corsair-scimitar-pro-rgb` |
+| Kind | Mouse |
+| USB ids | `1B1C:1B3E` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_mouse` on interface 1 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair Scimitar RGB
+
+| | |
+|---|---|
+| Database id | `corsair-scimitar-rgb` |
+| Kind | Mouse |
+| USB ids | `1B1C:1B1E` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_mouse` on interface 1 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair ST100 RGB
+
+| | |
+|---|---|
+| Database id | `corsair-st100-rgb` |
+| Kind | Accessory |
+| USB ids | `1B1C:0A34` Wired; `1B1C:0A36` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_strip` on interface 65535 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair Strafe
+
+| | |
+|---|---|
+| Database id | `corsair-strafe` |
+| Kind | Keyboard |
+| USB ids | `1B1C:1B20` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_keyboard` on interface 1 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair Strafe MK.2
+
+| | |
+|---|---|
+| Database id | `corsair-strafe-mk-2` |
+| Kind | Keyboard |
+| USB ids | `1B1C:1B48` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_keyboard` on interface 1 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair Strafe Red
+
+| | |
+|---|---|
+| Database id | `corsair-strafe-red` |
+| Kind | Keyboard |
+| USB ids | `1B1C:1B44` Wired |
+| Protocol | Experimental direct colour, driver `corsair_legacy_keyboard` on interface 1 (FFC2:0004) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair Void Pro USB
+
+| | |
+|---|---|
+| Database id | `corsair-void-pro-usb` |
+| Kind | Accessory |
+| USB ids | `1B1C:0A17` Wired; `1B1C:0A1D` Wired |
+| Protocol | Experimental direct colour, driver `corsair_void` on interface 65535 (FFC5:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Corsair Void Pro Wireless
+
+| | |
+|---|---|
+| Database id | `corsair-void-pro-wireless` |
+| Kind | Accessory |
+| USB ids | `1B1C:0A14` Receiver; `1B1C:0A16` Wired; `1B1C:0A1A` Receiver |
+| Protocol | Experimental direct colour, driver `corsair_void` on interface 65535 (FFC5:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## EVGA Z15 Keyboard
+
+| | |
+|---|---|
+| Database id | `evga-z15-keyboard` |
+| Kind | Keyboard |
+| USB ids | `3842:2608` Wired; `3842:260E` Wired |
+| Protocol | Experimental direct colour, driver `evga_keyboard` on interface 1 (0008:004B) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## EVGA Z20 Keyboard
+
+| | |
+|---|---|
+| Database id | `evga-z20-keyboard` |
+| Kind | Keyboard |
+| USB ids | `3842:260A` Wired; `3842:2610` Wired |
+| Protocol | Experimental direct colour, driver `evga_keyboard` on interface 1 (0008:004B) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## HyperX Alloy Elite 2
+
+| | |
+|---|---|
+| Database id | `hyperx-alloy-elite-2` |
+| Kind | Keyboard |
+| USB ids | `0951:1711` Wired |
+| Protocol | Experimental direct colour, driver `hyperx_frame` on interface 3 (0000:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## HyperX Alloy Elite 2 (HP)
+
+| | |
+|---|---|
+| Database id | `hyperx-alloy-elite-2-hp` |
+| Kind | Keyboard |
+| USB ids | `03F0:058F` Wired |
+| Protocol | Experimental direct colour, driver `hyperx_frame` on interface 3 (0000:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## HyperX Alloy Elite RGB
+
+| | |
+|---|---|
+| Database id | `hyperx-alloy-elite-rgb` |
+| Kind | Keyboard |
+| USB ids | `0951:16BE` Wired |
+| Protocol | Experimental direct colour, driver `hyperx_report07_keys` on interface 2 (FF01:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## HyperX Alloy FPS RGB
+
+| | |
+|---|---|
+| Database id | `hyperx-alloy-fps-rgb` |
+| Kind | Keyboard |
+| USB ids | `0951:16DC` Wired |
+| Protocol | Experimental direct colour, driver `hyperx_report07_keys` on interface 2 (FF01:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## HyperX Alloy Origins
+
+| | |
+|---|---|
+| Database id | `hyperx-alloy-origins` |
+| Kind | Keyboard |
+| USB ids | `0951:16E5` Wired |
+| Protocol | Experimental direct colour, driver `hyperx_frame` on interface 3 (0000:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## HyperX Alloy Origins 60
+
+| | |
+|---|---|
+| Database id | `hyperx-alloy-origins-60` |
+| Kind | Keyboard |
+| USB ids | `0951:1734` Wired |
+| Protocol | Experimental direct colour, driver `hyperx_frame` on interface 3 (0000:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## HyperX Alloy Origins 60 (HP)
+
+| | |
+|---|---|
+| Database id | `hyperx-alloy-origins-60-hp` |
+| Kind | Keyboard |
+| USB ids | `03F0:0C8E` Wired |
+| Protocol | Experimental direct colour, driver `hyperx_frame` on interface 3 (0000:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## HyperX Alloy Origins 65 (HP)
+
+| | |
+|---|---|
+| Database id | `hyperx-alloy-origins-65-hp` |
+| Kind | Keyboard |
+| USB ids | `03F0:038F` Wired |
+| Protocol | Experimental direct colour, driver `hyperx_frame` on interface 3 (0000:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## HyperX Pulsefire Core
+
+| | |
+|---|---|
+| Database id | `hyperx-pulsefire-core` |
+| Kind | Mouse |
+| USB ids | `0951:16DE` Wired |
+| Protocol | Experimental direct colour, driver `hyperx_mouse_colour` on interface 1 (FF01:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## HyperX Pulsefire Core (HP)
+
+| | |
+|---|---|
+| Database id | `hyperx-pulsefire-core-hp` |
+| Kind | Mouse |
+| USB ids | `03F0:0D8F` Wired |
+| Protocol | Experimental direct colour, driver `hyperx_mouse_colour` on interface 1 (FF01:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## HyperX Pulsefire FPS Pro
+
+| | |
+|---|---|
+| Database id | `hyperx-pulsefire-fps-pro` |
+| Kind | Mouse |
+| USB ids | `0951:16D7` Wired; `0951:1729` Wired |
+| Protocol | Experimental direct colour, driver `hyperx_mouse_colour` on interface 1 (FF01:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## HyperX Pulsefire Haste
+
+| | |
+|---|---|
+| Database id | `hyperx-pulsefire-haste` |
+| Kind | Mouse |
+| USB ids | `03F0:0F8F` Wired; `0951:1727` Wired |
+| Protocol | Experimental direct colour, driver `hyperx_haste` on interface 3 (FF90:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## HyperX Pulsefire Mat
+
+| | |
+|---|---|
+| Database id | `hyperx-pulsefire-mat` |
+| Kind | Mousepad |
+| USB ids | `03F0:0F8D` Wired |
+| Protocol | Experimental direct colour, driver `hyperx_frame` on interface 1 (FF90:FF00) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## HyperX Pulsefire Mat RGB Mouse Pad XL
+
+| | |
+|---|---|
+| Database id | `hyperx-pulsefire-mat-rgb-mouse-pad-xl` |
+| Kind | Mousepad |
+| USB ids | `0951:1741` Wired |
+| Protocol | Experimental direct colour, driver `hyperx_frame` on interface 1 (FF90:FF00) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## HyperX Pulsefire Raid
+
+| | |
+|---|---|
+| Database id | `hyperx-pulsefire-raid` |
+| Kind | Mouse |
+| USB ids | `0951:16E4` Wired |
+| Protocol | Experimental direct colour, driver `hyperx_mouse_colour` on interface 1 (FF01:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## HyperX Pulsefire Surge
+
+| | |
+|---|---|
+| Database id | `hyperx-pulsefire-surge` |
+| Kind | Mouse |
+| USB ids | `0951:16D3` Wired |
+| Protocol | Experimental direct colour, driver `hyperx_surge` on interface 1 (FF01:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## HyperX Pulsefire Surge (HP)
+
+| | |
+|---|---|
+| Database id | `hyperx-pulsefire-surge-hp` |
+| Kind | Mouse |
+| USB ids | `03F0:0490` Wired |
+| Protocol | Experimental direct colour, driver `hyperx_surge` on interface 1 (FF01:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Logitech G Pro
+
+| | |
+|---|---|
+| Database id | `logitech-g-pro-gaming-mouse` |
+| Kind | Mouse |
+| USB ids | `046D:C085` Wired; `046D:C088` Wired; `046D:C08C` Wired |
+| Protocol | Experimental direct colour, driver `logitech_zones` on interface 1 (FF00:0002) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Logitech G203 Prodigy
+
+| | |
+|---|---|
+| Database id | `logitech-g203-prodigy` |
+| Kind | Mouse |
+| USB ids | `046D:C084` Wired |
+| Protocol | Experimental direct colour, driver `logitech_zones` on interface 1 (FF00:0002) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Logitech G213
+
+| | |
+|---|---|
+| Database id | `logitech-g213` |
+| Kind | Keyboard |
+| USB ids | `046D:C336` Wired |
+| Protocol | Experimental direct colour, driver `logitech_zones` on interface 1 (FF43:0602) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The board is lit in wide zones; the drawn boundaries are approximate.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Logitech G303 Daedalus Apex
+
+| | |
+|---|---|
+| Database id | `logitech-g303-daedalus-apex` |
+| Kind | Mouse |
+| USB ids | `046D:C080` Wired |
+| Protocol | Experimental direct colour, driver `logitech_zones` on interface 1 (FF00:0002) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Logitech G403 HERO
+
+| | |
+|---|---|
+| Database id | `logitech-g403-hero` |
+| Kind | Mouse |
+| USB ids | `046D:C08F` Wired |
+| Protocol | Experimental direct colour, driver `logitech_zones` on interface 1 (FF00:0002) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Logitech G403 Prodigy
+
+| | |
+|---|---|
+| Database id | `logitech-g403-prodigy-gaming-mouse` |
+| Kind | Mouse |
+| USB ids | `046D:C082` Wired; `046D:C083` Wired |
+| Protocol | Experimental direct colour, driver `logitech_zones` on interface 1 (FF00:0002) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Logitech G413
+
+| | |
+|---|---|
+| Database id | `logitech-g413` |
+| Kind | Keyboard |
+| USB ids | `046D:C33A` Wired |
+| Protocol | Experimental direct colour, driver `logitech_per_key` on interface 1 (FF43:0602) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Logitech G502 HERO
+
+| | |
+|---|---|
+| Database id | `logitech-g502-hero-gaming-mouse` |
+| Kind | Mouse |
+| USB ids | `046D:C08B` Wired |
+| Protocol | Experimental direct colour, driver `logitech_zones` on interface 1 (FF00:0002) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Logitech G502 Proteus Spectrum
+
+| | |
+|---|---|
+| Database id | `logitech-g502-proteus-spectrum-gaming-mouse` |
+| Kind | Mouse |
+| USB ids | `046D:C332` Wired |
+| Protocol | Experimental direct colour, driver `logitech_zones` on interface 1 (FF00:0002) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Logitech G502 Wireless
+
+| | |
+|---|---|
+| Database id | `logitech-g502-wireless-gaming-mouse` |
+| Kind | Mouse |
+| USB ids | `046D:C08D` Wired |
+| Protocol | Experimental direct colour, driver `logitech_zones` on interface 1 (FF00:0002) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Logitech G513
+
+| | |
+|---|---|
+| Database id | `logitech-g513` |
+| Kind | Keyboard |
+| USB ids | `046D:C33C` Wired; `046D:C342` Wired |
+| Protocol | Experimental direct colour, driver `logitech_per_key` on interface 1 (FF43:0602) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Logitech G633
+
+| | |
+|---|---|
+| Database id | `logitech-g633-gaming-headset` |
+| Kind | Accessory |
+| USB ids | `046D:0A5C` Wired |
+| Protocol | Experimental direct colour, driver `logitech_zones` on interface 3 (FF43:0202) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Logitech G635
+
+| | |
+|---|---|
+| Database id | `logitech-g635-gaming-headset` |
+| Kind | Accessory |
+| USB ids | `046D:0A89` Wired |
+| Protocol | Experimental direct colour, driver `logitech_zones` on interface 3 (FF43:0202) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Logitech G703 HERO Wireless
+
+| | |
+|---|---|
+| Database id | `logitech-g703-hero-wireless-gaming-mouse` |
+| Kind | Mouse |
+| USB ids | `046D:C090` Wired |
+| Protocol | Experimental direct colour, driver `logitech_zones` on interface 1 (FF00:0002) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Logitech G703 Wireless
+
+| | |
+|---|---|
+| Database id | `logitech-g703-wireless-gaming-mouse` |
+| Kind | Mouse |
+| USB ids | `046D:C087` Wired |
+| Protocol | Experimental direct colour, driver `logitech_zones` on interface 1 (FF00:0002) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Logitech G733
+
+| | |
+|---|---|
+| Database id | `logitech-g733-gaming-headset` |
+| Kind | Accessory |
+| USB ids | `046D:0AB5` Wired; `046D:0AFE` Wired; `046D:0B1F` Wired |
+| Protocol | Experimental direct colour, driver `logitech_zones` on interface 3 (FF43:0202) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Logitech G813
+
+| | |
+|---|---|
+| Database id | `logitech-g813-rgb-mechanical-gaming-keyboard` |
+| Kind | Keyboard |
+| USB ids | `046D:C232` Wired |
+| Protocol | Experimental direct colour, driver `logitech_per_key_v2` on interface 1 (FF43:0602) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Logitech G815
+
+| | |
+|---|---|
+| Database id | `logitech-g815-rgb-mechanical-gaming-keyboard` |
+| Kind | Keyboard |
+| USB ids | `046D:C33F` Wired |
+| Protocol | Experimental direct colour, driver `logitech_per_key_v2` on interface 1 (FF43:0602) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Logitech G900 Wireless
+
+| | |
+|---|---|
+| Database id | `logitech-g900-wireless-gaming-mouse` |
+| Kind | Mouse |
+| USB ids | `046D:C081` Wired |
+| Protocol | Experimental direct colour, driver `logitech_zones` on interface 1 (FF00:0002) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Logitech G903 Wireless
+
+| | |
+|---|---|
+| Database id | `logitech-g903-wireless-gaming-mouse` |
+| Kind | Mouse |
+| USB ids | `046D:C086` Wired; `046D:C091` Wired |
+| Protocol | Experimental direct colour, driver `logitech_zones` on interface 1 (FF00:0002) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Logitech G910
+
+| | |
+|---|---|
+| Database id | `logitech-g910` |
+| Kind | Keyboard |
+| USB ids | `046D:C32B` Wired; `046D:C335` Wired |
+| Protocol | Experimental direct colour, driver `logitech_per_key` on interface 1 (FF43:0602) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+- The G keys and logos are drawn nowhere: how this model numbers them is not certain.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Logitech G915 Wireless
+
+| | |
+|---|---|
+| Database id | `logitech-g915-wireless-rgb-mechanical-gaming-keyboard` |
+| Kind | Keyboard |
+| USB ids | `046D:C33E` Wired |
+| Protocol | Experimental direct colour, driver `logitech_per_key_v2` on interface 1 (FF43:0602) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Logitech G915 TKL Wireless
+
+| | |
+|---|---|
+| Database id | `logitech-g915tkl-wireless-rgb-mechanical-gaming-keyboard` |
+| Kind | Keyboard |
+| USB ids | `046D:C343` Wired |
+| Protocol | Experimental direct colour, driver `logitech_per_key_v2` on interface 1 (FF43:0602) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Logitech G933 Lightsync Headset
+
+| | |
+|---|---|
+| Database id | `logitech-g933-lightsync-headset` |
+| Kind | Accessory |
+| USB ids | `046D:0A5B` Wired |
+| Protocol | Experimental direct colour, driver `logitech_zones` on interface 3 (FF43:0202) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Logitech G935
+
+| | |
+|---|---|
+| Database id | `logitech-g935-gaming-headset` |
+| Kind | Accessory |
+| USB ids | `046D:0A87` Wired |
+| Protocol | Experimental direct colour, driver `logitech_zones` on interface 3 (FF43:0202) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Logitech G PRO Keyboard
+
+| | |
+|---|---|
+| Database id | `logitech-pro` |
+| Kind | Keyboard |
+| USB ids | `046D:C339` Wired |
+| Protocol | Experimental direct colour, driver `logitech_per_key` on interface 1 (FF43:0602) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
 ## Razer Abyssus 1800
 
 | | |
@@ -626,6 +3712,50 @@ Sources:
 - openrazer daemon/openrazer_daemon/hardware/mouse.py: class RazerAtherisReceiver (GPL-2.0 (facts only, no code))
 - https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py (GPL-2.0 (facts only, no code))
 - research/devices/razer-protocol.md (Peripheral Studio research)
+
+## Razer Base Station Chroma
+
+| | |
+|---|---|
+| Database id | `razer-base-station-chroma` |
+| Kind | Accessory |
+| USB ids | `1532:0F08` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, extended frame 1×15 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- The position and running direction of the individual lights are estimated: check them with Identify lighting zones.
+- The drawing is a simple outline, not the exact shape of this product.
+
+Sources:
+
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Base Station V2 Chroma
+
+| | |
+|---|---|
+| Database id | `razer-base-station-v2-chroma` |
+| Kind | Accessory |
+| USB ids | `1532:0F20` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 1×8 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- The position and running direction of the individual lights are estimated: check them with Identify lighting zones.
+- The drawing is a simple outline, not the exact shape of this product.
+
+Sources:
+
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
 
 ## Razer Basilisk
 
@@ -798,14 +3928,14 @@ Sources:
 | Database id | `razer-basilisk-v3-35k` |
 | Kind | Mouse |
 | USB ids | `1532:00CB` Wired |
-| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 1×13 |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 1×11 |
 | Capabilities | dpi: implemented, unverified; dpi_stages: not implemented; lighting: implemented, unverified; macros: not implemented; polling: implemented, unverified; remap: not implemented; zones: implemented, unverified |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
-- OpenRazer and OpenRGB disagree on this model's LED count (13 or 11); Peripheral Studio follows OpenRGB's zone list. Check every zone with Identify lighting zones.
+- The number of lights was corrected to 11 from a second source; check every zone with Identify lighting zones.
 - The position and running direction of the individual LEDs are estimated from photos: check them with Identify lighting zones.
 - Button remapping and macros are not implemented yet.
 
@@ -819,6 +3949,7 @@ Sources:
 - https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp (GPL-2.0 (facts only, no code))
 - https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py (GPL-2.0 (facts only, no code))
 - research/devices/razer-protocol.md (Peripheral Studio research)
+- research/devices/razer-corrections.json (Peripheral Studio research)
 
 ## Razer Basilisk V3 Pro
 
@@ -893,14 +4024,14 @@ Sources:
 | Database id | `razer-basilisk-v3-pro-35k-phantom-green-edition` |
 | Kind | Mouse |
 | USB ids | `1532:00D6` Wired; `1532:00D7` Receiver; `1532:00D8` Bluetooth |
-| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 1×12 |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 1×13 |
 | Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: implemented, unverified; macros: not implemented; polling: implemented, unverified; remap: not implemented; zones: implemented, unverified |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
-- OpenRazer and OpenRGB disagree on this model's LED count (12 or 13); Peripheral Studio follows OpenRGB's zone list. Check every zone with Identify lighting zones.
+- The number of lights was corrected to 13 from a second source; check every zone with Identify lighting zones.
 - The position and running direction of the individual LEDs are estimated from photos: check them with Identify lighting zones.
 - Lighting and settings over Bluetooth are untested.
 - Button remapping and macros are not implemented yet.
@@ -920,6 +4051,7 @@ Sources:
 - https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp (GPL-2.0 (facts only, no code))
 - https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py (GPL-2.0 (facts only, no code))
 - research/devices/razer-protocol.md (Peripheral Studio research)
+- research/devices/razer-corrections.json (Peripheral Studio research)
 
 ## Razer Basilisk V3 X HyperSpeed
 
@@ -1012,8 +4144,8 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -1035,8 +4167,8 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -1059,7 +4191,7 @@ Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
 - OpenRGB has no key map for this model, so its lit positions are drawn as a plain grid in frame order.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Only the US ANSI arrangement is drawn; other regional versions may have keys that are not shown.
 
 Sources:
 
@@ -1081,8 +4213,8 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -1104,8 +4236,8 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -1127,13 +4259,38 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
 - research/devices/razer-keyboards-facts.json (Peripheral Studio research)
 - OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer BlackWidow Ultimate 2016
+
+| | |
+|---|---|
+| Database id | `razer-blackwidow-ultimate-2016` |
+| Kind | Keyboard |
+| USB ids | `1532:0214` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, standard frame 6×22 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Its lights follow the key map of the BlackWidow X Chroma, which uses the same grid. Check a few keys with Identify lighting zones.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
+- This keyboard has green lights only: other colours show as their green part.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- research/devices/razer-keyboards-facts.json (key map of a sister model) (Peripheral Studio research)
 
 ## Razer BlackWidow V3
 
@@ -1150,9 +4307,9 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
 - Keys that OpenRGB's map gives no LED (Alt, Space) are drawn unlit.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -1174,9 +4331,9 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
 - Keys that OpenRGB's map gives no LED (Menu) are drawn unlit.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -1198,9 +4355,9 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
 - Keys that OpenRGB's map gives no LED (Menu) are drawn unlit.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -1222,8 +4379,8 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -1245,8 +4402,8 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -1268,8 +4425,8 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -1291,8 +4448,8 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 - Firmware revisions put the control report on different interfaces; Peripheral Studio tries each one OpenRGB lists.
 
 Sources:
@@ -1315,9 +4472,9 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
 - Keys that OpenRGB's map gives no LED (Menu) are drawn unlit.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -1339,8 +4496,8 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -1362,8 +4519,8 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -1385,8 +4542,8 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 - Firmware revisions put the control report on different interfaces; Peripheral Studio tries each one OpenRGB lists.
 
 Sources:
@@ -1409,9 +4566,9 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
 - Keys that OpenRGB's map gives no LED (Menu) are drawn unlit.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -1433,9 +4590,9 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
 - Keys that OpenRGB's map gives no LED (Menu) are drawn unlit.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -1457,8 +4614,8 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -1480,8 +4637,8 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -1503,8 +4660,8 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -1526,8 +4683,8 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -1549,12 +4706,958 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
 - research/devices/razer-keyboards-facts.json (Peripheral Studio research)
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer BlackWidow X Ultimate
+
+| | |
+|---|---|
+| Database id | `razer-blackwidow-x-ultimate` |
+| Kind | Keyboard |
+| USB ids | `1532:0217` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, standard frame 6×22 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Its lights follow the key map of the BlackWidow X Chroma, which uses the same grid. Check a few keys with Identify lighting zones.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
+- This keyboard has green lights only: other colours show as their green part.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- research/devices/razer-keyboards-facts.json (key map of a sister model) (Peripheral Studio research)
+
+## Razer Blade 14 (2021)
+
+| | |
+|---|---|
+| Database id | `razer-blade-14-2021` |
+| Kind | Keyboard |
+| USB ids | `1532:0270` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F (or 0xFF), standard frame 6×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade 14 (2022)
+
+| | |
+|---|---|
+| Database id | `razer-blade-14-2022` |
+| Kind | Keyboard |
+| USB ids | `1532:028C` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F (or 0xFF), standard frame 6×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade 14 (2023)
+
+| | |
+|---|---|
+| Database id | `razer-blade-14-2023` |
+| Kind | Keyboard |
+| USB ids | `1532:029D` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F (or 0xFF), standard frame 6×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade 14 (2024)
+
+| | |
+|---|---|
+| Database id | `razer-blade-14-2024` |
+| Kind | Keyboard |
+| USB ids | `1532:02B6` Wired |
+| Protocol | Razer 90-byte report, transaction id 0xFF, standard frame 6×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- No key map is published for this exact model: its lights follow the map shared by its sister models. Check a few keys with Identify lighting zones.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+- Only one source documents this model, so its control interface is taken from the other Blade laptops.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade 14 (2025)
+
+| | |
+|---|---|
+| Database id | `razer-blade-14-2025` |
+| Kind | Keyboard |
+| USB ids | `1532:02C5` Wired |
+| Protocol | Razer 90-byte report, transaction id 0xFF, standard frame 6×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- No key map is published for this exact model: its lights follow the map shared by its sister models. Check a few keys with Identify lighting zones.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+- Only one source documents this model, so its control interface is taken from the other Blade laptops.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade 15 (2018 Advanced)
+
+| | |
+|---|---|
+| Database id | `razer-blade-15-2018-advanced` |
+| Kind | Keyboard |
+| USB ids | `1532:0233` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F (or 0xFF), standard frame 6×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- No key map is published for this exact model: its lights follow the map shared by its sister models. Check a few keys with Identify lighting zones.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade 15 (2018 Mercury)
+
+| | |
+|---|---|
+| Database id | `razer-blade-15-2018-mercury` |
+| Kind | Keyboard |
+| USB ids | `1532:0240` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F (or 0xFF), standard frame 6×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- No key map is published for this exact model: its lights follow the map shared by its sister models. Check a few keys with Identify lighting zones.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade 15 (2019 Advanced)
+
+| | |
+|---|---|
+| Database id | `razer-blade-15-2019-advanced` |
+| Kind | Keyboard |
+| USB ids | `1532:023A` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F (or 0xFF), standard frame 6×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- No key map is published for this exact model: its lights follow the map shared by its sister models. Check a few keys with Identify lighting zones.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade 15 (2019 Mercury)
+
+| | |
+|---|---|
+| Database id | `razer-blade-15-2019-mercury` |
+| Kind | Keyboard |
+| USB ids | `1532:0245` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F (or 0xFF), standard frame 6×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- No key map is published for this exact model: its lights follow the map shared by its sister models. Check a few keys with Identify lighting zones.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade 15 (2019 Studio)
+
+| | |
+|---|---|
+| Database id | `razer-blade-15-2019-studio` |
+| Kind | Keyboard |
+| USB ids | `1532:024D` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F (or 0xFF), standard frame 6×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- No key map is published for this exact model: its lights follow the map shared by its sister models. Check a few keys with Identify lighting zones.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade 15 (2020 Advanced)
+
+| | |
+|---|---|
+| Database id | `razer-blade-15-2020-advanced` |
+| Kind | Keyboard |
+| USB ids | `1532:0253` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F (or 0xFF), standard frame 6×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- No key map is published for this exact model: its lights follow the map shared by its sister models. Check a few keys with Identify lighting zones.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade 15 (2020 Base)
+
+| | |
+|---|---|
+| Database id | `razer-blade-15-2020-base` |
+| Kind | Keyboard |
+| USB ids | `1532:0255` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F (or 0xFF), standard frame 1×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- This keyboard is lit in vertical zones, not key by key. The zone edges are drawn evenly and have not been checked.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade 15 (2021 Advanced)
+
+| | |
+|---|---|
+| Database id | `razer-blade-15-2021-advanced` |
+| Kind | Keyboard |
+| USB ids | `1532:026D` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F (or 0xFF), standard frame 6×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- No key map is published for this exact model: its lights follow the map shared by its sister models. Check a few keys with Identify lighting zones.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade 15 (2021 Base)
+
+| | |
+|---|---|
+| Database id | `razer-blade-15-2021-base` |
+| Kind | Keyboard |
+| USB ids | `1532:026F` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F (or 0xFF), standard frame 1×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- This keyboard is lit in vertical zones, not key by key. The zone edges are drawn evenly and have not been checked.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade 15 (2022)
+
+| | |
+|---|---|
+| Database id | `razer-blade-15-2022` |
+| Kind | Keyboard |
+| USB ids | `1532:028A` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F (or 0xFF), standard frame 6×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade 15 (2023)
+
+| | |
+|---|---|
+| Database id | `razer-blade-15-2023` |
+| Kind | Keyboard |
+| USB ids | `1532:029E` Wired |
+| Protocol | Razer 90-byte report, transaction id 0xFF, standard frame 6×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- No key map is published for this exact model: its lights follow the map shared by its sister models. Check a few keys with Identify lighting zones.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+- Only one source documents this model, so its control interface is taken from the other Blade laptops.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade 15 (Late 2021 Advanced)
+
+| | |
+|---|---|
+| Database id | `razer-blade-15-late-2021-advanced` |
+| Kind | Keyboard |
+| USB ids | `1532:0276` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F (or 0xFF), standard frame 6×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- No key map is published for this exact model: its lights follow the map shared by its sister models. Check a few keys with Identify lighting zones.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade 16 (2023)
+
+| | |
+|---|---|
+| Database id | `razer-blade-16-2023` |
+| Kind | Keyboard |
+| USB ids | `1532:029F` Wired |
+| Protocol | Razer 90-byte report, transaction id 0xFF, standard frame 6×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- No key map is published for this exact model: its lights follow the map shared by its sister models. Check a few keys with Identify lighting zones.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+- Only one source documents this model, so its control interface is taken from the other Blade laptops.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade 16 (2025)
+
+| | |
+|---|---|
+| Database id | `razer-blade-16-2025` |
+| Kind | Keyboard |
+| USB ids | `1532:02C6` Wired |
+| Protocol | Razer 90-byte report, transaction id 0xFF, standard frame 6×17 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- No key map is published for this exact model: its lights follow the map shared by its sister models. Check a few keys with Identify lighting zones.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- The keys of the right-hand column are not documented, so they are labelled by position only.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+- Only one source documents this model, so its control interface is taken from the other Blade laptops.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade 17 (2022)
+
+| | |
+|---|---|
+| Database id | `razer-blade-17-2022` |
+| Kind | Keyboard |
+| USB ids | `1532:028B` Wired |
+| Protocol | Razer 90-byte report, transaction id 0xFF, standard frame 6×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- No key map is published for this exact model: its lights follow the map shared by its sister models. Check a few keys with Identify lighting zones.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+- Only one source documents this model, so its control interface is taken from the other Blade laptops.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade 17 Pro (Early 2021)
+
+| | |
+|---|---|
+| Database id | `razer-blade-17-pro-early-2021` |
+| Kind | Keyboard |
+| USB ids | `1532:026E` Wired |
+| Protocol | Razer 90-byte report, transaction id 0xFF, standard frame 6×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- No key map is published for this exact model: its lights follow the map shared by its sister models. Check a few keys with Identify lighting zones.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+- Only one source documents this model, so its control interface is taken from the other Blade laptops.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade 18 (2023)
+
+| | |
+|---|---|
+| Database id | `razer-blade-18-2023` |
+| Kind | Keyboard |
+| USB ids | `1532:02A0` Wired |
+| Protocol | Razer 90-byte report, transaction id 0xFF, standard frame 6×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- No key map is published for this exact model: its lights follow the map shared by its sister models. Check a few keys with Identify lighting zones.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+- Only one source documents this model, so its control interface is taken from the other Blade laptops.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade 18 (2024)
+
+| | |
+|---|---|
+| Database id | `razer-blade-18-2024` |
+| Kind | Keyboard |
+| USB ids | `1532:02B8` Wired |
+| Protocol | Razer 90-byte report, transaction id 0xFF, standard frame 6×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- No key map is published for this exact model: its lights follow the map shared by its sister models. Check a few keys with Identify lighting zones.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+- Only one source documents this model, so its control interface is taken from the other Blade laptops.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade (2016)
+
+| | |
+|---|---|
+| Database id | `razer-blade-2016` |
+| Kind | Keyboard |
+| USB ids | `1532:020F` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F (or 0xFF), standard frame 6×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- No key map is published for this exact model: its lights follow the map shared by its sister models. Check a few keys with Identify lighting zones.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade (Late 2016)
+
+| | |
+|---|---|
+| Database id | `razer-blade-late-2016` |
+| Kind | Keyboard |
+| USB ids | `1532:0224` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F (or 0xFF), standard frame 6×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- No key map is published for this exact model: its lights follow the map shared by its sister models. Check a few keys with Identify lighting zones.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade Pro 17 (2020)
+
+| | |
+|---|---|
+| Database id | `razer-blade-pro-17-2020` |
+| Kind | Keyboard |
+| USB ids | `1532:0256` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F (or 0xFF), standard frame 6×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- No key map is published for this exact model: its lights follow the map shared by its sister models. Check a few keys with Identify lighting zones.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade Pro 17 (2021)
+
+| | |
+|---|---|
+| Database id | `razer-blade-pro-17-2021` |
+| Kind | Keyboard |
+| USB ids | `1532:0279` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F (or 0xFF), standard frame 6×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade Pro (2017)
+
+| | |
+|---|---|
+| Database id | `razer-blade-pro-2017` |
+| Kind | Keyboard |
+| USB ids | `1532:0225` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F (or 0xFF), standard frame 6×25 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade Pro (2017 FullHD)
+
+| | |
+|---|---|
+| Database id | `razer-blade-pro-2017-fullhd` |
+| Kind | Keyboard |
+| USB ids | `1532:022F` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F (or 0xFF), standard frame 6×25 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- No key map is published for this exact model: its lights follow the map shared by its sister models. Check a few keys with Identify lighting zones.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade Pro (2019)
+
+| | |
+|---|---|
+| Database id | `razer-blade-pro-2019` |
+| Kind | Keyboard |
+| USB ids | `1532:0234` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F (or 0xFF), standard frame 6×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- No key map is published for this exact model: its lights follow the map shared by its sister models. Check a few keys with Identify lighting zones.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade Pro (Late 2019)
+
+| | |
+|---|---|
+| Database id | `razer-blade-pro-late-2019` |
+| Kind | Keyboard |
+| USB ids | `1532:024C` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F (or 0xFF), standard frame 6×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- No key map is published for this exact model: its lights follow the map shared by its sister models. Check a few keys with Identify lighting zones.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade Stealth (2017)
+
+| | |
+|---|---|
+| Database id | `razer-blade-stealth-2017` |
+| Kind | Keyboard |
+| USB ids | `1532:022D` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F (or 0xFF), standard frame 6×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- No key map is published for this exact model: its lights follow the map shared by its sister models. Check a few keys with Identify lighting zones.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade Stealth (Late 2016)
+
+| | |
+|---|---|
+| Database id | `razer-blade-stealth-late-2016` |
+| Kind | Keyboard |
+| USB ids | `1532:0220` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F (or 0xFF), standard frame 6×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- No key map is published for this exact model: its lights follow the map shared by its sister models. Check a few keys with Identify lighting zones.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade Stealth (Late 2017)
+
+| | |
+|---|---|
+| Database id | `razer-blade-stealth-late-2017` |
+| Kind | Keyboard |
+| USB ids | `1532:0232` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F (or 0xFF), standard frame 6×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- No key map is published for this exact model: its lights follow the map shared by its sister models. Check a few keys with Identify lighting zones.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Blade Stealth (Late 2020)
+
+| | |
+|---|---|
+| Database id | `razer-blade-stealth-late-2020` |
+| Kind | Keyboard |
+| USB ids | `1532:0259` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F (or 0xFF), standard frame 1×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- This keyboard is lit in vertical zones, not key by key. The zone edges are drawn evenly and have not been checked.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Book 13 (2020)
+
+| | |
+|---|---|
+| Database id | `razer-book-13-2020` |
+| Kind | Keyboard |
+| USB ids | `1532:026A` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F (or 0xFF), standard frame 6×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- A key that several lights could belong to, such as the space bar, is drawn in parts; some parts may have no light.
+- Only the US arrangement is drawn. The lid logo and fan or power settings are not controlled.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Charging Pad Chroma
+
+| | |
+|---|---|
+| Database id | `razer-charging-pad-chroma` |
+| Kind | Accessory |
+| USB ids | `1532:0F26` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 1×10 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- The position and running direction of the individual lights are estimated: check them with Identify lighting zones.
+- The drawing is a simple outline, not the exact shape of this product.
+
+Sources:
+
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Chroma Mug Holder
+
+| | |
+|---|---|
+| Database id | `razer-chroma-mug-holder` |
+| Kind | Accessory |
+| USB ids | `1532:0F07` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, one-row frame 1×15 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- The position and running direction of the individual lights are estimated: check them with Identify lighting zones.
+- The drawing is a simple outline, not the exact shape of this product.
+
+Sources:
+
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Chroma PC Case Lighting Kit
+
+| | |
+|---|---|
+| Database id | `razer-chroma-pc-case-lighting-kit` |
+| Kind | Accessory |
+| USB ids | `1532:0F0E` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, extended frame 2×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- The position and running direction of the individual lights are estimated: check them with Identify lighting zones.
+- The drawing is a simple outline, not the exact shape of this product.
+
+Sources:
+
 - OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
 
 ## Razer Cobra
@@ -1646,6 +5749,28 @@ Sources:
 - https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py (GPL-2.0 (facts only, no code))
 - research/devices/razer-protocol.md (Peripheral Studio research)
 
+## Razer Core X Chroma
+
+| | |
+|---|---|
+| Database id | `razer-core-x-chroma` |
+| Kind | Accessory |
+| USB ids | `1532:0F1A` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, extended frame 1×16 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- The position and running direction of the individual lights are estimated: check them with Identify lighting zones.
+- The drawing is a simple outline, not the exact shape of this product.
+
+Sources:
+
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
 ## Razer Cynosa Chroma
 
 | | |
@@ -1661,8 +5786,8 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -1685,7 +5810,7 @@ Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
 - This keyboard is lit in wide zones; the drawing divides the board evenly from left to right, which has not been checked against the real zone boundaries.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Only the US ANSI arrangement is drawn; other regional versions may have keys that are not shown.
 
 Sources:
 
@@ -1707,8 +5832,8 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -2256,7 +6381,7 @@ Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
 - This keyboard is lit in wide zones; the drawing divides the board evenly from left to right, which has not been checked against the real zone boundaries.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Only the US ANSI arrangement is drawn; other regional versions may have keys that are not shown.
 
 Sources:
 
@@ -2278,8 +6403,8 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -2301,9 +6426,9 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
 - Keys that OpenRGB's map gives no LED (Pause, PrtSc, ScrLk) are drawn unlit.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -2325,9 +6450,9 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
 - Keys that OpenRGB's map gives no LED (Pause, PrtSc, ScrLk) are drawn unlit.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -2349,8 +6474,8 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -2372,8 +6497,8 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -2606,8 +6731,8 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -2629,8 +6754,8 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -2652,8 +6777,8 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -2675,13 +6800,38 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
 - research/devices/razer-keyboards-facts.json (Peripheral Studio research)
 - OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Huntsman Mini (JP)
+
+| | |
+|---|---|
+| Database id | `razer-huntsman-mini-jp` |
+| Kind | Keyboard |
+| USB ids | `1532:0269` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, extended frame 5×15 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Its lights follow the key map of the Huntsman Mini, which uses the same grid. Check a few keys with Identify lighting zones.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
+- This is the Japanese model: choose the JIS arrangement under Keyboard layout.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- research/devices/razer-keyboards-facts.json (key map of a sister model) (Peripheral Studio research)
 
 ## Razer Huntsman Tournament Edition
 
@@ -2698,8 +6848,8 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -2721,8 +6871,8 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -2744,8 +6894,8 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -2767,8 +6917,8 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -2791,7 +6941,7 @@ Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
 - OpenRGB has no key map for this model, so its lit positions are drawn as a plain grid in frame order.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Only the US ANSI arrangement is drawn; other regional versions may have keys that are not shown.
 
 Sources:
 
@@ -2813,14 +6963,64 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
 - Keys that OpenRGB's map gives no LED (→) are drawn unlit.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
 - research/devices/razer-keyboards-facts.json (Peripheral Studio research)
 - OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Huntsman V3 Pro 8KHz
+
+| | |
+|---|---|
+| Database id | `razer-huntsman-v3-pro-8khz` |
+| Kind | Keyboard |
+| USB ids | `1532:02CF` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 6×22 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Its lights follow the key map of the Huntsman V3 Pro, which uses the same grid. Check a few keys with Identify lighting zones.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- Keys that OpenRGB's map gives no LED (→) are drawn unlit.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- research/devices/razer-keyboards-facts.json (key map of a sister model) (Peripheral Studio research)
+
+## Razer Huntsman V3 Pro Mini
+
+| | |
+|---|---|
+| Database id | `razer-huntsman-v3-pro-mini` |
+| Kind | Keyboard |
+| USB ids | `1532:02B0` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 5×15 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Its lights follow the key map of the BlackWidow V3 Mini (Wired), which uses the same grid. Check a few keys with Identify lighting zones.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- Keys that OpenRGB's map gives no LED (Backspace) are drawn unlit.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- research/devices/razer-keyboards-facts.json (key map of a sister model) (Peripheral Studio research)
 
 ## Razer Huntsman V3 Pro TKL White
 
@@ -2829,7 +7029,7 @@ Sources:
 | Database id | `razer-huntsman-v3-pro-tkl-white` |
 | Kind | Keyboard |
 | USB ids | `1532:02A7` Wired |
-| Protocol | Razer 90-byte report, transaction id 0x3F, extended frame 6×19 |
+| Protocol | Razer 90-byte report, transaction id 0x3F, extended frame 6×22 |
 | Capabilities | lighting: implemented, unverified |
 | Drawing | Approximate |
 | Verification | Implemented, unverified |
@@ -2837,9 +7037,9 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
 - Keys that OpenRGB's map gives no LED (Pause, PrtSc, ScrLk) are drawn unlit.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -2891,6 +7091,28 @@ Sources:
 - openrazer driver/razermouse_driver.c: USB_DEVICE_ID_RAZER_IMPERATOR (razer_attr_* switch cases, probe) (GPL-2.0 (facts only, no code))
 - openrazer daemon/openrazer_daemon/hardware/mouse.py: class RazerImperator (GPL-2.0 (facts only, no code))
 - research/devices/razer-protocol.md (Peripheral Studio research)
+
+## Razer Kraken Kitty Edition
+
+| | |
+|---|---|
+| Database id | `razer-kraken-kitty-edition` |
+| Kind | Accessory |
+| USB ids | `1532:0F19` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 1×4 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- The position and running direction of the individual lights are estimated: check them with Identify lighting zones.
+- The drawing is a simple outline, not the exact shape of this product.
+
+Sources:
+
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
 
 ## Razer Lancehead
 
@@ -2983,6 +7205,94 @@ Sources:
 - https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp (GPL-2.0 (facts only, no code))
 - https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py (GPL-2.0 (facts only, no code))
 - research/devices/razer-protocol.md (Peripheral Studio research)
+
+## Razer Laptop Stand Chroma
+
+| | |
+|---|---|
+| Database id | `razer-laptop-stand-chroma` |
+| Kind | Accessory |
+| USB ids | `1532:0F0D` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 1×15 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- The position and running direction of the individual lights are estimated: check them with Identify lighting zones.
+- The drawing is a simple outline, not the exact shape of this product.
+
+Sources:
+
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Laptop Stand Chroma V2
+
+| | |
+|---|---|
+| Database id | `razer-laptop-stand-chroma-v2` |
+| Kind | Accessory |
+| USB ids | `1532:0F2B` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 1×15 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- The position and running direction of the individual lights are estimated: check them with Identify lighting zones.
+- The drawing is a simple outline, not the exact shape of this product.
+
+Sources:
+
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Leviathan V2
+
+| | |
+|---|---|
+| Database id | `razer-leviathan-v2` |
+| Kind | Accessory |
+| USB ids | `1532:0532` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 2×9 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- The position and running direction of the individual lights are estimated: check them with Identify lighting zones.
+- The drawing is a simple outline, not the exact shape of this product.
+
+Sources:
+
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Leviathan V2 X
+
+| | |
+|---|---|
+| Database id | `razer-leviathan-v2-x` |
+| Kind | Accessory |
+| USB ids | `1532:054A` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 1×14 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- The position and running direction of the individual lights are estimated: check them with Identify lighting zones.
+- The drawing is a simple outline, not the exact shape of this product.
+
+Sources:
+
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
 
 ## Razer Mamba
 
@@ -3129,14 +7439,14 @@ Sources:
 | Database id | `razer-mamba-wireless` |
 | Kind | Mouse |
 | USB ids | `1532:0073` Wired; `1532:0072` Receiver |
-| Protocol | Razer 90-byte report, transaction id 0x3F, extended frame 1×16 |
+| Protocol | Razer 90-byte report, transaction id 0x3F, extended frame 1×2 |
 | Capabilities | battery: implemented, unverified; dpi: implemented, unverified; lighting: implemented, unverified; macros: not implemented; polling: implemented, unverified; remap: not implemented; zones: implemented, unverified |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
-- OpenRazer and OpenRGB disagree on this model's LED count (16 or 2); Peripheral Studio follows OpenRGB's zone list. Check every zone with Identify lighting zones.
+- The number of lights was corrected to 2 from a second source; check every zone with Identify lighting zones.
 - Button remapping and macros are not implemented yet.
 
 Sources:
@@ -3152,6 +7462,7 @@ Sources:
 - https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp (GPL-2.0 (facts only, no code))
 - https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py (GPL-2.0 (facts only, no code))
 - research/devices/razer-protocol.md (Peripheral Studio research)
+- research/devices/razer-corrections.json (Peripheral Studio research)
 
 ## Razer Mouse Bungee V3 Chroma
 
@@ -3209,14 +7520,14 @@ Sources:
 | Database id | `razer-mouse-dock-pro` |
 | Kind | Accessory |
 | USB ids | `1532:00A4` Receiver |
-| Protocol | Razer 90-byte report, transaction id 0xFF, extended frame 1×9 |
+| Protocol | Razer 90-byte report, transaction id 0xFF, extended frame 1×8 |
 | Capabilities | lighting: implemented, unverified; zones: implemented, unverified |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
-- OpenRazer and OpenRGB disagree on this model's LED count (8 or 9); Peripheral Studio follows OpenRGB's zone list. Check every zone with Identify lighting zones.
+- The number of lights was corrected to 8 from a second source; check every zone with Identify lighting zones.
 - The position and running direction of the individual LEDs are estimated from photos: check them with Identify lighting zones.
 - The drawing is a generic round base: this accessory's dimensions have not been researched yet, and its LED positions are spread evenly.
 
@@ -3227,6 +7538,7 @@ Sources:
 - OpenRGB Controllers/RazerController/RazerDevices.cpp: mouse_dock_pro_device (RAZER_MOUSE_DOCK_PRO_PID) (GPL-2.0 (facts only, no code))
 - OpenRGB RazerControllerDetect.cpp: REGISTER_HID_DETECTOR for RAZER_MOUSE_DOCK_PRO_PID (GPL-2.0 (facts only, no code))
 - research/devices/razer-protocol.md (Peripheral Studio research)
+- research/devices/razer-corrections.json (Peripheral Studio research)
 
 ## Razer Mouse Dock V2 Pro
 
@@ -3630,14 +7942,14 @@ Sources:
 | Database id | `razer-naga-v2-pro` |
 | Kind | Mouse |
 | USB ids | `1532:00A7` Wired; `1532:00A8` Receiver |
-| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 1×3 |
+| Protocol | Razer 90-byte report, transaction id 0x1F, extended frame 1×2 |
 | Capabilities | battery: implemented, unverified; dpi: implemented, unverified; dpi_stages: not implemented; lighting: implemented, unverified; macros: not implemented; polling: implemented, unverified; remap: not implemented; zones: implemented, unverified |
 | Drawing | Approximate |
-| Verification | Partial support |
+| Verification | Implemented, unverified |
 
 Known limitations:
 
-- OpenRazer and OpenRGB disagree on this model's LED count (3 or 2); Peripheral Studio follows OpenRGB's zone list. Check every zone with Identify lighting zones.
+- The number of lights was corrected to 2 from a second source; check every zone with Identify lighting zones.
 - Button remapping and macros are not implemented yet.
 
 Sources:
@@ -3655,6 +7967,7 @@ Sources:
 - https://gitlab.com/CalcProgrammer1/OpenRGB/-/blob/master/Controllers/RazerController/RazerDevices.cpp (GPL-2.0 (facts only, no code))
 - https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py (GPL-2.0 (facts only, no code))
 - research/devices/razer-protocol.md (Peripheral Studio research)
+- research/devices/razer-corrections.json (Peripheral Studio research)
 
 ## Razer Naga X
 
@@ -3682,6 +7995,75 @@ Sources:
 - https://github.com/openrazer/openrazer/blob/master/daemon/openrazer_daemon/hardware/mouse.py (GPL-2.0 (facts only, no code))
 - research/devices/razer-protocol.md (Peripheral Studio research)
 
+## Razer Nommo Chroma
+
+| | |
+|---|---|
+| Database id | `razer-nommo-chroma` |
+| Kind | Accessory |
+| USB ids | `1532:0517` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, extended frame 2×24 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- The position and running direction of the individual lights are estimated: check them with Identify lighting zones.
+- The drawing is a simple outline, not the exact shape of this product.
+
+Sources:
+
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Nommo Pro
+
+| | |
+|---|---|
+| Database id | `razer-nommo-pro` |
+| Kind | Accessory |
+| USB ids | `1532:0518` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, extended frame 2×8 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this device: Peripheral Studio sends it nothing until you turn on Sync for it.
+- The position and running direction of the individual lights are estimated: check them with Identify lighting zones.
+- The drawing is a simple outline, not the exact shape of this product.
+
+Sources:
+
+- OpenRGB RazerDevices.cpp and RazerControllerDetect.cpp (facts only) (GPL-2.0 (facts only, no code))
+
+## Razer Ornata
+
+| | |
+|---|---|
+| Database id | `razer-ornata` |
+| Kind | Keyboard |
+| USB ids | `1532:021F` Wired |
+| Protocol | Razer 90-byte report, transaction id 0x3F, extended frame 6×22 |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
+- Its lights follow the key map of the Ornata Chroma, which uses the same grid. Check a few keys with Identify lighting zones.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
+- This keyboard has green lights only: other colours show as their green part.
+
+Sources:
+
+- OpenRazer razerkbd_driver.c and keyboards.py (facts only) (GPL-2.0 (facts only, no code))
+- research/devices/razer-keyboards-facts.json (key map of a sister model) (Peripheral Studio research)
+
 ## Razer Ornata Chroma
 
 | | |
@@ -3697,8 +8079,8 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -3720,8 +8102,8 @@ Sources:
 Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
-- Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.
+- The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested.
 
 Sources:
 
@@ -3744,7 +8126,7 @@ Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
 - This keyboard is lit in wide zones; the drawing divides the board evenly from left to right, which has not been checked against the real zone boundaries.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Only the US ANSI arrangement is drawn; other regional versions may have keys that are not shown.
 
 Sources:
 
@@ -3767,7 +8149,7 @@ Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
 - This keyboard is lit in wide zones; the drawing divides the board evenly from left to right, which has not been checked against the real zone boundaries.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Only the US ANSI arrangement is drawn; other regional versions may have keys that are not shown.
 
 Sources:
 
@@ -3790,7 +8172,7 @@ Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
 - This keyboard is lit in wide zones; the drawing divides the board evenly from left to right, which has not been checked against the real zone boundaries.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Only the US ANSI arrangement is drawn; other regional versions may have keys that are not shown.
 
 Sources:
 
@@ -3813,7 +8195,7 @@ Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
 - This keyboard is lit in wide zones; the drawing divides the board evenly from left to right, which has not been checked against the real zone boundaries.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Only the US ANSI arrangement is drawn; other regional versions may have keys that are not shown.
 
 Sources:
 
@@ -3836,7 +8218,7 @@ Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
 - This keyboard is lit in wide zones; the drawing divides the board evenly from left to right, which has not been checked against the real zone boundaries.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Only the US ANSI arrangement is drawn; other regional versions may have keys that are not shown.
 
 Sources:
 
@@ -4152,7 +8534,7 @@ Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
 - The keypad is drawn as a grid of its lit positions, not as its real shape.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Only the US ANSI arrangement is drawn; other regional versions may have keys that are not shown.
 
 Sources:
 
@@ -4175,7 +8557,7 @@ Known limitations:
 
 - Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.
 - The keypad is drawn as a grid of its lit positions, not as its real shape.
-- Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ.
+- Only the US ANSI arrangement is drawn; other regional versions may have keys that are not shown.
 
 Sources:
 
@@ -4445,4 +8827,602 @@ Sources:
 - openrazer driver/razermouse_driver.c: USB_DEVICE_ID_RAZER_VIPER_V4_PRO_WIRELESS (razer_attr_* switch cases, probe) (GPL-2.0 (facts only, no code))
 - openrazer daemon/openrazer_daemon/hardware/mouse.py: class RazerViperV4ProWireless (GPL-2.0 (facts only, no code))
 - research/devices/razer-protocol.md (Peripheral Studio research)
+
+## Roccat Burst Core
+
+| | |
+|---|---|
+| Database id | `roccat-burst-core` |
+| Kind | Mouse |
+| USB ids | `1E7D:2DE6` Wired |
+| Protocol | Experimental direct colour, driver `roccat_strip` on interface 3 (FF01:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Roccat Burst Pro
+
+| | |
+|---|---|
+| Database id | `roccat-burst-pro` |
+| Kind | Mouse |
+| USB ids | `1E7D:2DE1` Wired |
+| Protocol | Experimental direct colour, driver `roccat_strip` on interface 3 (FF01:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Roccat Kone Aimo
+
+| | |
+|---|---|
+| Database id | `roccat-kone-aimo` |
+| Kind | Mouse |
+| USB ids | `1E7D:2E27` Wired |
+| Protocol | Experimental direct colour, driver `roccat_kone_aimo` on interface 0 (000B:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Roccat Kone Aimo 16K
+
+| | |
+|---|---|
+| Database id | `roccat-kone-aimo-16k` |
+| Kind | Mouse |
+| USB ids | `1E7D:2E2C` Wired |
+| Protocol | Experimental direct colour, driver `roccat_kone_aimo` on interface 0 (000B:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Roccat Kone Pro
+
+| | |
+|---|---|
+| Database id | `roccat-kone-pro` |
+| Kind | Mouse |
+| USB ids | `1E7D:2C88` Wired |
+| Protocol | Experimental direct colour, driver `roccat_strip` on interface 3 (FF01:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## Roccat Kone XP
+
+| | |
+|---|---|
+| Database id | `roccat-kone-xp` |
+| Kind | Mouse |
+| USB ids | `1E7D:2C8B` Wired |
+| Protocol | Experimental direct colour, driver `roccat_kone_xp` on interface 3 (FF01:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## SteelSeries Aerox 3 CS2 Dragon Lore Edition Wireless Wired
+
+| | |
+|---|---|
+| Database id | `steelseries-aerox-3-cs2-dragon-lore-edition-wireless-wired` |
+| Kind | Mouse |
+| USB ids | `1038:187A` Wired |
+| Protocol | Experimental direct colour, driver `steelseries_aerox` on interface 3 (FFC0:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## SteelSeries Aerox 3 Wired
+
+| | |
+|---|---|
+| Database id | `steelseries-aerox-3-wired` |
+| Kind | Mouse |
+| USB ids | `1038:1836` Wired |
+| Protocol | Experimental direct colour, driver `steelseries_aerox` on interface 3 (FFC0:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## SteelSeries Aerox 3 Wireless Wired
+
+| | |
+|---|---|
+| Database id | `steelseries-aerox-3-wireless-wired` |
+| Kind | Mouse |
+| USB ids | `1038:183A` Wired |
+| Protocol | Experimental direct colour, driver `steelseries_aerox` on interface 3 (FFC0:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## SteelSeries Aerox 5 Wired
+
+| | |
+|---|---|
+| Database id | `steelseries-aerox-5-wired` |
+| Kind | Mouse |
+| USB ids | `1038:1850` Wired |
+| Protocol | Experimental direct colour, driver `steelseries_aerox` on interface 3 (FFC0:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## SteelSeries Aerox 5 Wireless Wired
+
+| | |
+|---|---|
+| Database id | `steelseries-aerox-5-wireless-wired` |
+| Kind | Mouse |
+| USB ids | `1038:1854` Wired |
+| Protocol | Experimental direct colour, driver `steelseries_aerox` on interface 3 (FFC0:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## SteelSeries Aerox 9 Wireless Wired
+
+| | |
+|---|---|
+| Database id | `steelseries-aerox-9-wireless-wired` |
+| Kind | Mouse |
+| USB ids | `1038:185A` Wired |
+| Protocol | Experimental direct colour, driver `steelseries_aerox` on interface 3 (FFC0:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## SteelSeries Apex 3 TKL
+
+| | |
+|---|---|
+| Database id | `steelseries-apex-3-tkl` |
+| Kind | Keyboard |
+| USB ids | `1038:1622` Wired |
+| Protocol | Experimental direct colour, driver `steelseries_apex3` on interface 1 (FFC0:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The board is lit in wide zones; the drawn boundaries are approximate.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## SteelSeries Apex M750
+
+| | |
+|---|---|
+| Database id | `steelseries-apex-m750` |
+| Kind | Keyboard |
+| USB ids | `1038:0616` Wired |
+| Protocol | Experimental direct colour, driver `steelseries_apex_m750` on interface 2 (0000:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- Keys are drawn in the standard US ANSI arrangement, not measured from this model; lights around the keys are placed roughly.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## SteelSeries Rival 100
+
+| | |
+|---|---|
+| Database id | `steelseries-rival-100` |
+| Kind | Mouse |
+| USB ids | `1038:1702` Wired; `1038:170A` Wired; `1038:170B` Wired; `1038:170C` Wired; `1038:1814` Wired |
+| Protocol | Experimental direct colour, driver `steelseries_rival100` on interface 0 (0000:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## SteelSeries Rival 106
+
+| | |
+|---|---|
+| Database id | `steelseries-rival-106` |
+| Kind | Mouse |
+| USB ids | `1038:1816` Wired |
+| Protocol | Experimental direct colour, driver `steelseries_rival100` on interface 0 (0000:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## SteelSeries Rival 110
+
+| | |
+|---|---|
+| Database id | `steelseries-rival-110` |
+| Kind | Mouse |
+| USB ids | `1038:1729` Wired |
+| Protocol | Experimental direct colour, driver `steelseries_rival100` on interface 0 (0000:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## SteelSeries Rival 3
+
+| | |
+|---|---|
+| Database id | `steelseries-rival-3` |
+| Kind | Mouse |
+| USB ids | `1038:1824` Wired; `1038:184C` Wired |
+| Protocol | Experimental direct colour, driver `steelseries_rival3` on interface 3 (0000:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## SteelSeries Rival 300
+
+| | |
+|---|---|
+| Database id | `steelseries-rival-300` |
+| Kind | Mouse |
+| USB ids | `1038:1384` Wired; `1038:1392` Wired; `1038:1394` Wired; `1038:1710` Wired; `1038:1712` Wired; `1038:1714` Wired; `1038:1716` Wired; `1038:1718` Wired; `1038:171A` Wired; `1038:171C` Wired |
+| Protocol | Experimental direct colour, driver `steelseries_rival300` on interface 0 (0000:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## SteelSeries Rival 310
+
+| | |
+|---|---|
+| Database id | `steelseries-rival-310` |
+| Kind | Mouse |
+| USB ids | `1038:1720` Wired |
+| Protocol | Experimental direct colour, driver `steelseries_sensei` on interface 0 (0000:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## SteelSeries Rival 310 CS:GO Howl Edition
+
+| | |
+|---|---|
+| Database id | `steelseries-rival-310-cs-go-howl-edition` |
+| Kind | Mouse |
+| USB ids | `1038:171E` Wired |
+| Protocol | Experimental direct colour, driver `steelseries_sensei` on interface 0 (0000:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## SteelSeries Rival 310 PUBG Edition
+
+| | |
+|---|---|
+| Database id | `steelseries-rival-310-pubg-edition` |
+| Kind | Mouse |
+| USB ids | `1038:1736` Wired |
+| Protocol | Experimental direct colour, driver `steelseries_sensei` on interface 0 (0000:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## SteelSeries Rival 5
+
+| | |
+|---|---|
+| Database id | `steelseries-rival-5` |
+| Kind | Mouse |
+| USB ids | `1038:183C` Wired |
+| Protocol | Experimental direct colour, driver `steelseries_rival5` on interface 0 (FFC0:0001) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## SteelSeries Sensei 310
+
+| | |
+|---|---|
+| Database id | `steelseries-sensei-310` |
+| Kind | Mouse |
+| USB ids | `1038:1722` Wired |
+| Protocol | Experimental direct colour, driver `steelseries_sensei` on interface 0 (0000:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## SteelSeries Sensei TEN
+
+| | |
+|---|---|
+| Database id | `steelseries-sensei-ten` |
+| Kind | Mouse |
+| USB ids | `1038:1832` Wired |
+| Protocol | Experimental direct colour, driver `steelseries_sensei` on interface 0 (0000:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
+
+## SteelSeries Sensei TEN CS:GO Neon Rider Edition
+
+| | |
+|---|---|
+| Database id | `steelseries-sensei-ten-cs-go-neon-rider-edition` |
+| Kind | Mouse |
+| USB ids | `1038:1834` Wired |
+| Protocol | Experimental direct colour, driver `steelseries_sensei` on interface 0 (0000:0000) |
+| Capabilities | lighting: implemented, unverified |
+| Drawing | Approximate |
+| Verification | Implemented, unverified |
+
+Known limitations:
+
+- Experimental: written from public technical information and tested only against a simulated device. Peripheral Studio sends nothing until you turn on Sync for it.
+- The drawing is a generic shape: it shows which light is which, not this model's exact outline.
+
+Sources:
+
+- research/devices/direct-facts.json (Peripheral Studio research)
+- tools/devices/light_numbers.py (Reference (facts only))
+- OpenRGB, ckb-next, G-Helper, libratbag, rivalcfg and Solaar (facts only) (GPL-2.0 (facts only, no code))
 

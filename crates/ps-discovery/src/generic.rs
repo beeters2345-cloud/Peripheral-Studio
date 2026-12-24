@@ -76,6 +76,13 @@ pub fn verdict(physical_id: &str, cols: &[Collection]) -> Verdict {
     if first.vid == 0 {
         return Verdict::Ignored("no USB vendor id (a virtual or system device)".into());
     }
+    // A standard lighting interface can be driven even when it is built into a laptop.
+    if ps_drivers::experimental() && !is_external(physical_id) && has(cols, ps_drivers::lamparray::PAGE, 1) {
+        return Verdict::Peripheral(DeviceKind::Other);
+    }
+    if ps_drivers::experimental() && ps_drivers::laptop::find(cols).is_some() {
+        return Verdict::Peripheral(DeviceKind::Other);
+    }
     if !is_external(physical_id) {
         return Verdict::Ignored("part of the computer (not USB or Bluetooth): touchpads, sensors and built-in keys are left out".into());
     }
@@ -152,6 +159,14 @@ pub fn display_name(cols: &[Collection], kind: DeviceKind) -> (String, String) {
         if manufacturer.is_empty() || manufacturer.eq_ignore_ascii_case("(standard system devices)") { "Unknown vendor".into() } else { manufacturer.to_string() }
     });
     let generic_product = product.is_empty() || matches!(product.to_ascii_lowercase().as_str(), "usb device" | "usb keyboard" | "usb mouse" | "gaming keyboard" | "gaming mouse");
+    // The device gives no usable name: the catalogue may know the model behind its USB ids.
+    let known = ps_devices::catalog::lookup(first.vid, first.pid).filter(|k| k.what == ps_devices::catalog::What::Named);
+    if let Some(k) = known.filter(|k| generic_product && !k.model.is_empty()) {
+        return (format!("{} {}", k.vendor, k.model), k.vendor.to_string());
+    }
+    if generic_product && known.is_some_and(|k| k.kind == "laptop") {
+        return (format!("Built-in {}", kind_word(kind)), vendor);
+    }
     let name = if generic_product {
         format!("{vendor} {}{}", kind_word(kind), if product.is_empty() { String::new() } else { format!(" ({product})") })
     } else if product.to_ascii_lowercase().contains(&vendor.to_ascii_lowercase()) {
@@ -191,12 +206,25 @@ pub fn describe(physical_id: &str, cols: &[Collection], kind: DeviceKind, reason
         lighting: None,
         definition: None,
         alternatives: Vec::new(),
+        support: Default::default(),
+        serial: None,
+        twin: None,
     }
 }
 
 /// Reason shown for a peripheral that is simply not supported yet.
 pub fn unsupported_reason(cols: &[Collection]) -> String {
     let f = &cols[0];
+    let known = ps_devices::catalog::lookup(f.vid, f.pid);
+    if known.is_some_and(|k| k.what == ps_devices::catalog::What::UpdateMode) {
+        return format!("This device ({:04X}:{:04X}) is waiting for a firmware update from its maker's own software. Nothing is sent to it.", f.vid, f.pid);
+    }
+    if known.is_some_and(|k| k.kind == "laptop") {
+        return format!(
+            "This lighting controller ({:04X}:{:04X}) is built into many different laptops, so the model cannot be told from it and its lighting is not controlled yet. Nothing is sent to it.",
+            f.vid, f.pid
+        );
+    }
     format!(
         "Detected, but Peripheral Studio has no driver for this model ({:04X}:{:04X}) yet, so its lighting cannot be controlled. Nothing is sent to it. Settings → Diagnostics shows what was found.",
         f.vid, f.pid

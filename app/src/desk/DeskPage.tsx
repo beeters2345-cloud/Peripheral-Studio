@@ -4,6 +4,7 @@
 // the mouse. A device can also take its own layers on top, or leave the shared ones. Each device
 // shows what it can: per-key colour on the F75, three zones on the Naga Pro, a white level on the
 // ASUS keyboard. Desks are saved; Apply makes the desk each device's Advanced Effects.
+import { useReorder } from "../components/Motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Check, PillSwitch, Select, Toggle } from "../components/Controls";
 import { EffectIcon, Eye, EyeOff, Minus, Plus, Reset, Trash } from "../components/Icons";
@@ -99,13 +100,14 @@ export function DeskPage({ devices, backend }: { devices: DeviceInfo[]; backend:
       : { tone: "ok", text: `Applied to ${done} device(s). Each device's own sync switch still decides whether it receives the lighting.` });
   };
 
+  const layerList = useReorder<HTMLDivElement>(`${owner} ${layers.map((l) => l.id).join()}`);
   return (
     <div className="cs desk">
       {/* ---------------- left: desks and devices ---------------- */}
       <aside className="cs-left">
         <div className="cs-head"><span>Desk</span></div>
         <div className="desk-configs">
-          <Select value={desk.id} width={200}
+          <Select value={desk.id} width={200} label="Desk"
             options={[...(desk.id ? [] : [{ value: "", label: `${desk.name} (not saved)` }]), ...desks.map((d) => ({ value: d.id, label: d.name }))]}
             onChange={(id) => { const d = desks.find((x) => x.id === id); if (d) { setDeskRaw(d); setDirty(false); setOwner("shared"); } }} />
           <input className="desk-name" value={desk.name} maxLength={40} aria-label="Desk name" onChange={(e) => setDesk({ ...desk, name: e.target.value })} />
@@ -180,9 +182,9 @@ export function DeskPage({ devices, backend }: { devices: DeviceInfo[]; backend:
           <PillSwitch items={[{ id: "shared", label: "Shared" }, ...desk.devices.map((d) => ({ id: d.device, label: short(d.name), title: `${d.name}: its own layers` }))]}
             value={owner} onChange={(o) => { setOwner(o); setSelLayer(null); }} />
         </div>
-        <div className="desk-layers">
+        <div className="desk-layers" ref={layerList}>
           {[...layers].reverse().map((l) => (
-            <div key={l.id} className={`desk-layer${layer?.id === l.id ? " on" : ""}`} onClick={() => setSelLayer(l.id)}>
+            <div key={l.id} data-row={l.id} className={`desk-layer${layer?.id === l.id ? " on" : ""}`} onClick={() => setSelLayer(l.id)}>
               <EffectIcon type={l.effect.type} size={16} />
               <span>{l.name || effectLabel(l.effect.type)}</span>
               <button className="cs-eye" aria-label={l.visible ? "Hide layer" : "Show layer"}

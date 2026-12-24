@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { SUPPORT_LABEL, usable, type Feature } from "../types";
 import { Caret, Help } from "./Icons";
+import { Collapse } from "./Motion";
 
 export function Section({ title, children, collapsible = true }: { title: string; children: ReactNode; collapsible?: boolean }) {
   const [open, setOpen] = useState(true);
@@ -14,7 +15,7 @@ export function Section({ title, children, collapsible = true }: { title: string
       ) : (
         <div className="section-head">{title}</div>
       )}
-      {open && children}
+      <Collapse open={open}>{children}</Collapse>
     </section>
   );
 }

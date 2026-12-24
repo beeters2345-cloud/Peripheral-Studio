@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { appInfo, hasBackend, listDevices, onDevices } from "./backend";
 import { StartupScreen, useBoot, type BootTask } from "./components/Startup";
 import { api } from "./lighting/api";
@@ -21,6 +21,12 @@ interface Location {
 }
 
 const HOME: Location = { tab: { kind: "home" }, sub: "dashboard" };
+
+/** Where a page sits in the navigation, left to right: pages enter from the side they are on. */
+function orderOf(l: Location, tabs: Tab[], device?: DeviceInfo) {
+  const subs: { id: string }[] = l.tab.kind === "home" ? HOME_TABS : l.tab.kind === "community" ? COMMUNITY_TABS : l.tab.kind === "settings" ? SETTINGS_TABS : device?.capabilities.pages ?? [];
+  return tabs.findIndex((t) => tabKey(t) === tabKey(l.tab)) * 100 + subs.findIndex((s) => s.id === l.sub);
+}
 
 export default function App() {
   const backend = hasBackend();
@@ -156,10 +162,17 @@ export default function App() {
   // Lighting state lives per device tab, above the sub navigation (profiles) and the page.
   // Keyed by location: each page starts at its top and enters with a short transition.
   const full = !booting && ((activeDevice?.layout && loc.sub === "studio") || (loc.tab.kind === "home" && loc.sub === "desk"));
+  // The backdrop stays put behind the pages, so changing page never flashes it.
+  const place = orderOf(loc, tabs, activeDevice);
+  const came = useRef({ key: "", place, dir: 0 });
+  const pageKey = booting ? "boot" : `${tabKey(loc.tab)}/${loc.sub}`;
+  if (came.current.key !== pageKey) came.current = { key: pageKey, place, dir: came.current.key ? Math.sign(place - came.current.place) : 0 };
   const main = (
     <>
       {subnav}
-      <main key={booting ? "boot" : `${tabKey(loc.tab)}/${loc.sub}`} className={`content page-enter${full ? " full" : ""}`}>{body}</main>
+      <div className={`stage${full ? " full" : ""}`}>
+        <main key={pageKey} className={`content page-enter${full ? " full" : ""}`} style={{ ["--dir" as string]: came.current.dir }}>{body}</main>
+      </div>
     </>
   );
 

@@ -527,7 +527,7 @@ impl Store {
                 problems.push(format!("{} ({path}): not a valid layout", v.id));
                 continue;
             };
-            let base = defs.iter().find(|(_, d)| d.id == l.device).map(|(_, d)| d.clone()).or_else(|| ps_devices::all().iter().find(|d| d.id == l.device).cloned());
+            let base = defs.iter().find(|(_, d)| d.id == l.device).map(|(_, d)| d.clone()).or_else(|| ps_devices::all().into_iter().find(|d| d.id == l.device).cloned());
             let Some(base) = base else {
                 problems.push(format!("{} ({path}): no device {}", v.id, l.device));
                 continue;

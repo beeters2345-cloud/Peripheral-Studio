@@ -28,6 +28,15 @@ impl FeatureIo for ps_hid::FeatureChannel {
     }
 }
 
+impl FeatureIo for Box<dyn FeatureIo> {
+    fn set_feature(&mut self, report: &[u8]) -> Result<()> {
+        (**self).set_feature(report)
+    }
+    fn get_feature(&mut self, buf: &mut [u8]) -> Result<usize> {
+        (**self).get_feature(buf)
+    }
+}
+
 /// Serialises transactions on the configuration channel across the whole process (discovery's
 /// identity probe and the lighting service share it; an interleaved SET/GET pair would break).
 pub static BUS: Mutex<()> = Mutex::new(());

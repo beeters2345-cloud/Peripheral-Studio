@@ -156,3 +156,68 @@ export function ModelChooser({ device }: { device: DeviceInfo }) {
     </Card>
   );
 }
+
+/** A second connection of the same model is there, and nothing over USB tells whether it is this
+ *  device's own receiver or another unit: only the owner knows. */
+export function TwinChooser({ device }: { device: DeviceInfo }) {
+  const [saving, setSaving] = useState<{ since: number } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const twin = device.twin;
+  const model = device.definition ?? device.adapter;
+  if (!twin || !model) return null;
+  const via = twin.connection === "bluetooth" ? "Bluetooth" : "its wireless receiver";
+  const choose = async (on: boolean) => {
+    setSaving({ since: performance.now() });
+    setError(null);
+    try {
+      await invoke("device_separate_set", { definition: model, on });
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setSaving(null);
+    }
+  };
+  return (
+    <Card title="Do you own one or two of these?" help="Two units of one model look the same over USB. Peripheral Studio lists one device per model and connection unless you say you have two.">
+      <p className="muted">{twin.separate
+        ? "You said you have two: the cable and the wireless connection are listed as separate devices."
+        : `This model is also connected through ${via}. It is shown as one device, because a receiver usually stays plugged in while the cable is used.`}</p>
+      <div className="row" style={{ gap: 8 }}>
+        <button className="btn" onClick={() => void choose(!twin.separate)} disabled={!!saving}>{twin.separate ? "I have only one" : "I have two"}</button>
+        {saving && <Busy label="Saving your choice and checking the devices again" since={saving.since} />}
+      </div>
+      {error && <Notice tone="warn"><span>{error}</span></Notice>}
+    </Card>
+  );
+}
+
+const ARRANGEMENT: Record<string, string> = { ANSI: "ANSI (US)", ISO: "ISO (European)", ABNT2: "ABNT2 (Brazilian)", JIS: "JIS (Japanese)" };
+
+/** Regional versions of a keyboard cannot be told apart over USB, so the owner picks theirs. */
+export function ArrangementChooser({ device }: { device: DeviceInfo }) {
+  const [saving, setSaving] = useState<{ since: number } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const model = device.definition ?? device.adapter;
+  const options = device.layout?.variants ?? [];
+  if (!model || options.length < 2) return null;
+  const choose = async (v: string) => {
+    setSaving({ since: performance.now() });
+    setError(null);
+    try {
+      await invoke("device_arrangement_set", { definition: model, variant: v === options[0] ? null : v });
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setSaving(null);
+    }
+  };
+  return (
+    <Card title="Keyboard layout" help="The keyboard does not report its regional version. Your choice changes the drawing and adds the lights of the extra keys. Those are estimated until an owner confirms them.">
+      <div className="row" style={{ gap: 8 }}>
+        <Select value={device.layout?.variant || options[0]} width={240} options={options.map((v) => ({ value: v, label: ARRANGEMENT[v] ?? v }))} onChange={(v) => void choose(v)} disabled={!!saving} />
+        {saving && <Busy label="Saving your choice and drawing the keyboard again" since={saving.since} />}
+      </div>
+      {error && <Notice tone="warn"><span>{error}</span></Notice>}
+    </Card>
+  );
+}

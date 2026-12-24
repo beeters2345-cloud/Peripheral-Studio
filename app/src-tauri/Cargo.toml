@@ -10,6 +10,8 @@ publish.workspace = true
 [features]
 # Test builds only: lets PERIPHERAL_STUDIO_UPDATE_FEED point the updater at a local feed.
 update-test = []
+# Measurement builds only: the whole app with pretend devices and no access to hardware (simulation.rs).
+simulation = ["ps-hid/simulation"]
 
 [build-dependencies]
 tauri-build = { version = "2.8", features = [] }
@@ -28,6 +30,7 @@ razer-naga-pro.workspace = true
 razer-chroma.workspace = true
 aula-sonix.workspace = true
 bloody.workspace = true
+ps-drivers.workspace = true
 ps-devices.workspace = true
 asus-tuf-a14.workspace = true
 ps-hid.workspace = true
@@ -45,4 +48,4 @@ tokio = { version = "1", features = ["time", "sync"] }
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.39"
 windows = { version = "0.62", features = ["Win32_Foundation"] }
-windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_UI_Input", "Win32_UI_WindowsAndMessaging", "Win32_System_LibraryLoader", "Win32_Graphics_Gdi", "Win32_System_Power", "Win32_System_SystemServices", "Win32_System_SystemInformation", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_Registry"] }
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_UI_Input", "Win32_UI_WindowsAndMessaging", "Win32_System_LibraryLoader", "Win32_Graphics_Gdi", "Win32_System_Power", "Win32_System_SystemServices", "Win32_System_SystemInformation", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_Registry", "Win32_System_ProcessStatus", "Win32_System_Threading"] }

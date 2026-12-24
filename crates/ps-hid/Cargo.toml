@@ -7,6 +7,10 @@ license.workspace = true
 authors.workspace = true
 publish.workspace = true
 
+[features]
+# Measurement builds: lists no device and opens none.
+simulation = []
+
 [dependencies]
 ps-core.workspace = true
 hidapi.workspace = true

@@ -75,3 +75,6 @@ night-report/
 
 # Installer build staging (tools/release/windows-setup.sh)
 /stage/
+
+# Local clean export for testing installers
+app/.release/

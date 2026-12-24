@@ -5,7 +5,7 @@
 // own calibration. Peripheral Studio cannot see the LEDs: a colour counts as working only when the
 // user says so.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BubbleSlider, Button, Slider } from "../components/Controls";
+import { BubbleSlider, Button, Segmented, Slider } from "../components/Controls";
 import { DeviceCanvas } from "../devices/DeviceCanvas";
 import { Close, Pause, Play } from "../components/Icons";
 import { SyncBar } from "../pages/LightingPage";
@@ -302,9 +302,7 @@ export function AdaptiveWizard({ start, zones, base, onSave, onClose }: {
             onSelect={(r) => r && reportFault((r[0] + r[1]) / 2)} />
           <div className="row wrap adwiz-transport">
             <button className="btn" onClick={() => setRunning(!running)} aria-label={running ? "Pause" : "Resume"}>{running ? <Pause size={14} /> : <Play size={14} />} {running ? "Pause" : "Resume"}</button>
-            <div className="segmented" role="radiogroup" aria-label="Comparison">
-              {COMPARE.map((c) => <button key={c.id} role="radio" aria-checked={compare === c.id} className={compare === c.id ? "on" : ""} title={c.title} onClick={() => setCompare(c.id)}>{c.label}</button>)}
-            </div>
+            <Segmented items={COMPARE} value={compare} onChange={setCompare} />
             <button className="btn danger adwiz-fault" onClick={() => reportFault()}>Mark colour as faulty</button>
           </div>
           <div className="adwiz-sliders">

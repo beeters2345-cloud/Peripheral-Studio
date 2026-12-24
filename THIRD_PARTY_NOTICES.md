@@ -2,7 +2,7 @@
 
 Peripheral Studio is licensed under Apache-2.0 only (see `LICENSE` and `NOTICE`).
 
-No third-party source code or data is copied into this repository. When some is, it is listed here with its origin, commit, licence and copyright line. MIT code keeps its MIT notice. Apache-2.0 code keeps its NOTICE content.
+No third-party source code is copied into this repository. Data that is, is listed here with its origin, commit, licence and copyright line. MIT code keeps its MIT notice. Apache-2.0 code keeps its NOTICE content.
 
 ## Bundled dependencies
 
@@ -24,6 +24,13 @@ Release builds include open-source libraries:
 | Vendor software (AULA app, Synapse, Chroma) | **No** | Observed behaviour only (USB captures, UI structure). No code, assets or images |
 
 Dependencies (Rust crates, npm packages) are checked with `cargo-deny` and `cargo-about` once the workspace exists. The generated attribution file will be bundled with releases.
+
+## Projects whose published facts were used
+
+No code, picture or text from these projects is included. Device ids, interface numbers and command bytes
+that they document were used to write independent drivers and definitions: OpenRGB (GPL-2.0-or-later), openrazer (GPL-2.0-or-later),
+Solaar (GPL-2.0-or-later), ckb-next (GPL-2.0), G-Helper (GPL-3.0), libratbag (MIT), rivalcfg (WTFPL), RGB.NET (LGPL-2.1),
+and HeadsetControl (GPL-3.0). See `docs/licensing-audit.md` and `docs/licensing-decisions.md`.
 
 ## Data copied with its licence
 
@@ -167,6 +174,92 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+### USB device names (`crates/ps-devices/catalog.tsv`)
+
+From the USB ID Repository's `usb.ids`, version 2026.11.25 (http://www.linux-usb.org/usb-ids.html), maintained by Stephen J. Gowdy and its contributors. The list is offered under the GNU GPL version 2 or later or the XFree86 1.0 licence; it is used here under the XFree86 1.0 licence:
+
+    Permission is hereby granted, free of charge, to any person obtaining a
+    copy of this software and associated documentation files (the "Software"),
+    to deal in the Software without restriction, including without limitation
+    the rights to use, copy, modify, merge, publish, distribute, sublicense,
+    and/or sell copies of the Software, and to permit persons to whom the
+    Software is furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice (including the next
+    paragraph) shall be included in all copies or substantial portions of the
+    Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL
+    THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+    FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+    DEALINGS IN THE SOFTWARE.
+
+    Except as contained in this notice, the name of the copyright holders shall
+    not be used in advertising or otherwise to promote the sale, use or other
+    dealings in this Software without prior written authorization.
+
+### Logitech wireless ids and device names (`crates/ps-devices/wireless.tsv`, `catalog.tsv`)
+
+The key positions of the 17-inch MSI laptop keyboard (`crates/ps-drivers/src/laptop.rs`), from klc-light's `layoutdata.cpp`, commit `b8c39308` (https://github.com/swald54000/klc-light), MIT:
+
+Copyright (c) 2026 Sébastien Wald. The MIT licence text is the same as the one above and applies to these positions.
+
+From libratbag's device files, commit `f77322f9` (https://github.com/libratbag/libratbag), MIT:
+
+    Copyright © 2015-2017 Red Hat, Inc.
+    Copyright © 2015 David Herrmann <dh.herrmann@gmail.com>
+
+    Permission is hereby granted, free of charge, to any person obtaining a
+    copy of this software and associated documentation files (the "Software"),
+    to deal in the Software without restriction, including without limitation
+    the rights to use, copy, modify, merge, publish, distribute, sublicense,
+    and/or sell copies of the Software, and to permit persons to whom the
+    Software is furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice (including the next
+    paragraph) shall be included in all copies or substantial portions of the
+    Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL
+    THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+    FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+    DEALINGS IN THE SOFTWARE.
+
+### SteelSeries device names (`crates/ps-devices/catalog.tsv`)
+
+From rivalcfg's device files, commit `189ff05f` (https://github.com/flozz/rivalcfg), Do What The Fuck You Want To Public License, version 2.
+
+### Razer Chroma key grid (`tools/devices/razer_grid.py`)
+
+The row and column of each key in Razer's published Chroma SDK, checked with Colore's `Key.cs` (https://github.com/chroma-sdk/Colore), MIT:
+
+    Copyright © 2015-2022 by Adam Hellberg and Brandon Scott.
+
+    Permission is hereby granted, free of charge, to any person obtaining a
+    copy of this software and associated documentation files (the "Software"),
+    to deal in the Software without restriction, including without limitation
+    the rights to use, copy, modify, merge, publish, distribute, sublicense,
+    and/or sell copies of the Software, and to permit persons to whom the
+    Software is furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice (including the next
+    paragraph) shall be included in all copies or substantial portions of the
+    Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL
+    THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+    FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+    DEALINGS IN THE SOFTWARE.
+
 ## Protocol facts and their sources
 
 Interoperability facts (command numbers, report layouts) learned from references are recorded with their source in `research/`. The facts behind the three physically verified devices are checked against the official vendor app's own USB traffic on the owner's hardware (`research/aula-f75.md`, `research/razer-naga-pro.md`). Database devices marked "implemented, unverified" rely on facts that have not been checked on hardware yet:
@@ -174,7 +267,7 @@ Interoperability facts (command numbers, report layouts) learned from references
 - `research/devices/razer-openrazer-facts.json`: Razer mice, mousepads and accessories, from OpenRazer and OpenRGB (GPL-2.0, facts only).
 - Bloody direct colour (`crates/adapters/bloody`, `tools/devices/gen_bloody.py`): ids, collection usages, report templates and LED numbers per zone from OpenRGB's `Controllers/A4TechController/BloodyMouseController` @ `0589517e` (GPL-2.0-or-later, facts only).
 - AULA live frame for the F75's siblings: the F75's own verified frame, which HowardJoness/aula-f87pro-rgb (F87 Pro) and sainag7/aula-f65-mac (F65) also drive on hardware (both MIT).
-- `research/devices/razer-keyboards-facts.json`: Razer keyboards and keypads (frame size, transaction id, control interface and the key at each frame position), from OpenRGB's `RazerDevices.cpp`, `RazerControllerDetect.cpp` and `KeyboardLayoutManager.cpp` (GPL-2.0, facts only; the key-position rules were re-implemented, not copied).
+- `research/devices/razer-keyboards-facts.json`: Razer keyboards and keypads (frame size, transaction id and control interface), from OpenRGB's `RazerDevices.cpp` and `RazerControllerDetect.cpp` (GPL-2.0, facts only). The key at each frame position comes from Razer's Chroma key grid (above).
 
 ### Ideas credited (no code copied)
 

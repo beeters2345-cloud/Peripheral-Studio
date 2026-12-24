@@ -39,7 +39,7 @@ fn nothing_is_sent_without_permission() {
 
 #[test]
 fn detection_only_models_are_never_opened() {
-    let def = ps_devices::all().iter().find(|d| d.razer().is_none() && d.vendor == "Razer" && d.status == ps_devices::Status::DetectionOnly);
+    let def = ps_devices::all().into_iter().find(|d| d.razer().is_none() && d.vendor == "Razer" && d.status == ps_devices::Status::DetectionOnly);
     if let Some(def) = def {
         let (v, p) = def.usb[0].ids().unwrap();
         assert!(!RazerChroma.claims(v, p), "{} has no Razer protocol entry", def.id);
@@ -314,7 +314,7 @@ fn firmware_dependent_control_interfaces_are_tried_in_order() {
 #[test]
 fn every_razer_keyboard_key_led_fits_its_frame() {
     let mut n = 0;
-    for d in ps_devices::all().iter().filter(|d| d.kind == ps_devices::Kind::Keyboard && d.vendor == "Razer") {
+    for d in ps_devices::all().into_iter().filter(|d| d.kind == ps_devices::Kind::Keyboard && d.vendor == "Razer") {
         let p = d.razer().unwrap();
         let l = ps_devices::layout(d).unwrap_or_else(|| panic!("{} has a drawing", d.id));
         let slots = usize::from(p.rows) * usize::from(p.cols);

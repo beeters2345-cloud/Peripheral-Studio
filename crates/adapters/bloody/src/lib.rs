@@ -8,7 +8,6 @@
 //! bootloader (documented by bloody-w95-linux as dangerous). So this crate builds reports only
 //! from three fixed templates and refuses anything else at the transport ([`allowed`]).
 
-use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use ps_core::{Adapter, Collection, Connection, DeviceInfo, Error, Identity, LightingModel, ProbeContext, Result};
@@ -20,8 +19,6 @@ pub const ADAPTER: &str = "bloody";
 pub const REPORT_ID: u8 = 0x07;
 pub const LEN: usize = 64;
 pub const OFFICIAL_APPS: &[&str] = &["bloody7.exe", "bloody8.exe", "bloodyworkshop.exe"];
-
-pub static BUS: Mutex<()> = Mutex::new(());
 
 /// `07 03 06 01`: take control (direct mode).
 pub fn take_control() -> [u8; LEN] {
@@ -243,7 +240,7 @@ mod tests {
 
     #[test]
     fn every_bloody_definition_fits_its_report() {
-        let defs: Vec<_> = ps_devices::all().iter().filter(|d| d.bloody().is_some()).collect();
+        let defs: Vec<_> = ps_devices::all().into_iter().filter(|d| d.bloody().is_some()).collect();
         assert!(defs.len() >= 6);
         for d in defs {
             assert!(is_model(&d.id), "{} has working lighting", d.id);

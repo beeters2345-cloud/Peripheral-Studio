@@ -118,8 +118,86 @@ pub enum Protocol {
     AulaSonix,
     /// A4Tech Bloody direct colour (feature report 7 on the vendor collection; see `bloody`).
     Bloody(BloodyParams),
+    /// Any other family that streams volatile colours over HID (see `ps-drivers`). Experimental:
+    /// written from documentation and other projects' published facts, not tested on hardware.
+    Direct(DirectParams),
     /// No known safe protocol: recognised and drawn only.
     None,
+}
+
+/// The driver in `ps-drivers` that speaks a `direct` device's protocol.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DirectDriver {
+    AsusKeys,
+    AsusMouse,
+    AsusMouseDirect,
+    AsusStand,
+    AsusMat,
+    AsusTerminal,
+    CoolerMasterMm711,
+    CorsairBragi,
+    CorsairK55,
+    CorsairLegacyKeyboard,
+    CorsairLegacyMouse,
+    CorsairLegacyStrip,
+    CorsairVoid,
+    EvgaKeyboard,
+    HyperxFrame,
+    HyperxHaste,
+    HyperxMouseColour,
+    HyperxReport07Keys,
+    HyperxSurge,
+    LogitechPerKey,
+    LogitechPerKeyV2,
+    LogitechZones,
+    RoccatKoneAimo,
+    RoccatKoneXp,
+    RoccatStrip,
+    SteelseriesAerox,
+    SteelseriesApex3,
+    SteelseriesApexM750,
+    SteelseriesRival100,
+    SteelseriesRival3,
+    SteelseriesRival300,
+    SteelseriesRival5,
+    SteelseriesSensei,
+}
+
+/// How to reach and drive a `direct` device. LED numbers in its drawing are the numbers the
+/// device itself uses (key code, zone id or position in the frame, depending on the driver).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DirectParams {
+    pub driver: DirectDriver,
+    /// Collection that takes the reports: `[interface, usage page, usage]`. A usage page of 0
+    /// means the sources name only the interface (it must then have a single collection).
+    pub control: [u16; 3],
+    /// Other places the same firmware family puts that collection.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub alt_control: Vec<[u16; 3]>,
+    /// The product's own receiver passes the same reports on. Otherwise cable only.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub wireless: bool,
+    /// Shortest time between frames in ms (default 40).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub frame_ms: Option<u16>,
+    /// Driver options that differ between models (documented at each driver).
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub opts: std::collections::BTreeMap<String, i32>,
+}
+
+impl DirectParams {
+    pub fn opt(&self, name: &str, default: i32) -> i32 {
+        self.opts.get(name).copied().unwrap_or(default)
+    }
+    /// Whether this driver may be used on a connection.
+    pub fn works_over(&self, c: ps_core::Connection) -> bool {
+        c == ps_core::Connection::Wired || (c == ps_core::Connection::Receiver && self.wireless)
+    }
+    /// The collections to try, in order.
+    pub fn controls(&self) -> impl Iterator<Item = [u16; 3]> + '_ {
+        std::iter::once(self.control).chain(self.alt_control.iter().copied())
+    }
 }
 
 /// A4Tech Bloody direct-colour parameters.
@@ -243,6 +321,11 @@ pub struct KeyboardLayout {
     /// reading order (Razer matrices). Used instead of `rows` when present.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub keys: Vec<ps_core::KeyPos>,
+    /// Lights of keys that only some regional versions have, for a layout drawn as ANSI:
+    /// `iso1` beside the left Shift, `iso2` beside Enter, and the Japanese `yen`, `ro`,
+    /// `muhenkan`, `henkan` and `kana`. See `regional.rs`.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub regional: std::collections::BTreeMap<String, u16>,
     /// Knobs, screens, indicators and strips around the keys.
     #[serde(default)]
     pub extras: Vec<ps_core::ArtPart>,
@@ -293,6 +376,12 @@ pub struct Definition {
     pub usb: Vec<UsbId>,
     pub protocol: Protocol,
     pub status: Status,
+    /// Added without any hardware test: only a Latest Release version offers to control it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub experimental: bool,
+    /// Owners' test reports for this model were accepted (docs/hardware-tests.md).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub owner_tested: bool,
     /// Features by id (`lighting`, `zones`, `dpi`, `polling`, `battery`, `remap`, `macros`, …).
     #[serde(default)]
     pub features: std::collections::BTreeMap<String, Feature>,
@@ -348,10 +437,18 @@ impl Definition {
         }
     }
 
+    /// Driven through `ps-drivers`' experimental direct-colour layer.
+    pub fn direct(&self) -> Option<&DirectParams> {
+        match &self.protocol {
+            Protocol::Direct(p) => Some(p),
+            _ => None,
+        }
+    }
+
     /// Driven by software frames through a built-in protocol other than Razer's, with lighting
     /// that is implemented (verified or not) and a drawing to render it on.
     pub fn soft_lighting(&self) -> bool {
-        matches!(self.protocol, Protocol::AulaLive | Protocol::AulaSonix | Protocol::Bloody(_))
+        matches!(self.protocol, Protocol::AulaLive | Protocol::AulaSonix | Protocol::Bloody(_) | Protocol::Direct(_))
             && self.controllable()
             && matches!(self.feature("lighting"), Some(FeatureStatus::Verified | FeatureStatus::Unverified))
             && (!self.zones.is_empty() || !self.keyboards.is_empty())
@@ -364,8 +461,23 @@ impl Definition {
         }
     }
 
+    pub fn support_level(&self) -> ps_core::SupportLevel {
+        match self.status {
+            Status::Verified => ps_core::SupportLevel::Verified,
+            _ if !self.controllable() => ps_core::SupportLevel::Known,
+            _ if self.owner_tested => ps_core::SupportLevel::Community,
+            _ => ps_core::SupportLevel::Untested,
+        }
+    }
+
     /// Whether Peripheral Studio may ever send this device anything.
     pub fn controllable(&self) -> bool {
         !matches!(self.protocol, Protocol::None) && !matches!(self.status, Status::DetectionOnly | Status::Unsupported)
+    }
+
+    /// Whether this version of the app offers to control it: experimental models need the
+    /// Latest Release version.
+    pub fn offered(&self) -> bool {
+        self.controllable() && (!self.experimental || crate::experimental())
     }
 }

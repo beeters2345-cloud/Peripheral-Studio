@@ -15,8 +15,6 @@ pub mod device;
 pub mod protocol;
 pub mod sim;
 
-use std::sync::Mutex;
-
 use ps_core::{
     feature, page, Adapter, Capabilities, Collection, Connection, DeviceInfo, DeviceKind, Error,
     Identity, KeyPos, Layout, LightingModel, ProbeContext, Result, Support,
@@ -29,9 +27,6 @@ pub const VID: u16 = 0x1532;
 pub const PID_WIRED: u16 = 0x008F;
 pub const PID_WIRELESS: u16 = 0x0090;
 pub const ADAPTER: &str = "razer-naga-pro";
-
-/// Serialises transactions on the control report across the process (probe and lighting).
-pub static BUS: Mutex<()> = Mutex::new(());
 
 /// Interchangeable side plates. Only the 12-button plate has lighting (the 2- and 6-button
 /// plates are unlit), and the mouse reports no verified way to tell which plate is fitted, so the
@@ -68,6 +63,8 @@ pub fn layout() -> Layout {
         width: 150.0,
         height: 230.0,
         led_slots: protocol::LEDS as u16,
+        variants: Vec::new(),
+        variant: String::new(),
         keys: vec![
             z("wheel", "Scroll wheel", 66.0, 28.0, 18.0, 40.0, protocol::LED_WHEEL as u16),
             z("logo", "Logo", 57.0, 160.0, 36.0, 36.0, protocol::LED_LOGO as u16),
@@ -98,7 +95,8 @@ pub fn open_control(collections: &[Collection]) -> Result<FeatureChannel> {
 
 /// Opens the mouse and runs the read-only identity check (firmware version query).
 pub fn open_verified(collections: &[Collection]) -> Result<(Naga<FeatureChannel>, String)> {
-    let _bus = BUS.lock().map_err(|_| Error::Hid("bus lock".into()))?;
+    let bus = ps_hid::bus(&control_collection(collections)?.physical_id);
+    let _bus = bus.lock();
     let mut n = Naga::new(open_control(collections)?, Timing::default());
     let fw = n.firmware()?;
     Ok((n, fw))
@@ -167,6 +165,9 @@ impl Adapter for NagaPro {
             lighting: Some(LightingModel::ZoneRgb),
             definition: Some("razer-naga-pro".into()),
             alternatives: Vec::new(),
+            support: Default::default(),
+            serial: None,
+            twin: None,
         }
     }
 }

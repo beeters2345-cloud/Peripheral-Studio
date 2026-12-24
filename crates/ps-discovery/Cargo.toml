@@ -15,6 +15,7 @@ razer-naga-pro.workspace = true
 razer-chroma.workspace = true
 aula-sonix.workspace = true
 bloody.workspace = true
+ps-drivers.workspace = true
 ps-devices.workspace = true
 asus-tuf-a14.workspace = true
 log.workspace = true

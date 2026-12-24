@@ -67,6 +67,12 @@ pub trait Acpi: Send {
     fn call(&mut self, method: u32, args: &[u8]) -> Result<u32>;
 }
 
+impl Acpi for Box<dyn Acpi> {
+    fn call(&mut self, method: u32, args: &[u8]) -> Result<u32> {
+        (**self).call(method, args)
+    }
+}
+
 /// Request buffer for one method call.
 pub fn request(method: u32, args: &[u8]) -> Vec<u8> {
     let mut b = Vec::with_capacity(8 + args.len());

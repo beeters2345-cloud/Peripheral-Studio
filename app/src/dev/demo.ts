@@ -42,7 +42,7 @@ const DEVICE: DeviceInfo = {
     features: [{ id: "lighting.effect", page: "lighting", label: "Built-in effects", support: "not_verified", note: "Demo" }],
   },
   layout: { width: 16, height: 6.25, led_slots: 126, keys: layoutKeys() },
-  lighting: { kind: "per_key_rgb" },
+  lighting: { kind: "per_key_rgb" }, support: "verified",
 };
 
 const zone = (id: string, label: string, x: number, y: number, w: number, h: number, led: number): KeyPos => ({ id, label, x, y, w, h, led, shape: "zone" });
@@ -54,7 +54,7 @@ const NAGA: DeviceInfo = {
     features: [{ id: "lighting.live", page: "lighting", label: "Live lighting", support: "not_verified", note: "Demo" }],
   },
   layout: { width: 150, height: 230, led_slots: 3, keys: [zone("wheel", "Scroll wheel", 66, 28, 18, 40, 0), zone("logo", "Logo", 57, 160, 36, 36, 1), zone("side", "Side panel (12-button plate)", 8, 94, 18, 72, 2)] },
-  lighting: { kind: "zone_rgb" },
+  lighting: { kind: "zone_rgb" }, support: "verified",
 };
 
 const ASUS: DeviceInfo = {
@@ -67,7 +67,7 @@ const ASUS: DeviceInfo = {
   // The FA401 layout exactly as the asus-tuf-a14 crate defines it
   // (`cargo run -p asus-tuf-a14 --example layout_json > app/src/dev/asus-layout.json`).
   layout: asusLayout as Layout,
-  lighting: { kind: "monochrome", levels: 4 },
+  lighting: { kind: "monochrome", levels: 4 }, support: "verified",
 };
 
 const hsv = (h: number) => {
@@ -97,7 +97,9 @@ function fromDatabase(id: string, n: number): DeviceInfo | null {
     identity: controllable ? { state: "confirmed", detail: "Simulated device (development only)" } : { state: "ids_only", detail: `Simulated detection-only device. ${g.limitations?.[0] ?? ""}` },
     battery: g.features?.battery ? 76 : null, interfaces: 1, conflicts: [],
     capabilities: { pages, features: Object.entries(g.features ?? {}).map(([k, f]: [string, Any]) => ({ id: `${k === "dpi" || k === "polling" || k === "dpi_stages" ? "performance" : k === "battery" ? "power" : "lighting"}.${k}`, page: k === "dpi" || k === "polling" ? "performance" : "lighting", label: k, support: f.status === "unverified" ? "not_verified" : f.status === "verified" ? "hardware" : f.status === "unsupported" ? "physically_unsupported" : "not_implemented", note: f.note ?? null })) },
-    layout: g.layout, lighting: lit ? { kind: "zone_rgb" } : null, definition: id, alternatives: [],
+    layout: g.layout, lighting: lit ? { kind: g.kind === "keyboard" && g.layout.keys.length > 20 ? "per_key_rgb" : "zone_rgb" } : null, definition: id, alternatives: [],
+    support: g.status === "verified" ? "verified" : controllable ? "untested" : "known",
+    notices: g.experimental && lit ? ["Experimental: this lighting driver has not been tested on this device. It is off until you turn on Sync, and it only sends temporary colours."] : [],
   } as DeviceInfo;
 }
 
@@ -127,6 +129,8 @@ function pickDevices(): DeviceInfo[] {
   return [...picked.filter(() => !db.length || want.some((w) => !w.startsWith("db:") && w !== "unknown")), ...ids.map(fromDatabase).filter((d): d is DeviceInfo => !!d), ...(want.includes("unknown") ? unknownDevices() : [])];
 }
 
+
+let demoShortcuts = { available: true, actions: [["next_profile", "Next profile"], ["previous_profile", "Previous profile"], ["pause", "Pause or resume lighting"], ["open", "Open Peripheral Studio"]].map(([id, label]) => ({ id, label, keys: id === "pause" ? "Ctrl+Alt+F9" : null as string | null, error: null })) };
 export function installDemo() {
   (globalThis as Any).isTauri = true;
   mockWindows("main");
@@ -352,6 +356,8 @@ export function installDemo() {
       case "shell_state": return shellSt;
       case "shell_prefs_set": shellSt.prefs = args.prefs; return shellSt;
       case "take_pending_nav": return null;
+      case "shortcuts_get": return demoShortcuts;
+      case "shortcuts_set": demoShortcuts = { ...demoShortcuts, actions: demoShortcuts.actions.map((a) => (a.id === args.id ? { ...a, keys: args.keys } : a)) }; return demoShortcuts;
       case "startup_metrics": return [];
       case "profile_apply": return null;
       case "open_project_page": return null;
@@ -373,6 +379,8 @@ export function installDemo() {
         log_file: "demo.log", log: ["[demo] simulated log"],
       };
       case "diagnostics_text": return "{ \"demo\": true }";
+      case "compat_report": return JSON.stringify({ format: "peripheral-studio-compat/1", demo: true, answers: args.answers, notes: args.notes, date: args.date }, null, 2);
+      case "compat_save": return null;
       case "diagnostics_rescan": case "diagnostics_retry": case "diagnostics_export": return null;
       case "login_use_this_copy": return [];
       case "app_info": return { version: new URLSearchParams(location.search).get("version") ?? "demo", license: "Apache-2.0", platform: "windows", arch: "x86_64", kind: "installer", beta_platform: new URLSearchParams(location.search).has("linux") };
@@ -411,6 +419,8 @@ export function installDemo() {
       }
       case "naga_side_plate_set": settings = { ...settings, naga_side_plate: args.plate }; return settings;
       case "device_model_set": settings = { ...settings, chosen_models: { ...(settings.chosen_models ?? {}), [`${args.vid}:${args.pid}`]: args.definition } }; return settings;
+      case "device_separate_set": devices.forEach((d) => { if (d.twin && (d.definition ?? d.adapter) === args.definition) d.twin = { ...d.twin, separate: args.on }; }); return settings;
+      case "device_arrangement_set": devices.forEach((d) => { if (d.definition === args.definition && d.layout) d.layout = { ...d.layout, variant: args.variant ?? d.layout.variants?.[0] }; }); return settings;
       case "device_database": return (generated as Any[]).map((g) => ({ id: g.id, vendor: g.vendor, model: g.model, kind: g.kind, status: g.status, limitations: g.limitations }));
       case "device_performance": return new Promise((r) => setTimeout(() => r(perfOf(args.device)), 300));
       case "device_dpi_set": perf[args.device] = { ...(perf[args.device] ?? { polling: 1000 }), dpi: [args.x, args.y] }; return new Promise((r) => setTimeout(() => r(perfOf(args.device)), 300));

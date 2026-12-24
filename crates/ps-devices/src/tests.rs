@@ -1,4 +1,5 @@
 use super::*;
+use std::collections::HashMap;
 
 /// Writes generated files when UPDATE_DOCS=1, otherwise checks they are current.
 fn check_generated(rel: &str, content: &str) {
@@ -13,22 +14,98 @@ fn check_generated(rel: &str, content: &str) {
 
 #[test]
 fn every_built_in_definition_is_valid() {
-    for (name, text) in FILES {
-        if let Err(e) = parse(text) {
-            panic!("{name}: {e}");
+    for e in ENTRIES {
+        if let Err(why) = parse(e.text) {
+            panic!("{}: {why}", e.id);
         }
     }
-    assert_eq!(all().len(), FILES.len(), "a definition failed to parse");
+    assert_eq!(all().len(), ENTRIES.len(), "a definition failed to parse");
 }
 
 #[test]
 fn file_names_match_ids_and_ids_are_unique() {
     let mut ids = BTreeSet::new();
-    for (name, text) in FILES {
-        let d: Definition = serde_json::from_str(text).unwrap();
-        assert_eq!(*name, format!("{}.json", d.id), "file name must be the id");
+    for f in std::fs::read_dir(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("devices")).unwrap() {
+        let f = f.unwrap();
+        let d: Definition = serde_json::from_str(&std::fs::read_to_string(f.path()).unwrap()).unwrap();
+        assert_eq!(f.file_name().to_string_lossy(), format!("{}.json", d.id), "file name must be the id");
+        // The packed copy is the same definition.
+        assert_eq!(serde_json::to_value(&d).unwrap(), serde_json::to_value(get(&d.id).unwrap()).unwrap());
         assert!(ids.insert(d.id), "duplicate id");
     }
+    assert_eq!(ids.len(), ENTRIES.len());
+}
+
+#[test]
+fn the_packed_index_matches_the_definitions() {
+    assert!(ENTRIES.windows(2).all(|w| w[0].id < w[1].id), "sorted for binary search");
+    assert!(BY_ID.windows(2).all(|w| w[0] < w[1]));
+    for (i, e) in ENTRIES.iter().enumerate() {
+        let d = entry(i).unwrap();
+        assert_eq!(e.id, d.id);
+        for (v, p) in d.usb.iter().map(|u| u.ids().unwrap()) {
+            assert!(BY_ID.contains(&(u32::from(v) << 16 | u32::from(p), i as u16)));
+        }
+        for m in &d.model_ids {
+            assert_eq!(by_model_id(u16::from_str_radix(m, 16).unwrap()).map(|x| &x.id), Some(&d.id));
+        }
+    }
+}
+
+#[test]
+fn the_catalogue_only_names_devices() {
+    use catalog::What;
+    assert!(CATALOG.windows(2).all(|w| w[0].0 < w[1].0));
+    for (k, _) in CATALOG {
+        let c = catalog::lookup((k >> 16) as u16, *k as u16).expect("every line reads");
+        assert!(["keyboard", "mouse", "mousepad", "receiver", "laptop", "other"].contains(&c.kind), "{c:?}");
+        assert_eq!(c.what == What::Named && c.kind != "laptop", !c.model.is_empty() && c.what == What::Named, "{c:?}");
+        if c.what == What::Shared {
+            assert!(c.model.is_empty() && c.vendor.is_empty(), "a shared id must not name one product");
+        }
+    }
+    // The F75 Max's ids are used by several keyboards, so the catalogue never names one.
+    assert_eq!(catalog::lookup(0x0C45, 0x800A).unwrap().what, What::Shared);
+    assert!(catalog::lookup(0xFFFF, 0xFFFF).is_none());
+}
+
+/// The six models whose light count a second source confirmed, and three that stay held.
+#[test]
+fn corrected_razer_models_have_the_confirmed_light_count() {
+    let grid = |id: &str| get(id).unwrap().razer().map(|r| (r.rows, r.cols)).unwrap();
+    let lights = |id: &str| get(id).unwrap().zones.iter().map(|z| z.led).collect::<Vec<_>>();
+    assert_eq!(grid("razer-basilisk-v3-35k"), (1, 11));
+    assert_eq!(lights("razer-basilisk-v3-35k"), (0..11).collect::<Vec<_>>());
+    assert_eq!(grid("razer-basilisk-v3-pro-35k-phantom-green-edition"), (1, 13));
+    assert_eq!(grid("razer-huntsman-v3-pro-tkl-white"), (6, 22));
+    assert_eq!(grid("razer-mamba-wireless"), (1, 2));
+    assert_eq!(lights("razer-mamba-wireless"), [0, 1]);
+    assert_eq!(grid("razer-mouse-dock-pro"), (1, 8));
+    assert_eq!(lights("razer-mouse-dock-pro"), (0..8).collect::<Vec<_>>());
+    assert_eq!(grid("razer-naga-v2-pro"), (1, 2));
+    // Row 1 starts one full row in: 22 positions, not 19.
+    let k = keyboard_keys(&get("razer-huntsman-v3-pro-tkl-white").unwrap().keyboards[0]).unwrap();
+    assert!(k.iter().any(|k| k.id == "Tab" && k.led.is_some_and(|l| l / 22 == 2)), "Tab is on the third row");
+    // Sources still disagree: unchanged until a hardware test.
+    assert_eq!(grid("razer-mouse-bungee-v3-chroma"), (1, 8));
+    assert_eq!(grid("razer-mamba-2012"), (1, 1));
+    assert!(get("razer-pro-click-v2").unwrap().zones.is_empty());
+}
+
+#[test]
+fn models_added_without_a_test_say_so() {
+    let new: Vec<_> = all().into_iter().filter(|d| d.experimental).collect();
+    assert!(new.len() >= 55, "{}", new.len());
+    for d in &new {
+        assert_ne!(d.status, Status::Verified);
+        assert!(d.limitations.iter().any(|l| l.contains("Not yet tested")), "{}", d.id);
+        assert!(!d.sources.is_empty());
+    }
+    assert!(!get("razer-naga-pro").unwrap().experimental && !get("razer-cobra-pro").unwrap().experimental);
+    // A Blade keyboard: every light of its map is a place on the drawing, once.
+    let k = keyboard_keys(&get("razer-blade-14-2021").unwrap().keyboards[0]).unwrap();
+    let at = |id: &str| k.iter().find(|x| x.id == id).unwrap().led;
+    assert_eq!((at("Esc"), at("A"), at("LCtrl"), at("Down")), (Some(1), Some(50), Some(81), Some(95)));
 }
 
 #[test]
@@ -139,6 +216,7 @@ fn validation_rejects_bad_definitions() {
 #[test]
 fn keyboard_rows_expand_with_widths_and_gaps() {
     let k = KeyboardLayout {
+        regional: Default::default(),
         variant: "ANSI".into(),
         rows: vec![
             Row { y: 0.0, x: 0.0, keys: vec!["Esc".into(), ":0.25".into(), "F1".into()], h: 1.0 },
@@ -312,7 +390,7 @@ mod community {
 
     #[test]
     fn layouts_add_keyboard_variants_and_redraw_zones_without_touching_the_protocol() {
-        let kb = all().iter().find(|d| d.kind == Kind::Keyboard && !d.keyboards.is_empty()).unwrap();
+        let kb = all().into_iter().find(|d| d.kind == Kind::Keyboard && !d.keyboards.is_empty()).unwrap();
         let mut iso = kb.keyboards[0].clone();
         iso.variant = "Community ISO".into();
         let pkg = LayoutPackage { format: 1, device: kb.id.clone(), keyboards: vec![iso], zones: None, art: None, size: None };
@@ -326,7 +404,7 @@ mod community {
         twice.keyboards.push(twice.keyboards[0].clone());
         assert!(apply_layout(kb, &twice).unwrap_err().contains("twice"));
 
-        let mouse = all().iter().find(|d| d.kind == Kind::Mouse && !d.zones.is_empty() && d.size.is_some()).unwrap();
+        let mouse = all().into_iter().find(|d| d.kind == Kind::Mouse && !d.zones.is_empty() && d.size.is_some()).unwrap();
         let mut zones = mouse.zones.clone();
         zones[0].x += 1.0;
         let d = apply_layout(mouse, &LayoutPackage { format: 1, device: mouse.id.clone(), keyboards: vec![], zones: Some(zones.clone()), art: None, size: None }).unwrap();
@@ -339,4 +417,55 @@ mod community {
         assert!(apply_layout(mouse, &LayoutPackage { format: 1, device: mouse.id.clone(), keyboards: vec![], zones: Some(extra), art: None, size: None }).is_err());
         assert!(apply_layout(mouse, &LayoutPackage { format: 1, device: mouse.id.clone(), keyboards: vec![kb.keyboards[0].clone()], zones: None, art: None, size: None }).is_err());
     }
+}
+
+/// Every regional arrangement on offer is a complete, drawable keyboard that keeps the lights of
+/// the keys it shares with the ANSI one.
+#[test]
+fn regional_arrangements_are_complete() {
+    let mut offered = std::collections::BTreeMap::new();
+    for d in all().into_iter().filter(|d| d.kind == Kind::Keyboard) {
+        let options = regional::options(d);
+        assert_ne!(options.len(), 1, "{}: one option is no choice", d.id);
+        let Some(ansi) = keyboard_layout(d, None) else { continue };
+        for v in &options {
+            *offered.entry(v.clone()).or_insert(0) += 1;
+            let l = keyboard_layout(d, Some(v)).unwrap_or_else(|| panic!("{} as {v}", d.id));
+            assert_eq!((&l.variant, &l.variants), (v, &options));
+            if d.keyboards.iter().any(|k| &k.variant == v) {
+                continue;
+            }
+            assert_eq!(l.art.as_ref().unwrap().accuracy, "estimated", "{} {v}", d.id);
+            assert_eq!((l.width, l.height), (ansi.width, ansi.height), "{} {v}: same case", d.id);
+            for k in &ansi.keys {
+                match l.keys.iter().find(|x| x.id == k.id) {
+                    Some(x) => assert_eq!(x.led, k.led, "{} {v} {}", d.id, k.id),
+                    None => assert_eq!(k.id, "Backslash"),
+                }
+            }
+            let extra: Vec<&str> = l.keys.iter().filter(|k| !ansi.keys.iter().any(|o| o.id == k.id)).map(|k| k.id.as_str()).collect();
+            assert!(extra.len() >= if v == "ISO" { 2 } else { 3 }, "{} {v}: {extra:?}", d.id);
+            if let Some(r) = d.razer() {
+                assert!(l.keys.iter().filter_map(|k| k.led).all(|x| x < u16::from(r.rows) * u16::from(r.cols)), "{} {v}: outside the frame", d.id);
+            }
+        }
+        if options.is_empty() {
+            assert!(ansi.variant.is_empty());
+        }
+        assert!(keyboard_layout(d, Some("KLINGON")).is_none());
+    }
+    println!("{offered:?}");
+    assert!(offered["ISO"] >= 60 && offered["JIS"] >= 20, "{offered:?}");
+}
+
+#[test]
+fn a_chosen_arrangement_is_drawn_until_it_is_taken_back() {
+    let d = get("corsair-k70-rgb-mk2").or_else(|| all().into_iter().find(|d| regional::options(d).contains(&"JIS".to_string()))).unwrap();
+    let has = |id: &str| layout(d).unwrap().keys.iter().any(|k| k.id == id);
+    assert!(!has("IntlBackslash"));
+    regional::set_chosen([(d.id.clone(), "ISO".to_string())].into());
+    assert!(has("IntlBackslash") && has("IntlHash") && !has("Backslash"));
+    regional::set_chosen([(d.id.clone(), "nonsense".to_string())].into());
+    assert!(has("Backslash"), "an unknown choice is ignored");
+    regional::set_chosen(Default::default());
 }

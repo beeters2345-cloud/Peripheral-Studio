@@ -117,7 +117,7 @@ pub fn layout() -> Layout {
     }
     let width = k.iter().map(|x| x.x + x.w).fold(0.0, f32::max);
     let height = k.iter().map(|x| x.y + x.h).fold(0.0, f32::max);
-    Layout { width, height, led_slots: 1, keys: k, art: None }
+    Layout { width, height, led_slots: 1, keys: k, art: None, variants: Vec::new(), variant: String::new() }
 }
 
 #[cfg(test)]

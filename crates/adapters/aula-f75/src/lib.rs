@@ -91,6 +91,11 @@ pub fn open_wired(collections: &[Collection]) -> Result<F75<FeatureChannel>> {
     F75::open_verified(open_config_channel(collections)?, Timing::default())
 }
 
+/// [`open_wired`] behind the transport trait, for code that also runs against the simulator.
+pub fn open_wired_boxed(collections: &[Collection]) -> Result<F75<Box<dyn device::FeatureIo>>> {
+    F75::open_verified(Box::new(open_config_channel(collections)?), Timing::default())
+}
+
 fn contains(hay: &[u8], needle: &[u8]) -> bool {
     hay.windows(needle.len()).any(|w| w == needle)
 }
@@ -207,6 +212,9 @@ impl AulaF75 {
             lighting: Some(ps_core::LightingModel::PerKeyRgb),
             definition: Some("aula-f75".into()),
             alternatives: Vec::new(),
+            support: Default::default(),
+            serial: None,
+            twin: None,
         }
     }
 }

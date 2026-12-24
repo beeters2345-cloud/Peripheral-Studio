@@ -1677,7 +1677,7 @@ mod tests {
     fn engine_uses_the_selected_display() {
         use ps_core::{KeyPos, Layout};
         let keys = (0..4).map(|i| KeyPos { id: format!("k{i}"), label: String::new(), x: i as f32, y: 0.0, w: 1.0, h: 1.0, led: Some(0), shape: "key".into() }).collect();
-        let layout = Layout { width: 4.0, height: 1.0, led_slots: 1, keys, art: None };
+        let layout = Layout { width: 4.0, height: 1.0, led_slots: 1, keys, art: None, variants: Vec::new(), variant: String::new() };
         let white = std::sync::Arc::new(ScreenFrame::analyze(64, 36, &img(64, 36, |_, _| WHITE), 1).unwrap());
         let black = std::sync::Arc::new(ScreenFrame::analyze(64, 36, &img(64, 36, |_, _| Color::BLACK), 1).unwrap());
         let screens = move |p: &AmbientParams| Some(if p.display.as_deref() == Some(r"\\.\DISPLAY2") { white.clone() } else { black.clone() });

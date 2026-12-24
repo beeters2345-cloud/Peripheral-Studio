@@ -37,24 +37,22 @@ use std::time::{Duration, Instant};
 
 use aula_f75::lighting::HardwareLighting;
 use aula_f75::protocol::{self as p, LedBlock};
-use aula_f75::F75;
 use ps_core::{DeviceInfo, Identity, LightingModel, Rgb};
-use ps_hid::FeatureChannel;
 use ps_profiles::{CalibrationState, LightingProfile, LightingSource, ProfileStore, SwitchOff};
 use ps_rgb::adaptive::{AdaptiveProfile, AdaptiveState, Compensator, SidePanelProfile};
 use ps_rgb::{AmbientParams, Calibration, Corrector, Engine, Scene};
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter};
 
 use crate::ambient::CaptureHub;
+use crate::host::{AnyF75, Event, Host};
 
 pub type SharedDevices = Arc<Mutex<Vec<DeviceInfo>>>;
-type Handle = Arc<Mutex<Option<F75<FeatureChannel>>>>;
+type Handle = Arc<Mutex<Option<AnyF75>>>;
 
 /// Wait after the last change before a native (stored) write, so a slider drag becomes one write.
 const NATIVE_DEBOUNCE: Duration = Duration::from_millis(350);
 /// Pause before retrying after a failed device operation.
-const RETRY_AFTER: Duration = Duration::from_secs(3);
+const RETRY_AFTER: Duration = if cfg!(test) { Duration::from_millis(300) } else { Duration::from_secs(3) };
 const FRAME_TIME: Duration = Duration::from_millis(33);
 
 /// What a device should show.
@@ -81,11 +79,11 @@ impl Default for Power {
 }
 
 #[derive(Debug, Clone, Serialize)]
-struct FramePayload {
-    device: String,
-    colors: Vec<Rgb>,
+pub struct FramePayload {
+    pub device: String,
+    pub colors: Vec<Rgb>,
     /// The preview approximates a firmware effect (the keyboard draws it itself).
-    approximate: bool,
+    pub approximate: bool,
 }
 
 /// Where the keyboard stands relative to the target, for the status line.
@@ -160,6 +158,12 @@ pub struct Settings {
     /// (`VVVV:PPPP` → device-database id).
     #[serde(default)]
     pub chosen_models: std::collections::BTreeMap<String, String>,
+    /// Models the owner has several units of, on different connections (device-database ids).
+    #[serde(default)]
+    pub separate_models: std::collections::BTreeSet<String>,
+    /// Regional arrangement per keyboard model (`ISO`, `JIS`…), where the owner chose one.
+    #[serde(default)]
+    pub keyboard_arrangements: std::collections::BTreeMap<String, String>,
 }
 
 /// Sensitivity, polling and battery of a database-driven mouse (read from the device).
@@ -249,15 +253,15 @@ pub fn is_lighting_adapter(a: &str) -> bool {
     LIGHTING_ADAPTERS.contains(&a) || ps_devices::get(a).is_some_and(|d| razer_chroma::lighting_model(d).is_some()) || is_frame_model(a)
 }
 
-/// Whether the first hardware contact with this adapter (or model) needs the owner's permission.
-/// Every database model Peripheral Studio can control does.
 /// Devices driven by software frames through the AULA live, AULA SONiX or Bloody drivers.
 pub fn is_frame_model(a: &str) -> bool {
-    aula_f75::is_live_model(a) || aula_sonix::is_model(a) || bloody::is_model(a)
+    aula_f75::is_live_model(a) || aula_sonix::is_model(a) || bloody::is_model(a) || ps_drivers::is_direct(a) || ps_drivers::lamparray::is_adapter(a) || ps_drivers::laptop::is_adapter(a)
 }
 
+/// Whether the first hardware contact with this adapter (or model) needs the owner's permission.
+/// Every database model Peripheral Studio can control does.
 pub fn needs_permission(a: &str) -> bool {
-    PERMISSION_ADAPTERS.contains(&a) || (razer_chroma::is_model(a) && ps_devices::get(a).is_some_and(|d| d.controllable())) || is_frame_model(a)
+    PERMISSION_ADAPTERS.contains(&a) || (razer_chroma::is_model(a) && ps_devices::get(a).is_some_and(|d| d.offered())) || is_frame_model(a) || ps_drivers::receivers::is_permission(a)
 }
 
 enum Msg {
@@ -295,24 +299,23 @@ struct Session {
     tx: Sender<Msg>,
     out: Arc<Output>,
     adapter: String,
+    layout: Option<ps_core::Layout>,
+    thread: std::thread::JoinHandle<()>,
 }
+
+/// Longest wait for a device to be given back when lighting stops. Giving the F75 its own effect
+/// back takes about 0.6 s; a device that no longer answers must not hold up closing the app.
+const STOP_LIMIT: Duration = Duration::from_millis(2500);
 
 /// An open device without firmware effects.
 enum Soft {
-    Naga(razer_naga_pro::Naga<FeatureChannel>),
-    /// Any Razer mouse or mousepad driven from the device database.
-    Razer(razer_chroma::Razer<FeatureChannel>),
-    Asus(asus_tuf_a14::Backlight<asus_tuf_a14::acpi::SystemAcpi>),
-    /// AULA keyboards on the F75's protocol that take live frames only.
-    AulaLive(aula_f75::live::LiveKeyboard<FeatureChannel>),
-    /// AULA SONiX keyboards (F75 Max).
-    Sonix(aula_sonix::Sonix<FeatureChannel>),
-    /// A4Tech Bloody direct colour.
-    Bloody(bloody::Bloody<FeatureChannel>),
+    /// Anything that shows streamed frames (see `ps-drivers`).
+    Frame(Box<dyn ps_drivers::LightingDriver>),
+    Asus(asus_tuf_a14::Backlight<Box<dyn asus_tuf_a14::acpi::Acpi>>),
 }
 
 fn is_streamed(h: &Option<Soft>) -> bool {
-    matches!(h, Some(Soft::Naga(_) | Soft::Razer(_) | Soft::AulaLive(_) | Soft::Sonix(_) | Soft::Bloody(_)))
+    matches!(h, Some(Soft::Frame(_)))
 }
 
 /// The computer's local time, for keyboards with a clock (the F75 Max shows it on its screen).
@@ -362,13 +365,16 @@ fn local_clock() -> aula_sonix::protocol::Clock {
 }
 
 pub struct Lighting {
-    app: AppHandle,
+    host: Host,
     devices: SharedDevices,
     store: ProfileStore,
     settings_path: PathBuf,
     settings: Mutex<Settings>,
     handles: Mutex<HashMap<String, Handle>>,
     sessions: Mutex<HashMap<String, Session>>,
+    /// Sessions that were told to stop and may still be giving their device back. A new session of
+    /// the same device waits for them, so two never talk to one device.
+    ending: Mutex<HashMap<String, std::thread::JoinHandle<()>>>,
     statuses: Mutex<HashMap<String, OutputStatus>>,
     /// What each device's output did last: confirmed writes and failures (diagnostics).
     health: Mutex<HashMap<String, Health>>,
@@ -385,29 +391,43 @@ pub struct Lighting {
     epoch: Instant,
 }
 
-fn app_data() -> PathBuf {
-    ps_profiles::paths::data_root()
+/// Reads the settings file. A damaged one is set aside, never overwritten: the owner's choices
+/// in it can still be recovered, and every device stays off until allowed again.
+fn read_settings(path: &std::path::Path) -> Settings {
+    let Ok(bytes) = std::fs::read(path) else { return Settings::default() };
+    match serde_json::from_slice(&bytes) {
+        Ok(s) => s,
+        Err(e) => {
+            let kept = path.with_extension("damaged.json");
+            let saved = std::fs::copy(path, &kept).is_ok();
+            log::warn!("settings.json could not be read ({e}); starting with the defaults{}", if saved { ", the old file is kept as settings.damaged.json" } else { "" });
+            Settings::default()
+        }
+    }
 }
 
 impl Lighting {
-    pub fn new(app: AppHandle, devices: SharedDevices, hub: Arc<CaptureHub>) -> Arc<Self> {
-        let settings_path = app_data().join("settings.json");
-        let settings = std::fs::read(&settings_path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-        let store = ProfileStore::new(ProfileStore::default_root());
-        let settings: Settings = settings;
+    pub fn new(host: Host, devices: SharedDevices, hub: Arc<CaptureHub>) -> Arc<Self> {
+        let settings_path = host.root.join("settings.json");
+        let settings = read_settings(&settings_path);
+        let store = ProfileStore::new(&host.profiles);
         ps_discovery::set_permitted(settings.permitted.clone());
         ps_discovery::set_chosen(settings.chosen_models.iter().map(|(k, v)| (k.clone(), v.clone())).collect());
+        ps_discovery::set_separate(settings.separate_models.iter().cloned().collect());
+        ps_discovery::set_arrangements(settings.keyboard_arrangements.clone());
+        let backup_root = host.root.join("backups");
         Arc::new(Self {
-            app,
+            host,
             devices,
             store,
             settings_path,
             settings: Mutex::new(settings),
             handles: Mutex::new(HashMap::new()),
             sessions: Mutex::new(HashMap::new()),
+            ending: Mutex::new(HashMap::new()),
             statuses: Mutex::new(HashMap::new()),
             health: Mutex::new(HashMap::new()),
-            backup_root: app_data().join("backups"),
+            backup_root,
             calibration: Mutex::new(HashMap::new()),
             adaptive: Mutex::new(HashMap::new()),
             hub,
@@ -567,10 +587,7 @@ impl Lighting {
                 s.permitted.push(adapter.to_string());
             }
             ps_discovery::set_permitted(s.permitted.clone());
-            if let Some(dir) = self.settings_path.parent() {
-                std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-            }
-            std::fs::write(&self.settings_path, serde_json::to_vec_pretty(&*s).expect("settings json")).map_err(|e| e.to_string())?;
+            self.write_settings(&s)?;
             s.clone()
         };
         self.recheck_all();
@@ -618,9 +635,44 @@ impl Lighting {
         Ok(s)
     }
 
+    /// Measurement builds: what the pretend screen shows.
+    #[cfg(feature = "simulation")]
+    pub fn feed_screen(&self, f: ps_rgb::ScreenFrame) {
+        self.hub.feed(None, f);
+    }
+
+    /// Which regional arrangement a keyboard model has (`None` = as the database draws it).
+    pub fn set_arrangement(&self, definition: &str, variant: Option<String>) -> Result<Settings, String> {
+        let def = ps_devices::get(definition).ok_or("Unknown model.")?;
+        if variant.as_ref().is_some_and(|v| !ps_devices::regional::options(def).contains(v)) {
+            return Err("This keyboard is not known in that arrangement.".into());
+        }
+        let s = self.update_settings(|s| match variant {
+            Some(v) => drop(s.keyboard_arrangements.insert(definition.to_string(), v)),
+            None => drop(s.keyboard_arrangements.remove(definition)),
+        })?;
+        ps_discovery::set_arrangements(s.keyboard_arrangements.clone());
+        Ok(s)
+    }
+
+    /// Records whether the owner has several units of a model on different connections
+    /// ([`ps_core::DeviceInfo::twin`]).
+    pub fn set_separate(&self, definition: &str, on: bool) -> Result<Settings, String> {
+        ps_devices::get(definition).ok_or("Unknown model.")?;
+        let s = self.update_settings(|s| {
+            if on {
+                s.separate_models.insert(definition.to_string());
+            } else {
+                s.separate_models.remove(definition);
+            }
+        })?;
+        ps_discovery::set_separate(s.separate_models.iter().cloned().collect());
+        Ok(s)
+    }
+
     // ---- performance (database Razer mice) -------------------------------------------------
 
-    fn razer_open(&self, device: &str) -> Result<(razer_chroma::Razer<FeatureChannel>, &'static ps_devices::Definition), String> {
+    fn razer_open(&self, device: &str) -> Result<(razer_chroma::Razer<ps_hid::FeatureChannel>, &'static ps_devices::Definition), String> {
         let d = self.device(device)?;
         let a = d.adapter.clone().unwrap_or_default();
         if !razer_chroma::is_model(&a) {
@@ -638,7 +690,8 @@ impl Lighting {
     pub fn performance(&self, device: &str) -> Result<Performance, String> {
         let (mut r, def) = self.razer_open(device)?;
         let p = def.razer().expect("razer model").clone();
-        let _bus = razer_chroma::BUS.lock();
+        let bus = ps_hid::bus(device);
+        let _bus = bus.lock();
         let mut errors = Vec::new();
         let dpi = if p.max_dpi > 0 { r.dpi().map_err(|e| errors.push(format!("DPI: {e}"))).ok() } else { None };
         let polling = if p.polling.is_empty() { None } else { r.polling().map_err(|e| errors.push(format!("Polling rate: {e}"))).ok() };
@@ -660,7 +713,8 @@ impl Lighting {
     pub fn set_dpi(&self, device: &str, x: u16, y: u16) -> Result<Performance, String> {
         {
             let (mut r, _) = self.razer_open(device)?;
-            let _bus = razer_chroma::BUS.lock();
+            let bus = ps_hid::bus(device);
+            let _bus = bus.lock();
             r.set_dpi(x, y).map_err(|e| e.to_string())?;
         }
         self.performance(device)
@@ -670,7 +724,8 @@ impl Lighting {
     pub fn set_polling(&self, device: &str, hz: u32) -> Result<Performance, String> {
         {
             let (mut r, _) = self.razer_open(device)?;
-            let _bus = razer_chroma::BUS.lock();
+            let bus = ps_hid::bus(device);
+            let _bus = bus.lock();
             r.set_polling(hz).map_err(|e| e.to_string())?;
         }
         self.performance(device)
@@ -685,11 +740,13 @@ impl Lighting {
     fn update_settings(&self, f: impl FnOnce(&mut Settings)) -> Result<Settings, String> {
         let mut s = self.settings.lock().map_err(|_| "settings lock")?;
         f(&mut s);
-        if let Some(dir) = self.settings_path.parent() {
-            std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-        }
-        std::fs::write(&self.settings_path, serde_json::to_vec_pretty(&*s).expect("settings json")).map_err(|e| e.to_string())?;
+        self.write_settings(&s)?;
         Ok(s.clone())
+    }
+
+    /// Replaces the file in one step, so a crash or a full disk cannot leave half of it.
+    fn write_settings(&self, s: &Settings) -> Result<(), String> {
+        ps_profiles::write_atomic(&self.settings_path, &serde_json::to_vec_pretty(s).expect("settings json")).map_err(|e| e.to_string())
     }
 
     // ---- device access ----------------------------------------------------------------------
@@ -718,7 +775,7 @@ impl Lighting {
                 return Err("Lighting control is available for the AULA F75 over the cable only.".into());
             }
             "aula-f75" => {}
-            a if is_frame_model(a) && d.connection != ps_core::Connection::Wired => {
+            a if is_frame_model(a) && !ps_devices::get(a).and_then(|m| m.direct()).map_or(d.connection == ps_core::Connection::Wired, |p| p.works_over(d.connection)) => {
                 return Err(format!("Lighting control for this {what} is available over the cable only."));
             }
             a if a == razer_naga_pro::ADAPTER && d.connection == ps_core::Connection::Bluetooth => {
@@ -751,8 +808,7 @@ impl Lighting {
         {
             let mut g = h.lock().map_err(|_| "device lock")?;
             if g.is_none() {
-                let cols: Vec<_> = ps_hid::snapshot().map_err(|e| e.to_string())?.into_iter().filter(|c| c.physical_id == d.id).collect();
-                *g = Some(aula_f75::open_wired(&cols).map_err(|e| format!("Could not open the keyboard: {e}"))?);
+                *g = Some((self.host.f75)(d).map_err(|e| format!("Could not open the keyboard: {e}"))?);
             }
         }
         Ok(h)
@@ -760,8 +816,37 @@ impl Lighting {
 
     /// Runs `f` on the open device; drops the handle on error so the next call reopens it.
     /// The first write of a connection is preceded by a full backup.
-    fn with_device<T>(&self, d: &DeviceInfo, writing: bool, f: impl FnOnce(&mut F75<FeatureChannel>) -> ps_core::Result<T>) -> Result<T, String> {
+    fn with_device<T>(&self, d: &DeviceInfo, writing: bool, f: impl FnOnce(&mut AnyF75) -> ps_core::Result<T>) -> Result<T, String> {
         self.check_access(d, writing)?;
+        self.on_device(d, writing, f)
+    }
+
+    /// The keyboard's own effect, to give back later. Versions up to 0.4.0-alpha.4 left the
+    /// keyboard in per-key mode with nothing stored there, so giving that back would leave it
+    /// dark. In that case the effect saved in the active profile takes its place.
+    fn own_effect(&self, d: &DeviceInfo) -> Result<LedBlock, String> {
+        let (mut led, empty) = self.with_device(d, true, |dev| {
+            let led = dev.read_led()?;
+            let empty = led.effect() == p::EFFECT_SELF_DEFINE
+                && matches!(HardwareLighting::from_tables(&led, &dev.read_palette()?, &dev.read_per_key()?), HardwareLighting::PerKey { colors } if colors.values().all(|c| *c == Rgb::BLACK));
+            Ok((led, empty))
+        })?;
+        let saved = self.store.active("aula-f75").ok().flatten().and_then(|id| self.store.get("aula-f75", &id).ok());
+        let saved = saved.and_then(|p| p.lighting.hardware).and_then(|v| serde_json::from_value::<HardwareLighting>(v).ok());
+        if let (true, Some(h @ HardwareLighting::Effect { effect, brightness, speed, colour, .. })) = (empty, &saved)
+            && h.validate().is_ok()
+        {
+            log::info!("the keyboard was left in empty per-key mode; the saved effect {effect} will be given back instead");
+            led.set_effect(*effect);
+            led.set_brightness(*effect, *brightness);
+            led.set_speed(*effect, *speed);
+            led.set_colour(*effect, *colour);
+        }
+        Ok(led)
+    }
+
+    /// [`Self::with_device`] after the caller checked access.
+    fn on_device<T>(&self, d: &DeviceInfo, writing: bool, f: impl FnOnce(&mut AnyF75) -> ps_core::Result<T>) -> Result<T, String> {
         let h = self.handle(d)?;
         let mut g = h.lock().map_err(|_| "device lock")?;
         let dev = g.as_mut().ok_or("device closed")?;
@@ -832,8 +917,17 @@ impl Lighting {
         let id = device.to_string();
         let out = Output::new();
         let out2 = out.clone();
-        std::thread::Builder::new().name(format!("lighting-{id}")).spawn(move || me.controller(id, rx, out2)).map_err(|e| e.to_string())?;
-        s.insert(device.to_string(), Session { tx: tx.clone(), out, adapter: d.adapter.clone().unwrap_or_default() });
+        let before = self.ending.lock().ok().and_then(|mut e| e.remove(device));
+        let thread = std::thread::Builder::new()
+            .name(format!("lighting-{id}"))
+            .spawn(move || {
+                if let Some(b) = before {
+                    let _ = b.join();
+                }
+                me.controller(id, rx, out2)
+            })
+            .map_err(|e| e.to_string())?;
+        s.insert(device.to_string(), Session { tx: tx.clone(), out, adapter: d.adapter.clone().unwrap_or_default(), layout: d.layout.clone(), thread });
         Ok(tx)
     }
 
@@ -904,23 +998,36 @@ impl Lighting {
     /// The device list changed (plug, unplug, vendor app started or stopped).
     pub fn devices_changed(self: &Arc<Self>) {
         let list = self.devices.lock().map(|d| d.clone()).unwrap_or_default();
-        // Controllers of devices that left stop; their next connection starts fresh.
-        let gone: Vec<String> = self
+        // Controllers of devices that left stop; their next connection starts fresh. So do those
+        // whose model or drawing changed (the owner picked another model): the old session would
+        // keep sending the old model's lights.
+        let ended: Vec<(String, bool)> = self
             .sessions
             .lock()
-            .map(|s| s.keys().filter(|id| !list.iter().any(|d| &d.id == *id)).cloned().collect())
+            .map(|s| {
+                s.iter()
+                    .filter_map(|(id, x)| match list.iter().find(|d| &d.id == id) {
+                        None => Some((id.clone(), false)),
+                        Some(d) => (d.adapter.as_deref().unwrap_or_default() != x.adapter || d.layout != x.layout).then(|| (id.clone(), true)),
+                    })
+                    .collect()
+            })
             .unwrap_or_default();
-        for id in gone {
+        let mut previewed = Vec::new();
+        for (id, here) in ended {
             if let Some(s) = self.sessions.lock().ok().and_then(|mut s| s.remove(&id)) {
-                let _ = s.tx.send(Msg::Stop);
+                if here && s.out.preview.load(Ordering::Relaxed) {
+                    previewed.push(id.clone());
+                }
+                self.end(&id, s);
             }
-            if let Ok(mut h) = self.handles.lock() {
-                h.remove(&id);
-            }
+        }
+        if let Ok(mut h) = self.handles.lock() {
+            h.retain(|id, _| list.iter().any(|d| &d.id == id));
         }
         // A newly connected device gets its active profile straight away (unless the owner paused
         // the lighting from the tray or turned automatic restoring off).
-        if crate::shell::auto_restore() {
+        if (self.host.auto_restore)() {
             let mut restored = 0;
             for d in list.iter().filter(|d| d.layout.is_some() && d.adapter.as_deref().is_some_and(is_lighting_adapter)) {
                 let adapter = d.adapter.clone().unwrap_or_default();
@@ -935,7 +1042,19 @@ impl Lighting {
                 crate::shell::mark(&format!("lighting restored on {restored} device(s)"));
             }
         }
+        for id in previewed {
+            let _ = self.set_preview(&id, true);
+        }
         self.recheck_all();
+    }
+
+    /// Tells a session to stop and keeps its thread for the next session of the device.
+    fn end(&self, id: &str, s: Session) {
+        let _ = s.tx.send(Msg::Stop);
+        if let Ok(mut e) = self.ending.lock() {
+            e.retain(|_, t| !t.is_finished());
+            e.insert(id.to_string(), s.thread);
+        }
     }
 
     /// Connected lighting devices: (device id, adapter, name).
@@ -996,14 +1115,42 @@ impl Lighting {
         Some(target_of(&prof))
     }
 
+    /// The window is gone: ends everything that belongs to an open page (previews, calibration
+    /// drafts and test colours), so no device stays on a test colour nobody can switch off.
+    pub fn forget_interface(&self) {
+        if let Ok(s) = self.sessions.lock() {
+            for sess in s.values() {
+                for m in [
+                    Msg::Preview(false),
+                    Msg::PreviewScene(None),
+                    Msg::CalibrationPreview(None),
+                    Msg::AdaptivePreview(None),
+                    Msg::Override(None),
+                    Msg::Compare(CompareMode::default()),
+                    Msg::ZoneTest(None),
+                    Msg::Pause(false),
+                ] {
+                    let _ = sess.tx.send(m);
+                }
+            }
+        }
+    }
+
     /// Stops every controller; streaming devices get their stored effect back.
     pub fn stop_all(&self) {
         let sessions: Vec<_> = self.sessions.lock().map(|mut s| s.drain().collect()).unwrap_or_default();
-        for (_, s) in sessions {
-            let _ = s.tx.send(Msg::Stop);
+        for (id, s) in sessions {
+            self.end(&id, s);
         }
-        // Give output threads time to restore the keyboard's effect.
-        std::thread::sleep(Duration::from_millis(800));
+        // Until every device has been given back (a fixed pause was too short for a busy one).
+        let until = Instant::now() + STOP_LIMIT;
+        while self.ending.lock().is_ok_and(|e| e.values().any(|t| !t.is_finished())) {
+            if Instant::now() >= until {
+                log::warn!("a device did not finish giving its lighting back in time");
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
     }
 
     fn emit_status(&self, st: OutputStatus) {
@@ -1023,7 +1170,7 @@ impl Lighting {
             prev.map(|p| p.state != st.state || p.message != st.message).unwrap_or(true)
         });
         if changed.unwrap_or(true) {
-            let _ = self.app.emit("output-status", st);
+            (self.host.emit)(Event::Status(st));
         }
     }
 
@@ -1086,11 +1233,13 @@ impl Lighting {
         } else if let Some(p) = ps_devices::get(&adapter).and_then(|def| def.razer()) {
             razer_chroma::Timing::for_params(p, d.connection).frame_interval
         } else if aula_f75::is_live_model(&adapter) {
-            aula_f75::live::LiveKeyboard::<FeatureChannel>::frame_interval()
+            aula_f75::live::LiveKeyboard::<ps_hid::FeatureChannel>::frame_interval()
         } else if aula_sonix::is_model(&adapter) {
             aula_sonix::Timing::default().frame_interval
         } else if bloody::is_model(&adapter) {
             Duration::from_millis(40)
+        } else if let Some(p) = ps_devices::get(&adapter).and_then(|def| def.direct()) {
+            Duration::from_millis(u64::from(p.frame_ms.unwrap_or(40)))
         } else {
             FRAME_TIME
         };
@@ -1121,7 +1270,10 @@ impl Lighting {
                         dirty = true;
                     }
                     Ok(Msg::Key(slot)) => engine.hit(slot, t),
-                    Ok(Msg::Preview(on)) => preview = on,
+                    Ok(Msg::Preview(on)) => {
+                        preview = on;
+                        out.preview.store(on, Ordering::Relaxed);
+                    }
                     Ok(Msg::Pause(p)) => paused = p,
                     Ok(Msg::PreviewScene(sc)) => preview_scene = sc,
                     Ok(Msg::Calibration(c)) => {
@@ -1258,7 +1410,7 @@ impl Lighting {
                     (None, Some(c)) => (c, false),
                     (None, None) => (engine.render_with(&scene, t, &screens), approximate),
                 };
-                let _ = self.app.emit("rgb-frame", FramePayload { device: device.clone(), colors, approximate });
+                (self.host.emit)(Event::Frame(FramePayload { device: device.clone(), colors, approximate }));
             }
             let spent = tick.elapsed();
             work_stats.add(spent);
@@ -1272,8 +1424,11 @@ impl Lighting {
     /// Makes the keyboard follow the controller's target.
     fn output_loop(self: Arc<Self>, device: String, out: Arc<Output>) {
         let mut applied: u64 = 0;
-        // Set while streaming: the lighting block before per-key mode was entered.
-        let mut streaming: Option<LedBlock> = None;
+        // The keyboard's own effect from before live lighting, kept until it was given back or
+        // replaced. Read before the mode switch: if that switch fails half-way, a later attempt
+        // would only find per-key mode.
+        let mut before: Option<LedBlock> = None;
+        let mut streaming = false;
         let mut stream_stats = Timing::new("frame write", &device);
         let mut streamed_seq: u64 = 0;
         let mut retry_at: Option<Instant> = None;
@@ -1281,7 +1436,7 @@ impl Lighting {
         let mut allowed: Result<(), String> = Err(String::new());
         loop {
             if out.stop.load(Ordering::Relaxed) {
-                if let Some(before) = streaming.take() {
+                if let Some(before) = before.take() {
                     // After an explicit "store in keyboard", the stored per-key colours stay on.
                     if !out.keep_self_define.load(Ordering::Relaxed) {
                         self.leave_streaming(&device, &before);
@@ -1300,7 +1455,8 @@ impl Lighting {
                 let now = self.device(&device).and_then(|d| self.check_access(&d, true));
                 if now.is_err() && allowed.is_ok() {
                     // Output became impossible: stop streaming cleanly if the device is still there.
-                    if let Some(before) = streaming.take() {
+                    streaming = false;
+                    if let Some(before) = before.take() {
                         self.leave_streaming(&device, &before);
                     }
                 }
@@ -1324,10 +1480,16 @@ impl Lighting {
             }
             match target {
                 Target::Scene { .. } => {
-                    if streaming.is_none() {
-                        match self.device(&device).and_then(|d| self.with_device(&d, true, |dev| dev.enter_live_mode())) {
-                            Ok(before) => {
-                                streaming = Some(before);
+                    if !streaming {
+                        let start = self.device(&device).and_then(|d| {
+                            if before.is_none() {
+                                before = Some(self.own_effect(&d)?);
+                            }
+                            self.with_device(&d, true, |dev| dev.enter_live_mode())
+                        });
+                        match start {
+                            Ok(_) => {
+                                streaming = true;
                                 self.report(&device, SyncState::Streaming, "Live: the keyboard shows the preview.");
                             }
                             Err(e) => {
@@ -1388,7 +1550,8 @@ impl Lighting {
                     let r = self.device(&device).and_then(|d| self.with_device(&d, true, |dev| apply_native(dev, &lighting)));
                     match r {
                         Ok(()) => {
-                            streaming = None; // the block now holds the native effect
+                            streaming = false;
+                            before = None; // the block now holds the native effect
                             out.keep_self_define.store(false, Ordering::Relaxed);
                             applied = version;
                             self.report(&device, SyncState::Synced, "Applied to the keyboard.");
@@ -1477,19 +1640,12 @@ impl Lighting {
                 }
             }
             let r: Result<(), String> = match handle.as_mut().expect("handle") {
-                Soft::Naga(n) => {
-                    let plate_lit = self.settings().naga_side_plate.lit();
-                    let mut c = [[0u8; 3]; razer_naga_pro::protocol::LEDS];
-                    for (i, px) in frame.iter().take(c.len()).enumerate() {
-                        c[i] = [px.r, px.g, px.b];
-                    }
-                    if !plate_lit {
-                        c[razer_naga_pro::protocol::LED_SIDE] = [0; 3];
-                    }
-                    let _bus = razer_naga_pro::BUS.lock();
+                Soft::Frame(drv) => {
+                    drv.set_options(&ps_drivers::Options { naga_side_lit: self.settings().naga_side_plate.lit(), clock: None });
+                    let c: Vec<[u8; 3]> = frame.iter().map(|p| [p.r, p.g, p.b]).collect();
                     let t0 = Instant::now();
-                    match n.frame(c) {
-                        Ok(razer_naga_pro::FrameResult::Sent) => {
+                    match drv.frame(&c) {
+                        Ok(ps_drivers::FrameResult::Sent) => {
                             tx_stats.add(t0.elapsed());
                             out.link_sent(t0, seq, sent_seq);
                             if let Some(l) = last_send {
@@ -1498,128 +1654,17 @@ impl Lighting {
                             last_send = Some(t0);
                             sent_seq = seq;
                             self.confirm(&device);
-                            self.report(&device, SyncState::Streaming, "Live: the mouse acknowledges every frame.");
+                            self.report(&device, SyncState::Streaming, drv.live_message());
                             Ok(())
                         }
-                        Ok(razer_naga_pro::FrameResult::Unchanged) => {
+                        Ok(ps_drivers::FrameResult::Unchanged) => {
                             out.link_unchanged(seq, sent_seq);
                             sent_seq = seq;
                             Ok(())
                         }
-                        // Not yet 46 ms since the last frame: keep this one and send it when due.
-                        Ok(_) => Ok(()),
-                        Err(e) => Err(e.to_string()),
-                    }
-                }
-                Soft::Razer(r) => {
-                    let mut c = vec![[0u8; 3]; r.leds()];
-                    for (i, px) in frame.iter().take(c.len()).enumerate() {
-                        c[i] = [px.r, px.g, px.b];
-                    }
-                    let _bus = razer_chroma::BUS.lock();
-                    let t0 = Instant::now();
-                    match r.frame(&c) {
-                        Ok(razer_chroma::FrameResult::Sent) => {
-                            tx_stats.add(t0.elapsed());
-                            out.link_sent(t0, seq, sent_seq);
-                            if let Some(l) = last_send {
-                                gap_stats.add(t0 - l);
-                            }
-                            last_send = Some(t0);
-                            sent_seq = seq;
-                            self.confirm(&device);
-                            self.report(&device, SyncState::Streaming, "Live: the device acknowledges every frame.");
-                            Ok(())
-                        }
-                        Ok(razer_chroma::FrameResult::Unchanged) => {
-                            out.link_unchanged(seq, sent_seq);
-                            sent_seq = seq;
-                            Ok(())
-                        }
-                        Ok(_) => Ok(()),
-                        Err(e) => Err(e.to_string()),
-                    }
-                }
-                Soft::AulaLive(k) => {
-                    let mut c = vec![Rgb::new(0, 0, 0); aula_f75::protocol::SLOTS];
-                    for (i, px) in frame.iter().take(c.len()).enumerate() {
-                        c[i] = *px;
-                    }
-                    let t0 = Instant::now();
-                    match k.stream(&c) {
-                        Ok(()) => {
-                            tx_stats.add(t0.elapsed());
-                            out.link_sent(t0, seq, sent_seq);
-                            if let Some(l) = last_send {
-                                gap_stats.add(t0 - l);
-                            }
-                            last_send = Some(t0);
-                            sent_seq = seq;
-                            self.confirm(&device);
-                            self.report(&device, SyncState::Streaming, "Live: frames reach the keyboard (it returns to its own effect when they stop).");
-                            Ok(())
-                        }
-                        Err(e) => Err(e.to_string()),
-                    }
-                }
-                Soft::Sonix(s) => {
-                    let c: Vec<[u8; 3]> = s
-                        .leds()
-                        .iter()
-                        .map(|led| frame.get(usize::from(*led)).map(|p| [p.r, p.g, p.b]).unwrap_or([0; 3]))
-                        .collect();
-                    let _bus = aula_sonix::BUS.lock();
-                    let t0 = Instant::now();
-                    match s.frame(&c) {
-                        Ok(aula_sonix::FrameResult::Sent) => {
-                            tx_stats.add(t0.elapsed());
-                            out.link_sent(t0, seq, sent_seq);
-                            if let Some(l) = last_send {
-                                gap_stats.add(t0 - l);
-                            }
-                            last_send = Some(t0);
-                            sent_seq = seq;
-                            self.confirm(&device);
-                            self.report(&device, SyncState::Streaming, "Live: frames reach the keyboard.");
-                            Ok(())
-                        }
-                        Ok(aula_sonix::FrameResult::Unchanged) => {
-                            out.link_unchanged(seq, sent_seq);
-                            sent_seq = seq;
-                            Ok(())
-                        }
-                        // The keyboard is still within its frame time: keep this frame (or a newer
+                        // The device is still within its frame time: keep this frame (or a newer
                         // one) and send it as soon as it is due. Marking it sent dropped most frames.
-                        Ok(aula_sonix::FrameResult::TooSoon) => Ok(()),
-                        Err(e) => Err(e.to_string()),
-                    }
-                }
-                Soft::Bloody(b) => {
-                    let mut c = vec![[0u8; 3]; b.leds()];
-                    for (i, px) in frame.iter().take(c.len()).enumerate() {
-                        c[i] = [px.r, px.g, px.b];
-                    }
-                    let _bus = bloody::BUS.lock();
-                    let t0 = Instant::now();
-                    match b.frame(&c) {
-                        Ok(bloody::FrameResult::Sent) => {
-                            tx_stats.add(t0.elapsed());
-                            out.link_sent(t0, seq, sent_seq);
-                            if let Some(l) = last_send {
-                                gap_stats.add(t0 - l);
-                            }
-                            last_send = Some(t0);
-                            sent_seq = seq;
-                            self.confirm(&device);
-                            self.report(&device, SyncState::Streaming, "Live: colours sent (direct mode; the device returns to its stored lighting when reconnected).");
-                            Ok(())
-                        }
-                        Ok(bloody::FrameResult::Unchanged) => {
-                            out.link_unchanged(seq, sent_seq);
-                            sent_seq = seq;
-                            Ok(())
-                        }
-                        Ok(bloody::FrameResult::TooSoon) => Ok(()),
+                        Ok(ps_drivers::FrameResult::TooSoon) => Ok(()),
                         Err(e) => Err(e.to_string()),
                     }
                 }
@@ -1713,38 +1758,12 @@ impl Lighting {
         let d = self.device(device)?;
         self.check_access(&d, true)?;
         match d.adapter.as_deref() {
-            Some(a) if a == razer_naga_pro::ADAPTER => {
-                let cols: Vec<_> = ps_hid::snapshot().map_err(|e| e.to_string())?.into_iter().filter(|c| c.physical_id == d.id).collect();
-                let (mut n, _) = razer_naga_pro::open_verified(&cols).map_err(|e| e.to_string())?;
-                n.set_frame_interval(razer_naga_pro::frame_interval(d.connection));
-                Ok(Soft::Naga(n))
-            }
-            Some(a) if razer_chroma::is_model(a) => {
-                let def = ps_devices::get(a).ok_or("unknown model")?;
-                let cols: Vec<_> = ps_hid::snapshot().map_err(|e| e.to_string())?.into_iter().filter(|c| c.physical_id == d.id).collect();
-                let (r, _) = razer_chroma::open_verified(def, d.connection, &cols).map_err(|e| e.to_string())?;
-                Ok(Soft::Razer(r))
-            }
-            Some(a) if aula_f75::is_live_model(a) => {
-                let def = ps_devices::get(a).ok_or("unknown model")?;
-                let cols: Vec<_> = ps_hid::snapshot().map_err(|e| e.to_string())?.into_iter().filter(|c| c.physical_id == d.id).collect();
-                Ok(Soft::AulaLive(aula_f75::open_live(def, &cols).map_err(|e| e.to_string())?))
-            }
-            Some(a) if aula_sonix::is_model(a) => {
-                let def = ps_devices::get(a).ok_or("unknown model")?;
-                let cols: Vec<_> = ps_hid::snapshot().map_err(|e| e.to_string())?.into_iter().filter(|c| c.physical_id == d.id).collect();
-                let _bus = aula_sonix::BUS.lock();
-                let mut s = aula_sonix::open(def, &cols).map_err(|e| e.to_string())?;
-                s.begin(local_clock()).map_err(|e| e.to_string())?;
-                Ok(Soft::Sonix(s))
-            }
-            Some(a) if bloody::is_model(a) => {
-                let def = ps_devices::get(a).ok_or("unknown model")?;
-                let cols: Vec<_> = ps_hid::snapshot().map_err(|e| e.to_string())?.into_iter().filter(|c| c.physical_id == d.id).collect();
-                Ok(Soft::Bloody(bloody::open(def, &cols).map_err(|e| e.to_string())?))
+            Some(a) if ps_drivers::is_frame_device(a) => {
+                let o = ps_drivers::Options { naga_side_lit: self.settings().naga_side_plate.lit(), clock: Some(local_clock()) };
+                Ok(Soft::Frame((self.host.frames)(&d, &o).map_err(|e| e.to_string())?))
             }
             Some(a) if a == asus_tuf_a14::ADAPTER => {
-                let acpi = asus_tuf_a14::acpi::SystemAcpi::open().map_err(|e| e.to_string())?;
+                let acpi = (self.host.asus)().map_err(|e| e.to_string())?;
                 let mut b = asus_tuf_a14::Backlight::new(acpi);
                 b.probe().map_err(|e| e.to_string())?;
                 Ok(Soft::Asus(b))
@@ -1753,8 +1772,14 @@ impl Lighting {
         }
     }
 
+    /// Gives the keyboard the effect back that it showed before live lighting. This also has to
+    /// work right after the owner turned Sync off, so only the other conditions are checked (the
+    /// right keyboard, on the cable, no other app using it): it undoes our own change.
     fn leave_streaming(&self, device: &str, before: &LedBlock) {
-        let r = self.device(device).and_then(|d| self.with_device(&d, true, |dev| dev.leave_live_mode(before)));
+        let r = self.device(device).and_then(|d| {
+            self.check_access(&d, false)?;
+            self.on_device(&d, true, |dev| dev.leave_live_mode(before))
+        });
         if let Err(e) = r {
             log::warn!("could not restore the keyboard's effect after live lighting: {e}");
         }
@@ -1946,7 +1971,7 @@ pub fn calibrate_native(h: &HardwareLighting, cal: &Corrector) -> HardwareLighti
 
 /// Writes a native lighting state with the official app's sequence, touching only tables that
 /// differ from what the keyboard already holds.
-pub fn apply_native(dev: &mut F75<FeatureChannel>, lighting: &HardwareLighting) -> ps_core::Result<()> {
+pub fn apply_native(dev: &mut AnyF75, lighting: &HardwareLighting) -> ps_core::Result<()> {
     match lighting {
         HardwareLighting::Off => {
             dev.update_led(|b| b.set_effect(p::EFFECT_OFF))?;
@@ -1987,6 +2012,8 @@ struct Output {
     keep_self_define: AtomicBool,
     recheck: AtomicBool,
     dark: AtomicBool,
+    /// The window shows this device (kept so that a restarted session carries on with it).
+    preview: AtomicBool,
     version: AtomicU64,
     state: Mutex<(Instant, Option<Target>)>,
     frame: Mutex<Option<Vec<Rgb>>>,
@@ -2080,6 +2107,7 @@ impl Output {
             keep_self_define: AtomicBool::new(false),
             recheck: AtomicBool::new(true),
             dark: AtomicBool::new(false),
+            preview: AtomicBool::new(false),
             version: AtomicU64::new(0),
             state: Mutex::new((Instant::now(), None)),
             frame: Mutex::new(None),
@@ -2526,4 +2554,41 @@ mod tests {
         let t = Target::Scene { scene: Scene::default() };
         assert_eq!(calibrated(&t, &warm()), t);
     }
+
+    /// Settings written by an earlier version keep every choice, and a later version's extra
+    /// permission (a wireless receiver) survives a round trip.
+    #[test]
+    fn settings_of_earlier_versions_keep_every_choice() {
+        let old = r##"{"hardware_output":{"aula-f75":true,"razer-naga-pro":true,"asus-tuf-a14":false},"permitted":["razer-naga-pro","asus-tuf-a14"],"naga_side_plate":"twelve","caps_indicator":{"enabled":true,"color":"#00ff80","brightness":0.4},"chosen_models":{"0C45:800A":"aula-f108-pro"}}"##;
+        let plate = serde_json::to_value(razer_naga_pro::SidePlate::default()).unwrap();
+        let mut v: serde_json::Value = serde_json::from_str(old).unwrap();
+        v["naga_side_plate"] = plate;
+        let s: Settings = serde_json::from_value(v.clone()).unwrap();
+        assert_eq!(s.hardware_output.get("aula-f75"), Some(&true));
+        assert_eq!(s.permitted, ["razer-naga-pro", "asus-tuf-a14"]);
+        assert_eq!((s.caps_indicator.color, s.caps_indicator.brightness), (Rgb::new(0, 255, 128), 0.4));
+        let again = serde_json::to_value(&s).unwrap();
+        for k in ["hardware_output", "permitted", "naga_side_plate", "chosen_models"] {
+            assert_eq!(again[k], v[k], "{k}");
+        }
+        // The oldest files have only the output switches.
+        let first: Settings = serde_json::from_str(r#"{"hardware_output":{"aula-f75":true}}"#).unwrap();
+        assert!(first.permitted.is_empty() && first.caps_indicator.enabled);
+    }
+
+    /// Nothing experimental is allowed by default, and the verified devices stay reachable.
+    #[test]
+    fn verified_devices_need_no_experimental_switch() {
+        for a in ["aula-f75", razer_naga_pro::ADAPTER, asus_tuf_a14::ADAPTER] {
+            assert!(is_lighting_adapter(a), "{a}");
+            assert!(!ps_drivers::is_direct(a) && !ps_drivers::lamparray::is_adapter(a));
+        }
+        assert!(!needs_permission("aula-f75"));
+        assert!(needs_permission(razer_naga_pro::ADAPTER) && needs_permission(asus_tuf_a14::ADAPTER));
+        assert!(Settings::default().permitted.is_empty() && Settings::default().hardware_output.is_empty());
+    }
 }
+
+#[cfg(test)]
+#[path = "lighting_tests.rs"]
+mod output_tests;

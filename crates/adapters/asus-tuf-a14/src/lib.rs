@@ -100,6 +100,9 @@ pub fn describe(model: &SystemModel, ctx: &ProbeContext, probe: impl FnOnce() ->
         lighting: Some(LightingModel::Monochrome { levels: LEVELS }),
         definition: Some("asus-tuf-a14-keyboard".into()),
         alternatives: Vec::new(),
+        support: ps_core::SupportLevel::Verified,
+        serial: None,
+        twin: None,
     })
 }
 

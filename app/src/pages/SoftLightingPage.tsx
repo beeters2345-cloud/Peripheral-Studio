@@ -17,6 +17,7 @@ import { AdaptiveCard } from "../lighting/AdaptiveCard";
 import { EffectEditor } from "../lighting/EffectEditor";
 import { defaultQuick, useLighting, usePreviewFrames } from "../lighting/state";
 import { MessageLine, SyncBar } from "./LightingPage";
+import { TestDeviceCard } from "../lighting/TestDevice";
 import { ConnectionCard } from "../lighting/ConnectionCard";
 
 type Quick = Extract<HardwareLighting, { mode: "quick" }>;
@@ -74,6 +75,7 @@ export function SoftLightingPage({ onOpenStudio }: { onOpenStudio: () => void })
       <div className="cardgrid">
         <div className="cardcol">
           <ConnectionCard />
+          <TestDeviceCard />
 
           <Card title="Brightness" help={mono
             ? "The keyboard backlight has four levels: Off, Low, Medium and High. Effects are rounded to these levels; nothing in between is simulated."

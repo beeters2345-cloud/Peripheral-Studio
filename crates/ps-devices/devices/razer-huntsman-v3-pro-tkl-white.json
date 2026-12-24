@@ -16,7 +16,7 @@
   "transaction_id": "0x3F",
   "frame": "extended",
   "rows": 6,
-  "cols": 19,
+  "cols": 22,
   "control": [
    3,
    12,
@@ -32,9 +32,9 @@
  },
  "limitations": [
   "Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.",
-  "Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.",
+  "Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.",
   "Keys that OpenRGB's map gives no LED (Pause, PrtSc, ScrLk) are drawn unlit.",
-  "Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ."
+  "The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested."
  ],
  "sources": [
   "research/devices/razer-keyboards-facts.json",
@@ -188,7 +188,7 @@
      "y": 2.65,
      "w": 1,
      "h": 1,
-     "led": 20,
+     "led": 23,
      "shape": "key"
     },
     {
@@ -198,7 +198,7 @@
      "y": 2.65,
      "w": 1,
      "h": 1,
-     "led": 21,
+     "led": 24,
      "shape": "key"
     },
     {
@@ -208,7 +208,7 @@
      "y": 2.65,
      "w": 1,
      "h": 1,
-     "led": 22,
+     "led": 25,
      "shape": "key"
     },
     {
@@ -218,7 +218,7 @@
      "y": 2.65,
      "w": 1,
      "h": 1,
-     "led": 23,
+     "led": 26,
      "shape": "key"
     },
     {
@@ -228,7 +228,7 @@
      "y": 2.65,
      "w": 1,
      "h": 1,
-     "led": 24,
+     "led": 27,
      "shape": "key"
     },
     {
@@ -238,7 +238,7 @@
      "y": 2.65,
      "w": 1,
      "h": 1,
-     "led": 25,
+     "led": 28,
      "shape": "key"
     },
     {
@@ -248,7 +248,7 @@
      "y": 2.65,
      "w": 1,
      "h": 1,
-     "led": 26,
+     "led": 29,
      "shape": "key"
     },
     {
@@ -258,7 +258,7 @@
      "y": 2.65,
      "w": 1,
      "h": 1,
-     "led": 27,
+     "led": 30,
      "shape": "key"
     },
     {
@@ -268,7 +268,7 @@
      "y": 2.65,
      "w": 1,
      "h": 1,
-     "led": 28,
+     "led": 31,
      "shape": "key"
     },
     {
@@ -278,7 +278,7 @@
      "y": 2.65,
      "w": 1,
      "h": 1,
-     "led": 29,
+     "led": 32,
      "shape": "key"
     },
     {
@@ -288,7 +288,7 @@
      "y": 2.65,
      "w": 1,
      "h": 1,
-     "led": 30,
+     "led": 33,
      "shape": "key"
     },
     {
@@ -298,7 +298,7 @@
      "y": 2.65,
      "w": 1,
      "h": 1,
-     "led": 31,
+     "led": 34,
      "shape": "key"
     },
     {
@@ -308,7 +308,7 @@
      "y": 2.65,
      "w": 1,
      "h": 1,
-     "led": 32,
+     "led": 35,
      "shape": "key"
     },
     {
@@ -318,7 +318,7 @@
      "y": 2.65,
      "w": 2,
      "h": 1,
-     "led": 33,
+     "led": 36,
      "shape": "key"
     },
     {
@@ -328,7 +328,7 @@
      "y": 2.65,
      "w": 1,
      "h": 1,
-     "led": 34,
+     "led": 37,
      "shape": "key"
     },
     {
@@ -338,7 +338,7 @@
      "y": 2.65,
      "w": 1,
      "h": 1,
-     "led": 35,
+     "led": 38,
      "shape": "key"
     },
     {
@@ -348,7 +348,7 @@
      "y": 2.65,
      "w": 1,
      "h": 1,
-     "led": 36,
+     "led": 39,
      "shape": "key"
     },
     {
@@ -358,7 +358,7 @@
      "y": 3.65,
      "w": 1.5,
      "h": 1,
-     "led": 39,
+     "led": 45,
      "shape": "key"
     },
     {
@@ -368,7 +368,7 @@
      "y": 3.65,
      "w": 1,
      "h": 1,
-     "led": 40,
+     "led": 46,
      "shape": "key"
     },
     {
@@ -378,7 +378,7 @@
      "y": 3.65,
      "w": 1,
      "h": 1,
-     "led": 41,
+     "led": 47,
      "shape": "key"
     },
     {
@@ -388,7 +388,7 @@
      "y": 3.65,
      "w": 1,
      "h": 1,
-     "led": 42,
+     "led": 48,
      "shape": "key"
     },
     {
@@ -398,7 +398,7 @@
      "y": 3.65,
      "w": 1,
      "h": 1,
-     "led": 43,
+     "led": 49,
      "shape": "key"
     },
     {
@@ -408,7 +408,7 @@
      "y": 3.65,
      "w": 1,
      "h": 1,
-     "led": 44,
+     "led": 50,
      "shape": "key"
     },
     {
@@ -418,7 +418,7 @@
      "y": 3.65,
      "w": 1,
      "h": 1,
-     "led": 45,
+     "led": 51,
      "shape": "key"
     },
     {
@@ -428,7 +428,7 @@
      "y": 3.65,
      "w": 1,
      "h": 1,
-     "led": 46,
+     "led": 52,
      "shape": "key"
     },
     {
@@ -438,7 +438,7 @@
      "y": 3.65,
      "w": 1,
      "h": 1,
-     "led": 47,
+     "led": 53,
      "shape": "key"
     },
     {
@@ -448,7 +448,7 @@
      "y": 3.65,
      "w": 1,
      "h": 1,
-     "led": 48,
+     "led": 54,
      "shape": "key"
     },
     {
@@ -458,7 +458,7 @@
      "y": 3.65,
      "w": 1,
      "h": 1,
-     "led": 49,
+     "led": 55,
      "shape": "key"
     },
     {
@@ -468,7 +468,7 @@
      "y": 3.65,
      "w": 1,
      "h": 1,
-     "led": 50,
+     "led": 56,
      "shape": "key"
     },
     {
@@ -478,7 +478,7 @@
      "y": 3.65,
      "w": 1,
      "h": 1,
-     "led": 51,
+     "led": 57,
      "shape": "key"
     },
     {
@@ -488,7 +488,7 @@
      "y": 3.65,
      "w": 1.5,
      "h": 1,
-     "led": 52,
+     "led": 58,
      "shape": "key"
     },
     {
@@ -498,7 +498,7 @@
      "y": 3.65,
      "w": 1,
      "h": 1,
-     "led": 53,
+     "led": 59,
      "shape": "key"
     },
     {
@@ -508,7 +508,7 @@
      "y": 3.65,
      "w": 1,
      "h": 1,
-     "led": 54,
+     "led": 60,
      "shape": "key"
     },
     {
@@ -518,7 +518,7 @@
      "y": 3.65,
      "w": 1,
      "h": 1,
-     "led": 55,
+     "led": 61,
      "shape": "key"
     },
     {
@@ -528,7 +528,7 @@
      "y": 4.65,
      "w": 1.75,
      "h": 1,
-     "led": 58,
+     "led": 67,
      "shape": "key"
     },
     {
@@ -538,7 +538,7 @@
      "y": 4.65,
      "w": 1,
      "h": 1,
-     "led": 59,
+     "led": 68,
      "shape": "key"
     },
     {
@@ -548,7 +548,7 @@
      "y": 4.65,
      "w": 1,
      "h": 1,
-     "led": 60,
+     "led": 69,
      "shape": "key"
     },
     {
@@ -558,7 +558,7 @@
      "y": 4.65,
      "w": 1,
      "h": 1,
-     "led": 61,
+     "led": 70,
      "shape": "key"
     },
     {
@@ -568,7 +568,7 @@
      "y": 4.65,
      "w": 1,
      "h": 1,
-     "led": 62,
+     "led": 71,
      "shape": "key"
     },
     {
@@ -578,7 +578,7 @@
      "y": 4.65,
      "w": 1,
      "h": 1,
-     "led": 63,
+     "led": 72,
      "shape": "key"
     },
     {
@@ -588,7 +588,7 @@
      "y": 4.65,
      "w": 1,
      "h": 1,
-     "led": 64,
+     "led": 73,
      "shape": "key"
     },
     {
@@ -598,7 +598,7 @@
      "y": 4.65,
      "w": 1,
      "h": 1,
-     "led": 65,
+     "led": 74,
      "shape": "key"
     },
     {
@@ -608,7 +608,7 @@
      "y": 4.65,
      "w": 1,
      "h": 1,
-     "led": 66,
+     "led": 75,
      "shape": "key"
     },
     {
@@ -618,7 +618,7 @@
      "y": 4.65,
      "w": 1,
      "h": 1,
-     "led": 67,
+     "led": 76,
      "shape": "key"
     },
     {
@@ -628,7 +628,7 @@
      "y": 4.65,
      "w": 1,
      "h": 1,
-     "led": 68,
+     "led": 77,
      "shape": "key"
     },
     {
@@ -638,7 +638,7 @@
      "y": 4.65,
      "w": 1,
      "h": 1,
-     "led": 69,
+     "led": 78,
      "shape": "key"
     },
     {
@@ -648,7 +648,7 @@
      "y": 4.65,
      "w": 2.25,
      "h": 1,
-     "led": 71,
+     "led": 80,
      "shape": "key"
     },
     {
@@ -658,7 +658,7 @@
      "y": 5.65,
      "w": 2.25,
      "h": 1,
-     "led": 77,
+     "led": 89,
      "shape": "key"
     },
     {
@@ -668,7 +668,7 @@
      "y": 5.65,
      "w": 1,
      "h": 1,
-     "led": 79,
+     "led": 91,
      "shape": "key"
     },
     {
@@ -678,7 +678,7 @@
      "y": 5.65,
      "w": 1,
      "h": 1,
-     "led": 80,
+     "led": 92,
      "shape": "key"
     },
     {
@@ -688,7 +688,7 @@
      "y": 5.65,
      "w": 1,
      "h": 1,
-     "led": 81,
+     "led": 93,
      "shape": "key"
     },
     {
@@ -698,7 +698,7 @@
      "y": 5.65,
      "w": 1,
      "h": 1,
-     "led": 82,
+     "led": 94,
      "shape": "key"
     },
     {
@@ -708,7 +708,7 @@
      "y": 5.65,
      "w": 1,
      "h": 1,
-     "led": 83,
+     "led": 95,
      "shape": "key"
     },
     {
@@ -718,7 +718,7 @@
      "y": 5.65,
      "w": 1,
      "h": 1,
-     "led": 84,
+     "led": 96,
      "shape": "key"
     },
     {
@@ -728,7 +728,7 @@
      "y": 5.65,
      "w": 1,
      "h": 1,
-     "led": 85,
+     "led": 97,
      "shape": "key"
     },
     {
@@ -738,7 +738,7 @@
      "y": 5.65,
      "w": 1,
      "h": 1,
-     "led": 86,
+     "led": 98,
      "shape": "key"
     },
     {
@@ -748,7 +748,7 @@
      "y": 5.65,
      "w": 1,
      "h": 1,
-     "led": 87,
+     "led": 99,
      "shape": "key"
     },
     {
@@ -758,7 +758,7 @@
      "y": 5.65,
      "w": 1,
      "h": 1,
-     "led": 88,
+     "led": 100,
      "shape": "key"
     },
     {
@@ -768,7 +768,7 @@
      "y": 5.65,
      "w": 2.75,
      "h": 1,
-     "led": 90,
+     "led": 102,
      "shape": "key"
     },
     {
@@ -778,7 +778,7 @@
      "y": 5.65,
      "w": 1,
      "h": 1,
-     "led": 92,
+     "led": 104,
      "shape": "key"
     },
     {
@@ -788,7 +788,7 @@
      "y": 6.65,
      "w": 1.25,
      "h": 1,
-     "led": 96,
+     "led": 111,
      "shape": "key"
     },
     {
@@ -798,7 +798,7 @@
      "y": 6.65,
      "w": 1.25,
      "h": 1,
-     "led": 97,
+     "led": 112,
      "shape": "key"
     },
     {
@@ -808,7 +808,7 @@
      "y": 6.65,
      "w": 1.25,
      "h": 1,
-     "led": 98,
+     "led": 113,
      "shape": "key"
     },
     {
@@ -818,7 +818,7 @@
      "y": 6.65,
      "w": 6.25,
      "h": 1,
-     "led": 102,
+     "led": 117,
      "shape": "key"
     },
     {
@@ -828,7 +828,7 @@
      "y": 6.65,
      "w": 1.25,
      "h": 1,
-     "led": 106,
+     "led": 121,
      "shape": "key"
     },
     {
@@ -838,7 +838,7 @@
      "y": 6.65,
      "w": 1.25,
      "h": 1,
-     "led": 107,
+     "led": 122,
      "shape": "key"
     },
     {
@@ -848,7 +848,7 @@
      "y": 6.65,
      "w": 1.25,
      "h": 1,
-     "led": 108,
+     "led": 123,
      "shape": "key"
     },
     {
@@ -858,7 +858,7 @@
      "y": 6.65,
      "w": 1.25,
      "h": 1,
-     "led": 109,
+     "led": 124,
      "shape": "key"
     },
     {
@@ -868,7 +868,7 @@
      "y": 6.65,
      "w": 1,
      "h": 1,
-     "led": 110,
+     "led": 125,
      "shape": "key"
     },
     {
@@ -878,7 +878,7 @@
      "y": 6.65,
      "w": 1,
      "h": 1,
-     "led": 111,
+     "led": 126,
      "shape": "key"
     },
     {
@@ -888,7 +888,7 @@
      "y": 6.65,
      "w": 1,
      "h": 1,
-     "led": 112,
+     "led": 127,
      "shape": "key"
     },
     {
@@ -953,7 +953,15 @@
     }
    ],
    "margin": 0.5,
-   "radius": 0.35
+   "radius": 0.35,
+   "regional": {
+    "iso2": 79,
+    "iso1": 90,
+    "ro": 101,
+    "muhenkan": 114,
+    "henkan": 119,
+    "kana": 120
+   }
   }
  ]
 }

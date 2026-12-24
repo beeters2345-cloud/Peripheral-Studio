@@ -32,9 +32,9 @@
  },
  "limitations": [
   "Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.",
-  "Key positions follow the standard ANSI arrangement and OpenRGB's map of which LED each key uses; the drawing has not been checked against photos of this model.",
+  "Key positions follow the standard ANSI arrangement and Razer's published key grid; the drawing has not been checked against photos of this model.",
   "Keys that OpenRGB's map gives no LED (Menu) are drawn unlit.",
-  "Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ."
+  "The lights of keys that only European or Japanese versions have follow Razer's published key grid and are untested."
  ],
  "sources": [
   "research/devices/razer-keyboards-facts.json",
@@ -723,7 +723,15 @@
     }
    ],
    "margin": 0.5,
-   "radius": 0.35
+   "radius": 0.35,
+   "regional": {
+    "iso2": 44,
+    "iso1": 49,
+    "ro": 60,
+    "muhenkan": 67,
+    "henkan": 72,
+    "kana": 73
+   }
   }
  ]
 }

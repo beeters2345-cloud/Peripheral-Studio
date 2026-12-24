@@ -105,11 +105,13 @@ pub struct ShellPrefs {
     pub onboarded: bool,
     /// The installer already asked about start-up and updates (the guide skips those steps).
     pub installer_answered: bool,
+    /// Global shortcuts: action → combination (shortcuts.rs). None by default.
+    pub shortcuts: std::collections::BTreeMap<String, String>,
 }
 
 impl Default for ShellPrefs {
     fn default() -> Self {
-        Self { close_to_tray: true, restore_lighting: true, start_silently: true, onboarded: false, installer_answered: false }
+        Self { close_to_tray: true, restore_lighting: true, start_silently: true, onboarded: false, installer_answered: false, shortcuts: Default::default() }
     }
 }
 
@@ -136,6 +138,11 @@ fn load() -> ShellPrefs {
             ShellPrefs { onboarded: used, ..Default::default() }
         }
     }
+}
+
+/// Saves the global shortcuts (shortcuts.rs).
+pub fn set_shortcuts(shortcuts: std::collections::BTreeMap<String, String>) -> Result<(), String> {
+    store(&ShellPrefs { shortcuts, ..prefs() })
 }
 
 pub fn prefs() -> ShellPrefs {
@@ -289,6 +296,8 @@ pub fn shell_state() -> ShellState {
 #[tauri::command]
 pub fn shell_prefs_set(app: AppHandle, prefs: ShellPrefs) -> Result<ShellState, String> {
     let before = self::prefs();
+    // Shortcuts have their own command, so a page holding older preferences cannot undo them.
+    let prefs = ShellPrefs { shortcuts: before.shortcuts.clone(), ..prefs };
     store(&prefs)?;
     // The login entry carries the "start silently" choice in its arguments.
     if before.start_silently != prefs.start_silently && login_enabled().unwrap_or(false) {
@@ -320,6 +329,7 @@ pub fn take_pending_nav() -> Option<String> {
 
 /// Shows the main window, creating it (and its web view) the first time.
 pub fn show_main(app: &AppHandle) {
+    SHOWN.fetch_add(1, Ordering::SeqCst);
     let w = match app.get_webview_window("main") {
         Some(w) => w,
         None => {
@@ -339,6 +349,9 @@ pub fn show_main(app: &AppHandle) {
         }
     };
     set_webview_active(&w, true);
+    if cfg!(feature = "simulation") {
+        return;
+    }
     let _ = w.show();
     let _ = w.unminimize();
     let _ = w.set_focus();
@@ -357,10 +370,34 @@ pub fn open_page(app: &AppHandle, page: &str) {
     }
 }
 
+/// How long a hidden window keeps its web view, so that opening it again soon is instant.
+const RELEASE_AFTER: std::time::Duration = std::time::Duration::from_secs(5 * 60);
+/// Counts showing and hiding, so a release that was planned before the window came back is dropped.
+static SHOWN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 /// Hides the window and lets its web view sleep: no rendering, timers or animations while hidden.
+/// If it stays hidden, the web view is closed and its memory (about 300 MB) given back; the
+/// lighting runs in this process and does not notice. Opening the window makes a new one.
 pub fn hide_main(w: &tauri::WebviewWindow) {
     let _ = w.hide();
     set_webview_active(w, false);
+    let turn = SHOWN.fetch_add(1, Ordering::SeqCst) + 1;
+    let app = w.app_handle().clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(RELEASE_AFTER).await;
+        let app2 = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            let Some(w) = app2.get_webview_window("main") else { return };
+            if SHOWN.load(Ordering::SeqCst) != turn || w.is_visible().unwrap_or(true) {
+                return;
+            }
+            if let Some(svc) = app2.try_state::<Arc<Lighting>>() {
+                svc.forget_interface();
+            }
+            log::info!("window: hidden for a while; its web view was released");
+            let _ = w.destroy();
+        });
+    });
 }
 
 #[cfg(windows)]
@@ -480,6 +517,39 @@ pub fn refresh_tray(app: &AppHandle) {
     let _ = tray.set_tooltip(Some(tip));
 }
 
+/// Switches every connected device to its next (or previous) profile.
+pub fn step_profiles(app: &AppHandle, by: isize) {
+    let Some(svc) = app.try_state::<Arc<Lighting>>() else { return };
+    let adapters: std::collections::BTreeSet<String> = svc.lighting_devices().into_iter().map(|d| d.1).collect();
+    for adapter in adapters {
+        let Ok((list, active)) = svc.profiles(&adapter) else { continue };
+        let ids: Vec<&str> = list.iter().map(|p| p.id.as_str()).collect();
+        if let Some(id) = step(&ids, active.as_deref(), by) {
+            switch_profile(app, &adapter, id);
+        }
+    }
+    refresh_tray(app);
+}
+
+/// The profile `by` places after the active one, going round. None when there is nothing to switch to.
+fn step<'a>(ids: &[&'a str], active: Option<&str>, by: isize) -> Option<&'a str> {
+    let at = ids.iter().position(|i| Some(*i) == active);
+    let next = match at {
+        Some(i) => (i as isize + by).rem_euclid(ids.len() as isize) as usize,
+        None => 0,
+    };
+    (at != Some(next)).then(|| ids.get(next).copied()).flatten()
+}
+
+fn switch_profile(app: &AppHandle, adapter: &str, id: &str) {
+    let Some(svc) = app.try_state::<Arc<Lighting>>() else { return };
+    set_paused(false);
+    if let Err(e) = svc.activate_and_apply(adapter, id) {
+        log::warn!("profile switch: {e}");
+    }
+    let _ = app.emit("profiles-changed", adapter);
+}
+
 pub fn on_menu(app: &AppHandle, id: &str) {
     match id {
         "show" => show_main(app),
@@ -514,13 +584,7 @@ pub fn on_menu(app: &AppHandle, id: &str) {
         other => {
             let mut parts = other.split('\u{1f}');
             if let (Some("profile"), Some(adapter), Some(pid)) = (parts.next(), parts.next(), parts.next()) {
-                if let Some(svc) = app.try_state::<Arc<Lighting>>() {
-                    set_paused(false);
-                    if let Err(e) = svc.activate_and_apply(adapter, pid) {
-                        log::warn!("tray profile switch: {e}");
-                    }
-                    let _ = app.emit("profiles-changed", adapter);
-                }
+                switch_profile(app, adapter, pid);
                 refresh_tray(app);
             }
         }
@@ -541,6 +605,17 @@ mod tests {
         assert!(m.quit && !m.background);
         assert!(launch_mode(["app", "--apply-install-settings"]).apply_install);
         assert!(launch_mode(["app", "--settings"]).settings);
+    }
+
+    #[test]
+    fn profiles_go_round() {
+        let ids = ["a", "b", "c"];
+        assert_eq!(step(&ids, Some("a"), 1), Some("b"));
+        assert_eq!(step(&ids, Some("c"), 1), Some("a"));
+        assert_eq!(step(&ids, Some("a"), -1), Some("c"));
+        assert_eq!(step(&ids, None, 1), Some("a"));
+        assert_eq!(step(&["a"], Some("a"), 1), None, "a single active profile is not applied again");
+        assert_eq!(step(&[], None, 1), None);
     }
 
     #[test]

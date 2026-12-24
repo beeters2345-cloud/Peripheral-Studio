@@ -1,0 +1,899 @@
+03F0	0024		keyboard	HP	KU-0316 Keyboard
+03F0	0036		keyboard	HP	CCID Smartcard Keyboard KUS0133
+03F0	0122		keyboard	HP	HID Internet Keyboard
+03F0	0241		receiver	HP	Link-5 micro dongle
+03F0	0324		keyboard	HP	SK-2885 keyboard
+03F0	034A		keyboard	HP	Elite Keyboard
+03F0	050C		keyboard	HP	5219 Wireless Keyboard
+03F0	0511		keyboard	HP	OfficeJet K60
+03F0	0624		receiver	HP	Bluetooth Dongle
+03F0	0641		mouse	HP	X1200 Optical Mouse
+03F0	0711		keyboard	HP	OfficeJet K80
+03F0	0924		keyboard	HP	Modular Smartcard Keyboard
+03F0	0941		mouse	HP	X500 Optical Mouse
+03F0	0B0C		receiver	HP	Wireless Keyboard and Optical Mouse receiver
+03F0	0C24		receiver	HP	Bluetooth Dongle
+03F0	0D4A		keyboard	HP	SK-2025 Keyboard
+03F0	0F0C		receiver	HP	Wireless Keyboard and Optical Mouse receiver
+03F0	1024		keyboard	HP	Smart Card Keyboard
+03F0	1027		keyboard	HP	Virtual keyboard and mouse
+03F0	1198		mouse	HP	HID-compliant mouse
+03F0	1524		keyboard	HP	Smart Card Keyboard - KR
+03F0	161D		mouse	HP	Wireless Rechargeable Optical Mouse (HID)
+03F0	1624		keyboard	HP	Smart Card Keyboard - JP
+03F0	2B4A		keyboard	HP	Business Slim Keyboard
+03F0	2C24		mouse	HP	Logitech M-UAL-96 Mouse
+03F0	304A		keyboard	HP	Slim Keyboard
+03F0	354A		keyboard	HP	Slim Keyboard
+03F0	8207		mouse	HP	FHA-3510 2.4GHz Wireless Optical Mobile Mouse
+03F0	8607		mouse	HP	Optical Mobile Mouse
+03F0	A407		mouse	HP	Wireless Optical Comfort Mouse
+03F0	D104		receiver	HP	Bluetooth Dongle
+0414	7A3F	shared	other		
+045E	0009		mouse	Microsoft	IntelliMouse
+045E	000B		keyboard	Microsoft	Natural Keyboard Elite
+045E	001C		keyboard	Microsoft	Internet Keyboard Pro
+045E	001D		keyboard	Microsoft	Natural Keyboard Pro
+045E	001E		mouse	Microsoft	IntelliMouse Explorer
+045E	0023		mouse	Microsoft	Trackball Optical
+045E	0024		mouse	Microsoft	Trackball Explorer
+045E	0025		mouse	Microsoft	IntelliEye Mouse
+045E	0029		mouse	Microsoft	IntelliMouse Optical
+045E	002B		keyboard	Microsoft	Internet Keyboard Pro
+045E	002D		keyboard	Microsoft	Internet Keyboard
+045E	0039		mouse	Microsoft	IntelliMouse Optical
+045E	0047		mouse	Microsoft	IntelliMouse Explorer 3.0
+045E	0048		keyboard	Microsoft	Office Keyboard 1.0A
+045E	0059		mouse	Microsoft	Wireless IntelliMouse Explorer
+045E	005C		keyboard	Microsoft	Office Keyboard (106/109)
+045E	0061		keyboard	Microsoft	Wireless MultiMedia Keyboard (106/109)
+045E	0063		keyboard	Microsoft	Wireless Natural MultiMedia Keyboard
+045E	0065		keyboard	Microsoft	Wireless Natural MultiMedia Keyboard (106/109)
+045E	006A		mouse	Microsoft	Wireless Optical Mouse (IntelliPoint)
+045E	0071		keyboard	Microsoft	Wireless MultiMedia Keyboard (106/109)
+045E	0072		keyboard	Microsoft	Wireless Natural MultiMedia Keyboard
+045E	0073		keyboard	Microsoft	Wireless Natural MultiMedia Keyboard (106/109)
+045E	007D		mouse	Microsoft	Notebook Optical Mouse
+045E	0080		keyboard	Microsoft	Digital Media Pro Keyboard
+045E	0083		mouse	Microsoft	Basic Optical Mouse
+045E	0084		mouse	Microsoft	Basic Optical Mouse
+045E	008A		receiver	Microsoft	Wireless Optical Desktop Receiver 2.0A
+045E	008B		receiver	Microsoft	Dual Receiver Wireless Mouse (IntelliPoint)
+045E	008C		mouse	Microsoft	Wireless Intellimouse Explorer 2.0
+045E	0095		mouse	Microsoft	IntelliMouse Explorer 4.0 (IntelliPoint)
+045E	00A0		receiver	Microsoft	eHome Infrared Receiver
+045E	00A4		mouse	Microsoft	Compact Optical Mouse, model 1016
+045E	00B0		keyboard	Microsoft	Digital Media Pro Keyboard
+045E	00B4		keyboard	Microsoft	Digital Media Keyboard 1.0A
+045E	00B9		mouse	Microsoft	Wireless Optical Mouse 3.0
+045E	00CB		mouse	Microsoft	Basic Optical Mouse v2.0
+045E	00DA		receiver	Microsoft	eHome Infrared Receiver
+045E	00DB		keyboard	Microsoft	Natural Ergonomic Keyboard 4000 V1.0
+045E	00DD		keyboard	Microsoft	Comfort Curve Keyboard 2000 V1.0
+045E	00E1		receiver	Microsoft	Wireless Laser Mouse 6000 Receiver
+045E	00F6		mouse	Microsoft	Comfort Optical Mouse 1000
+045E	00F9		receiver	Microsoft	Wireless Desktop Receiver 3.1
+045E	0291		receiver	Microsoft	Xbox 360 Wireless Receiver for Windows
+045E	0707		mouse	Microsoft	Wireless Laser Mouse 8000
+045E	070A		receiver	Microsoft	Charon Bluetooth Dongle (DFU)
+045E	0713		mouse	Microsoft	Wireless Presenter Mouse 8000
+045E	071F		keyboard	Microsoft	Mouse/Keyboard 2.4GHz Transceiver V2.0
+045E	0724		mouse	Microsoft	SideWinder Mouse
+045E	0730		keyboard	Microsoft	Digital Media Keyboard 3000
+045E	0736		mouse	Microsoft	Sidewinder X5 Mouse
+045E	0737		mouse	Microsoft	Compact Optical Mouse 500
+045E	0750		keyboard	Microsoft	Wired Keyboard 600
+045E	0752		keyboard	Microsoft	Wired Keyboard 400
+045E	076C		mouse	Microsoft	Comfort Mouse 4500
+045E	0780		keyboard	Microsoft	Comfort Curve Keyboard 3000
+045E	0797		mouse	Microsoft	Optical Mouse 200
+045E	0799		keyboard	Microsoft	Surface Pro embedded keyboard
+045E	07A5		receiver	Microsoft	Wireless Receiver 1461C
+045E	07B2		mouse	Microsoft	2.4GHz Transceiver v8.0 used by mouse Wireless Desktop 900
+045E	07B6		keyboard	Microsoft	Comfort Curve Keyboard 3000
+045E	07B9		keyboard	Microsoft	Wired Keyboard 200
+045E	07CD		keyboard	Microsoft	Surface Keyboard
+045E	07F8		keyboard	Microsoft	Wired Keyboard 600 (model 1576)
+045E	0800		keyboard	Microsoft	Wireless keyboard (All-in-One-Media)
+045E	0823		mouse	Microsoft	Classic IntelliMouse
+045E	082A		mouse	Microsoft	Pro Intellimouse
+046A	0004		keyboard	Cherry	CyBoard Keyboard
+046A	0005		keyboard	Cherry	XX33 SmartCard Reader Keyboard
+046A	0008		keyboard	Cherry	Wireless Keyboard and Mouse
+046A	0011		keyboard	Cherry	G83 (RS 6000) Keyboard
+046A	0027		keyboard	Cherry	CyMotion Master Solar Keyboard
+046A	002A		keyboard	Cherry	Wireless Mouse & Keyboard
+046A	003C		keyboard	Cherry	Raptor Gaming Keyboard
+046A	0041		keyboard	Cherry	G86 6240 Keyboard
+046A	0077		keyboard	Cherry	MX BOARD 3.0S FL NBL Keyboard
+046A	0079		keyboard	Cherry	MX BOARD 3.0S FL RGB Keyboard
+046A	0081		keyboard	Cherry	eHealth Keyboard G87 1504
+046A	0083		keyboard	Cherry	MX BOARD 3.0S FL RGB (KOREAN) Keyboard
+046A	00A1		keyboard	Cherry	SmartCard Reader Keyboard KC 1000 SC
+046A	00AB		keyboard	Cherry	MX 1.0 FL BL Keyboard
+046A	00AC		keyboard	Cherry	MX BOARD 1.0 TKL RGB Keyboard
+046A	00B7		keyboard	Cherry	MX BOARD 8.0 TKL RGB Keyboard
+046A	00BB		keyboard	Cherry	MX BOARD 10.0 FL RGB Keyboard
+046A	00C3		keyboard	Cherry	G80 3000 TKL NBL Keyboard
+046A	00C4		keyboard	Cherry	MX BOARD 2.0S FL RGB Keyboard
+046A	00C5		keyboard	Cherry	G80 3000 TKL RGB Keyboard
+046A	00C9		keyboard	Cherry	CCF MX 8.0 TKL BL Keyboard
+046A	00CA		keyboard	Cherry	CCF MX 1.0 TKL BL Keyboard
+046A	00CB		keyboard	Cherry	CCF MX 1.0 TKL NBL Keyboard
+046A	00CD		keyboard	Cherry	G80 3000 TKL NBL (KOREAN) Keyboard
+046A	00CE		keyboard	Cherry	MX BOARD 2.0S FL NBL Keyboard
+046A	00D2		keyboard	Cherry	MX 1.0 FL NBL Keyboard
+046A	00D3		keyboard	Cherry	MX 1.0 FL RGB Keyboard
+046A	00DD		keyboard	Cherry	G80-3000N RGB TKL Keyboard
+046A	00DE		keyboard	Cherry	G80-3000N FL RGB Keyboard
+046A	00DF		keyboard	Cherry	MX BOARD 10.0N FL RGB Keyboard
+046A	0106		receiver	Cherry	R-300 Wireless Mouse Receiver
+046A	010D		keyboard	Cherry	MX-Board 3.0 Keyboard
+046A	0113		keyboard	Cherry	KC 6000 Slim Keyboard
+046A	01A4		mouse	Cherry	MC 2.1 Mouse
+046A	01A6		keyboard	Cherry	MX BOARD 2.0S FL RGB DE Keyboard
+046A	C099		keyboard	Cherry	Stream Keyboard TKL
+046A	C110		keyboard	Cherry	KC 4500 Ergo Keyboard
+046D	0203		keyboard	Logitech	M2452 Keyboard
+046D	0301		mouse	Logitech	M4848 Mouse
+046D	0A23		laptop		
+046D	0A5B		receiver	Logitech	G933 Wireless Headset Dongle
+046D	0A87		other	Logitech	G935
+046D	0A89		mouse	Logitech	G635
+046D	0A90		receiver	Logitech	Zone Receiver
+046D	0AB5		mouse	Logitech	G733 Gaming Headset
+046D	0AFE		mouse	Logitech	G733 Gaming Headset
+046D	0B02		receiver	Logitech	C-UV35 (HID proxy mode)
+046D	101B		mouse	Logitech	M705
+046D	1028		mouse	Logitech	M570
+046D	B014		mouse	Logitech	Bluetooth Mouse M336/M337/M535
+046D	B305		receiver	Logitech	BT Mini-Receiver
+046D	C000		mouse	Logitech	N43
+046D	C001		mouse	Logitech	N48/M-BB48/M-UK96A
+046D	C002		mouse	Logitech	M-BA47
+046D	C003		mouse	Logitech	MouseMan
+046D	C004		mouse	Logitech	WingMan Gaming Mouse
+046D	C00F		mouse	Logitech	MouseMan Traveler/Mobile
+046D	C011		mouse	Logitech	Optical MouseMan
+046D	C012		mouse	Logitech	Mouseman Dual Optical
+046D	C014		mouse	Logitech	Corded Workstation Mouse
+046D	C015		mouse	Logitech	Corded Workstation Mouse
+046D	C01B		mouse	Logitech	MX310 Optical Mouse
+046D	C01D		mouse	Logitech	MX510 Optical Mouse
+046D	C01E		mouse	Logitech	MX518 Optical Mouse
+046D	C024		mouse	Logitech	MX300 Optical Mouse
+046D	C025		mouse	Logitech	MX500 Optical Mouse
+046D	C030		mouse	Logitech	iFeel Mouse
+046D	C031		mouse	Logitech	iFeel Mouse+
+046D	C032		mouse	Logitech	MouseMan iFeel
+046D	C033		mouse	Logitech	iFeel MouseMan+
+046D	C034		mouse	Logitech	MouseMan Optical
+046D	C03D		mouse	Logitech	M-BT96a Pilot Optical Mouse
+046D	C03F		mouse	Logitech	M-BT85
+046D	C041		mouse	Logitech	G5 Laser Mouse
+046D	C042		mouse	Logitech	G3 Laser Mouse
+046D	C043		mouse	Logitech	MX320/MX400 Laser Mouse
+046D	C044		mouse	Logitech	LX3 Optical Mouse
+046D	C046		mouse	Logitech	RX1000 Laser Mouse
+046D	C047		mouse	Logitech	Laser Mouse M-UAL120
+046D	C048		mouse	Logitech	G9 Laser Mouse
+046D	C049		mouse	Logitech	G5 Laser Mouse
+046D	C050		mouse	Logitech	RX 250 Optical Mouse
+046D	C051		mouse	Logitech	G3 (MX518) Optical Mouse
+046D	C054		receiver	Logitech	Bluetooth mini-receiver
+046D	C058		mouse	Logitech	M115 Mouse
+046D	C05A		mouse	Logitech	M90/M100 Optical Mouse
+046D	C05B		mouse	Logitech	M-U0004 810-001317
+046D	C05F		mouse	Logitech	M115 Optical Mouse
+046D	C061		mouse	Logitech	RX1500 Laser Mouse
+046D	C062		mouse	Logitech	M-UAS144
+046D	C063		mouse	Logitech	DELL Laser Mouse
+046D	C064		mouse	Logitech	M110 corded optical mouse (M-B0001)
+046D	C066		mouse	Logitech	G9x
+046D	C068		mouse	Logitech	G500
+046D	C069		mouse	Logitech	M-U0007
+046D	C06B		mouse	Logitech	G700
+046D	C077		mouse	Logitech	MX Vertical
+046D	C07C		mouse	Logitech	G700s
+046D	C07D		mouse	Logitech	G502 Proteus Core
+046D	C07E		mouse	Logitech	G402 Gaming Mouse
+046D	C07F		mouse	Logitech	Gaming Mouse G302
+046D	C080		mouse	Logitech	Gaming Mouse G303
+046D	C081		mouse	Logitech	G900
+046D	C082		mouse	Logitech	G403 Wireless
+046D	C083		mouse	Logitech	G403
+046D	C084		mouse	Logitech	Gaming Mouse G102/G103/G203
+046D	C085		mouse	Logitech	Gaming Mouse G Pro
+046D	C086		mouse	Logitech	G903
+046D	C087		mouse	Logitech	G703
+046D	C088		mouse	Logitech	G Pro Wireless
+046D	C08A		mouse	Logitech	MX Vertical
+046D	C08B		mouse	Logitech	G502 Hero
+046D	C08C		mouse	Logitech	Gaming Mouse G Pro
+046D	C08D		mouse	Logitech	G502 Hero Wireless
+046D	C08E		mouse	Logitech	MX518
+046D	C08F		mouse	Logitech	G403 Hero
+046D	C090		mouse	Logitech	G703 Hero
+046D	C091		mouse	Logitech	G903 Hero
+046D	C092		mouse	Logitech	Gaming Mouse G102/G103/G203
+046D	C093		mouse	Logitech	M500s
+046D	C094		mouse	Logitech	G Pro X Wireless Superlight
+046D	C095		mouse	Logitech	G502 X PLUS
+046D	C096		mouse	Logitech	G705
+046D	C097		mouse	Logitech	G303 Shroud Edition
+046D	C098		mouse	Logitech	G502 X Wireless
+046D	C099		mouse	Logitech	G502 X
+046D	C09D		mouse	Logitech	Gaming Mouse G102/G103/G203
+046D	C211		receiver	Logitech	iTouch Cordless Receiver
+046D	C21C		keyboard	Logitech	G13 Advanced Gameboard
+046D	C221		keyboard	Logitech	G11/G15 Keyboard / Keyboard
+046D	C222		keyboard	Logitech	G15 Keyboard / LCD
+046D	C225		keyboard	Logitech	G11/G15 Keyboard / G keys
+046D	C226		keyboard	Logitech	G15 Refresh Keyboard
+046D	C227		keyboard	Logitech	G15 Refresh Keyboard
+046D	C228		keyboard	Logitech	G19 Gaming Keyboard
+046D	C229		keyboard	Logitech	G19 Gaming Keyboard Macro Interface
+046D	C22A		keyboard	Logitech	Gaming Keyboard G110
+046D	C22B		keyboard	Logitech	Gaming Keyboard G110 G-keys
+046D	C22D		keyboard	Logitech	G510 Gaming Keyboard
+046D	C231		keyboard	Logitech	G13 Virtual Mouse
+046D	C232		keyboard	Logitech	Gaming Virtual Keyboard
+046D	C245		mouse	Logitech	G400 Optical Mouse
+046D	C246		mouse	Logitech	G300
+046D	C247		mouse	Logitech	G100S Optical Gaming Mouse
+046D	C248		keyboard	Logitech	G105 Gaming Keyboard
+046D	C249		mouse	Logitech	G9x
+046D	C24A		mouse	Logitech	G600
+046D	C24C		mouse	Logitech	G400s Optical Mouse
+046D	C24D		keyboard	Logitech	G710 Gaming Keyboard
+046D	C24E		mouse	Logitech	G500s
+046D	C2A0		mouse	Logitech	Wingman Force Feedback Mouse
+046D	C2A1		mouse	Logitech	WingMan Force Feedback Mouse
+046D	C301		keyboard	Logitech	iTouch Keyboard
+046D	C302		keyboard	Logitech	iTouch Pro Keyboard
+046D	C303		keyboard	Logitech	iTouch Keyboard
+046D	C305		keyboard	Logitech	Internet Keyboard
+046D	C307		keyboard	Logitech	Internet Keyboard
+046D	C308		keyboard	Logitech	Internet Navigator Keyboard
+046D	C309		keyboard	Logitech	Y-BF37
+046D	C30B		keyboard	Logitech	NetPlay Keyboard
+046D	C30E		keyboard	Logitech	UltraX Keyboard (Y-BL49)
+046D	C30F		keyboard	Logitech	Logicool HID-Compliant Keyboard (106 key)
+046D	C311		keyboard	Logitech	Y-UF49
+046D	C312		keyboard	Logitech	DeLuxe 250 Keyboard
+046D	C313		keyboard	Logitech	Internet 350 Keyboard
+046D	C315		keyboard	Logitech	Classic Keyboard 200
+046D	C316		keyboard	Logitech	HID-Compliant Keyboard
+046D	C317		keyboard	Logitech	Wave Corded Keyboard
+046D	C318		keyboard	Logitech	Illuminated Keyboard
+046D	C31B		keyboard	Logitech	Compact Keyboard K300
+046D	C31C		keyboard	Logitech	Keyboard K120
+046D	C31D		keyboard	Logitech	Media Keyboard K200
+046D	C31F		keyboard	Logitech	Comfort Keyboard K290
+046D	C326		keyboard	Logitech	Washable Keyboard K310
+046D	C328		keyboard	Logitech	Corded Keyboard K280e
+046D	C32B		keyboard	Logitech	G910 Orion Spark Mechanical Keyboard
+046D	C332		mouse	Logitech	G502 Proteus Spectrum
+046D	C335		keyboard	Logitech	G910
+046D	C336		keyboard	Logitech	G213 Prodigy Gaming Keyboard
+046D	C339		keyboard	Logitech	G PRO Keyboard
+046D	C33A		keyboard	Logitech	G413
+046D	C33C		keyboard	Logitech	G513
+046D	C33E		keyboard	Logitech	G915
+046D	C33F		keyboard	Logitech	G815
+046D	C343		keyboard	Logitech	G915 TKL
+046D	C402		mouse	Logitech	Marble Mouse (2-button)
+046D	C408		mouse	Logitech	Marble Mouse (4-button)
+046D	C501		receiver	Logitech	Cordless Mouse Receiver
+046D	C502		mouse	Logitech	Cordless Mouse & iTouch Keys
+046D	C503		receiver	Logitech	Cordless Mouse+Keyboard Receiver
+046D	C504		receiver	Logitech	Cordless Mouse+Keyboard Receiver
+046D	C505		receiver	Logitech	Cordless Mouse+Keyboard Receiver
+046D	C506		receiver	Logitech	MX700 Cordless Mouse Receiver
+046D	C508		mouse	Logitech	Cordless Trackball
+046D	C509		keyboard	Logitech	Cordless Keyboard & Mouse
+046D	C50A		mouse	Logitech	Cordless Mouse
+046D	C50D		mouse	Logitech	Cordless Mouse
+046D	C50E		receiver	Logitech	Cordless Mouse Receiver
+046D	C510		mouse	Logitech	Cordless Mouse
+046D	C512		receiver	Logitech	LX-700 Cordless Desktop Receiver
+046D	C513		receiver	Logitech	MX3000 Cordless Desktop Receiver
+046D	C514		mouse	Logitech	Cordless Mouse
+046D	C518		mouse	Logitech	MX610 Laser Cordless Mouse
+046D	C51A	shared	other		
+046D	C51B		mouse	Logitech	V220 Cordless Optical Mouse for Notebooks
+046D	C521		receiver	Logitech	Cordless Mouse Receiver
+046D	C525		mouse	Logitech	MX Revolution Cordless Mouse
+046D	C526		receiver	Logitech	Nano Receiver
+046D	C529		keyboard	Logitech	Keyboard + Mice
+046D	C52B		receiver	Logitech	Unifying Receiver
+046D	C52D		receiver	Logitech	R700 Remote Presenter receiver
+046D	C52E		receiver	Logitech	MK260 Wireless Combo Receiver
+046D	C52F		receiver	Logitech	Nano Receiver
+046D	C531	shared	other		
+046D	C532		receiver	Logitech	Unifying Receiver
+046D	C534		receiver	Logitech	Nano Receiver
+046D	C537		receiver	Logitech	Cordless Mouse Receiver
+046D	C539		receiver	Logitech	Lightspeed Receiver
+046D	C53A	shared	other		
+046D	C53D		keyboard	Logitech	G631 Keyboard
+046D	C541	shared	other		
+046D	C542		mouse	Logitech	M185 compact wireless mouse
+046D	C545	shared	other		
+046D	C548		receiver	Logitech	Logi Bolt Receiver
+046D	C603		mouse	Logitech	3Dconnexion Spacemouse Plus XT
+046D	C606		mouse	Logitech	3Dconnexion Spacemouse Classic
+046D	C623		mouse	Logitech	3Dconnexion Space Traveller 3D Mouse
+046D	C625		mouse	Logitech	3Dconnexion Space Pilot 3D Mouse
+046D	C626		mouse	Logitech	3Dconnexion Space Navigator 3D Mouse
+046D	C627		mouse	Logitech	3Dconnexion Space Explorer 3D Mouse
+046D	C629		mouse	Logitech	3Dconnexion SpacePilot Pro 3D Mouse
+046D	C62B		mouse	Logitech	3Dconnexion Space Mouse Pro
+046D	C703		keyboard	Logitech	Elite Keyboard Y-RP20 + Mouse MX900 (Bluetooth)
+046D	C709		receiver	Logitech	BT Mini-Receiver (HCI mode)
+046D	C70B		receiver	Logitech	BT Mini-Receiver (HID proxy mode)
+046D	C70C		receiver	Logitech	BT Mini-Receiver (HID proxy mode)
+046D	C70E		mouse	Logitech	MX1000 Bluetooth Laser Mouse
+046D	C714		keyboard	Logitech	diNovo Edge Keyboard
+046D	C71F		keyboard	Logitech	diNovo Mini Wireless Keyboard
+046D	CAB1		receiver	Logitech	Cordless Keyboard for Wii HID Receiver
+047D	1001		mouse	Kensington	Mouse*in*a*Box
+047D	1002		mouse	Kensington	Expert Mouse Pro
+047D	1003		mouse	Kensington	Orbit TrackBall
+047D	1004		mouse	Kensington	MouseWorks
+047D	1009		mouse	Kensington	Orbit TrackBall for Mac
+047D	1012		mouse	Kensington	PocketMouse
+047D	1013		mouse	Kensington	Mouse*in*a*Box Optical Pro
+047D	1014		mouse	Kensington	Expert Mouse Pro Wireless
+047D	1015		mouse	Kensington	Expert Mouse
+047D	1018		mouse	Kensington	Studio Mouse
+047D	101D		mouse	Kensington	Mouse*in*a*Box Optical Pro
+047D	101E		mouse	Kensington	Studio Mouse Wireless
+047D	101F		mouse	Kensington	PocketMouse Pro
+047D	1020		mouse	Kensington	Expert Mouse Trackball
+047D	1021		mouse	Kensington	Expert Mouse Wireless
+047D	1023		mouse	Kensington	Pocket Mouse Pro Wireless
+047D	1024		mouse	Kensington	PocketMouse
+047D	1025		mouse	Kensington	Mouse*in*a*Box Optical Elite Wireless
+047D	1026		mouse	Kensington	Pocket Mouse Pro
+047D	1027		mouse	Kensington	StudioMouse
+047D	1028		mouse	Kensington	StudioMouse Wireless
+047D	1029		mouse	Kensington	Mouse*in*a*Box Optical Elite
+047D	102A		mouse	Kensington	Mouse*in*a*Box Optical
+047D	102B		mouse	Kensington	PocketMouse
+047D	1042		mouse	Kensington	Ci25m Notebook Optical Mouse
+047D	1043		mouse	Kensington	Ci65m Wireless Notebook Optical Mouse
+047D	104A		mouse	Kensington	PilotMouse Mini Retractable
+047D	105D		mouse	Kensington	PocketMouse Bluetooth
+047D	105E		receiver	Kensington	Bluetooth EDR Dongle
+047D	1061		mouse	Kensington	PocketMouse Grip
+047D	1062		mouse	Kensington	PocketMouse Max
+047D	1063		mouse	Kensington	PocketMouse Max Wireless
+047D	1064		mouse	Kensington	PocketMouse 2.0 Wireless
+047D	1065		mouse	Kensington	PocketMouse 2.0
+047D	1066		mouse	Kensington	PocketMouse Max Glow
+047D	1067		mouse	Kensington	ValueMouse
+047D	106A		mouse	Kensington	PilotMouse Laser Wireless Mini
+047D	106B		mouse	Kensington	PilotMouse Laser - 3 Button
+047D	106C		mouse	Kensington	PilotMouse Laser - Gaming
+047D	106D		mouse	Kensington	PilotMouse Laser - Wired
+047D	106E		mouse	Kensington	PilotMouse Micro Laser
+047D	1072		mouse	Kensington	PocketMouse Colour
+047D	1073		mouse	Kensington	PilotMouse Laser - 6 Button
+047D	1074		mouse	Kensington	PilotMouse Laser Wireless Mini
+047D	1075		mouse	Kensington	SlimBlade Presenter Media Mouse
+047D	1076		mouse	Kensington	SlimBlade Media Mouse
+047D	1077		mouse	Kensington	SlimBlade Presenter Mouse
+047D	1152		receiver	Kensington	Bluetooth EDR Dongle
+047D	2041		mouse	Kensington	SlimBlade Trackball
+047D	2048		mouse	Kensington	Orbit Trackball with Scroll Ring
+047D	8018		mouse	Kensington	Expert Wireless Trackball Mouse (K72359WW)
+047D	8068		mouse	Kensington	Pro Fit Ergo Vertical Wireless Trackball
+0483	5750	shared	other		
+048D	CE00	shared	other		
+04D9	0006		keyboard	Holtek	Wired Keyboard (78/79 key)
+04D9	0022		keyboard	Holtek	Portable Keyboard
+04D9	1702		keyboard	Holtek	Keyboard LKS02
+04D9	2206		mouse	Holtek	Fujitsu Siemens Mouse Esprimo Q
+04D9	2519		receiver	Holtek	Shenzhen LogoTech 2.4GHz receiver
+04D9	A01C		keyboard	Holtek	wireless multimedia keyboard with trackball
+04D9	A09F		keyboard	Holtek	E-Signal LUOM G10 Mechanical Gaming Mouse
+04D9	FA58		mouse	Holtek	Mars Gaming MM4
+04D9	FC55		mouse	Holtek	Venus MMO Gaming Mouse
+056E	0002		mouse	Elecom	29UO Mouse
+056E	0062		mouse	Elecom	Optical mouse M-D18DR
+056E	0063		mouse	Elecom	Laser mouse M-SODL
+056E	0069		mouse	Elecom	Laser mouse M-GE1UL
+056E	0071		mouse	Elecom	Laser mouse M-GE3DL
+056E	0072		mouse	Elecom	Laser mouse M-LS6UL
+056E	0073		mouse	Elecom	Laser mouse M-LS7UL
+056E	0074		mouse	Elecom	Optical mouse M-FW1UL
+056E	0075		mouse	Elecom	Laser mouse M-FW2DL
+056E	0077		mouse	Elecom	Laser mouse M-LY2UL
+056E	0079		mouse	Elecom	Laser mouse M-D21DL
+056E	007B		mouse	Elecom	Laser mouse M-D20DR
+056E	007C		mouse	Elecom	Laser Bluetooth mouse M-BT5BL
+056E	007E		mouse	Elecom	Option mouse M-M8UR
+056E	007F		mouse	Elecom	Option mouse M-M9UR
+056E	0081		mouse	Elecom	Option mouse M-DY6DR
+056E	0082		mouse	Elecom	Laser mouse M-D22DR
+056E	008C		mouse	Elecom	M-NE3DL Mouse
+056E	008F		mouse	Elecom	M-BT8BL Bluetooth Mouse
+056E	0092		mouse	Elecom	Wireless BlueLED Mouse (M-BL2DB)
+056E	009C		mouse	Elecom	IR Mouse M-IR02DR
+056E	009D		mouse	Elecom	IR Mouse M-IR03DR
+056E	009F		mouse	Elecom	BlueLED Mouse M-HS1DB
+056E	00A1		mouse	Elecom	IR Mouse M-IR05DR
+056E	00A4		mouse	Elecom	Blue LED Mouse M-BL06DB
+056E	00A5		mouse	Elecom	M-NV1BR Bluetooth Mouse
+056E	00A7		mouse	Elecom	Blue LED Mouse M-BL08DB
+056E	00A8		mouse	Elecom	M-BL09DB Mouse
+056E	00A9		mouse	Elecom	M-BL10UB Mouse
+056E	00AA		mouse	Elecom	M-BL11DB Mouse
+056E	00AC		mouse	Elecom	M-A-BL01UL / M-BL15DB Mouse
+056E	00B4		mouse	Elecom	Track on Glass Mouse M-TG02DL
+056E	00B5		mouse	Elecom	Track on Glass Mouse M-TG03UL
+056E	00B6		mouse	Elecom	Track on Glass Mouse M-TG04DL
+056E	00B8		mouse	Elecom	M-A-BL01UL or M-ASKL2 Mouse
+056E	00B9		mouse	Elecom	M-A-BL02DB or M-ASKL Mouse
+056E	00CB		mouse	Elecom	M-BL21DB Mouse
+056E	00CD		mouse	Elecom	M-XG1UB Mouse
+056E	00CE		mouse	Elecom	M-XG1DB Mouse
+056E	00CF		mouse	Elecom	M-XG1BB Bluetooth Mouse
+056E	00D0		mouse	Elecom	M-XG2UB Mouse
+056E	00D1		mouse	Elecom	M-XG2DB Mouse
+056E	00D2		mouse	Elecom	M-XG2BB Bluetooth Mouse
+056E	00D3		mouse	Elecom	M-XG3DL Mouse
+056E	00D4		mouse	Elecom	M-LS11DL Mouse
+056E	00DA		mouse	Elecom	M-XG4UB Mouse
+056E	00DB		mouse	Elecom	M-XG4DB Mouse
+056E	00DC		mouse	Elecom	M-XG4BB Bluetooth Mouse
+056E	00DD		mouse	Elecom	M-LS12UL Mouse
+056E	00DE		mouse	Elecom	M-LS13UL Mouse
+056E	00DF		mouse	Elecom	M-BL22DB Mouse
+056E	00E6		mouse	Elecom	M-XGx20DL or M-XGx20DB UltimateLaser Mouse
+056E	00F1		mouse	Elecom	M-XT1DRBK USB EX-G Wireless Optical TrackBall
+056E	00F2		mouse	Elecom	M-XT1URBK EX-G Optical Trackball
+056E	00F8		mouse	Elecom	M-BL22DB Mouse (other version)
+056E	00F9		mouse	Elecom	M-XT2URBK EX-G Optical TrackBall
+056E	00FA		mouse	Elecom	M-XT2DRBK EX-G Wireless Optical TrackBall
+056E	00FB		mouse	Elecom	M-XT3URBK EX-G Optical TrackBall
+056E	00FC		mouse	Elecom	M-XT3DRBK EX-G Wireless Optical TrackBall
+056E	00FD		mouse	Elecom	M-XT4DRBK EX-G Wireless Optical TrackBall
+056E	00FE		mouse	Elecom	M-DT1URBK or M-DT2URBK DEFT Optical TrackBall
+056E	00FF		mouse	Elecom	M-DT1DRBK or M-DT2DRBK DEFT Wireless Optical Mouse
+056E	0109		mouse	Elecom	M-LS16UL Mouse
+056E	010B		mouse	Elecom	M-BL21DB Mouse
+056E	010C		mouse	Elecom	M-HT1URBK HUGE Optical TrackBall
+056E	010D		mouse	Elecom	M-HT1DRBK HUGE Wireless Optical TrackBall
+056E	0124		mouse	Elecom	Dual connect Mouse M-DC01MB Bluetooth
+056E	0128		mouse	Elecom	TrackBall Mouse M-XPT1MR Wired
+056E	0129		mouse	Elecom	TrackBall Mouse M-XPT1MR Wireless
+056E	0130		mouse	Elecom	TrackBall Mouse M-XPT1MR Bluetooth
+056E	0131		mouse	Elecom	TrackBall Mouse M-DPT1MR Wired
+056E	0132		mouse	Elecom	TrackBall Mouse M-DPT1MR Wireless
+056E	0133		mouse	Elecom	TrackBall Mouse M-DPT1MR Bluetooth
+056E	0137		mouse	Elecom	BlueTooth 4.0 Mouse M-BT21BB
+05AC	024F	shared	other		
+0738	A109		keyboard	Mad Catz	S.T.R.I.K.E.7 Keyboard
+0951	16A4		other	HyperX	7.1 Audio
+0951	16C4		other	HyperX	Cloud Flight wireless headset
+09DA	0006		mouse	A4Tech	Optical Mouse WOP-35 / Trust 450L Optical Mouse
+09DA	000A		mouse	A4Tech	Optical Mouse Opto 510D / OP-620D
+09DA	000E		mouse	A4Tech	X-F710F Optical Mouse 3xFire Gaming Mouse
+09DA	001A		receiver	A4Tech	Wireless Mouse & RXM-15 Receiver
+09DA	002A		mouse	A4Tech	Wireless Optical Mouse NB-30
+09DA	0103		mouse	A4Tech	Oscar X-710BK Gaming Mouse
+09DA	022B		mouse	A4Tech	Wireless Mouse (Battery Free)
+09DA	024F		receiver	A4Tech	RF Receiver and G6-20D Wireless Optical Mouse
+09DA	0260		keyboard	A4Tech	KV-300H Isolation Keyboard
+09DA	032B		mouse	A4Tech	Wireless Mouse (Battery Free)
+09DA	09DA		mouse	A4Tech	Bloody V8 Mouse
+09DA	1068		mouse	A4Tech	Bloody A90 Mouse
+09DA	112C		mouse	A4Tech	Bloody V5 Mouse
+09DA	2268		keyboard	A4Tech	Keyboard (FK11)
+09DA	3A60		mouse	A4Tech	Bloody V8M Core 2 Mouse
+09DA	8090		mouse	A4Tech	X-718BK Oscar Optical Gaming Mouse
+09DA	9033		mouse	A4Tech	X-718BK Optical Mouse
+09DA	9066		mouse	A4Tech	F3 V-Track Gaming Mouse
+09DA	9090		mouse	A4Tech	XL-730K / XL-747H / XL-750BK / XL-755BK Mice
+09DA	F613		mouse	A4Tech	Bloody V7M Mouse
+09DA	F6CC		keyboard	A4Tech	B314 Light Strike Gaming Keyboard
+09DA	FA44		keyboard	A4Tech	B930 Light Strike RGB Mechanical Gaming Keyboard
+0B05	1726		laptop		
+0B05	175B		laptop		
+0B05	1816		mouse	ASUS	ROG GX860 Buzzard Mouse
+0B05	1845		mouse	ASUS	ROG Gladius II
+0B05	1846		mouse	ASUS	ROG Pugio
+0B05	1847		mouse	ASUS	ROG Strix Impact
+0B05	1854	shared	other		
+0B05	1866	shared	other		
+0B05	1869	shared	other		
+0B05	1877		mouse	ASUS	ROG Gladius II Origin
+0B05	189E	shared	other		
+0B05	18B4		mouse	ASUS	ROG Strix Carry
+0B05	18CD		mouse	ASUS	ROG Gladius II Origin PNK LTD
+0B05	18E1		mouse	ASUS	ROG Strix Impact II
+0B05	18E3		mouse	ASUS	ROG Chakram
+0B05	18E5		mouse	ASUS	ROG Chakram
+0B05	1947		mouse	ASUS	ROG Strix Impact II Wireless
+0B05	1949		mouse	ASUS	ROG Strix Impact II Wireless
+0B05	1958		mouse	ASUS	ROG Chakram Core
+0B05	195C		mouse	ASUS	ROG Keris
+0B05	195E		mouse	ASUS	ROG Keris Wireless
+0B05	1960		mouse	ASUS	ROG Keris Wireless
+0B05	1977		mouse	ASUS	ROG Spatha X
+0B05	1979		mouse	ASUS	ROG Spatha X
+0B05	19B6	shared	other		
+0B05	1A03		mouse	ASUS	TUF GAMING M4 AIR
+0B05	1A18		mouse	ASUS	ROG Chakram X
+0B05	1A1A		mouse	ASUS	ROG Chakram X
+0B05	1A66		mouse	ASUS	ROG Keris Wireless AimPoint
+0B05	1A68		mouse	ASUS	ROG Keris Wireless AimPoint
+0B05	1A88		mouse	ASUS	ROG Strix Impact III
+0B05	1A92		mouse	ASUS	ROG Harpe Wireless
+0B05	1A9B		mouse	ASUS	ASUSTeK TUF GAMING M3 GEN II
+0B05	1ABE	shared	other		
+0B05	1ACE	shared	other		
+0B05	1AD7		mouse	ASUS	ROG Strix Impact III Wireless
+0B05	1B4C	shared	other		
+0B05	1C56		mouse	ASUS	TUF GAMING MINI WL MOUSE MIKU
+0B05	1C57		mouse	ASUS	TUF GAMING MINI WL MOUSE MIKU
+0C45	800A	shared	other		
+0DB0	0076	shared	other		
+1038	1361		mouse	SteelSeries	Ideazon Sensei
+1038	1362		mouse	SteelSeries	Sensei Diablo III Edition
+1038	1366		mouse	SteelSeries	Kinzu V2 Pro Edition
+1038	1369		mouse	SteelSeries	Sensei Raw
+1038	136D		mouse	SteelSeries	Sensei Guild Wars 2 Edition
+1038	136F		mouse	SteelSeries	Sensei CoD Black Ops II Edition
+1038	1378		mouse	SteelSeries	Kinzu V2
+1038	137A		mouse	SteelSeries	Kana v2
+1038	1380		mouse	SteelSeries	Sensei World of Tanks Edition
+1038	1384		mouse	SteelSeries	Rival
+1038	1388		mouse	SteelSeries	Kinzu V3
+1038	1390		mouse	SteelSeries	Sensei Heroes of the Storm Edition
+1038	1392		mouse	SteelSeries	Rival
+1038	1394		mouse	SteelSeries	Rival
+1038	1410		other	SteelSeries	SRW-S1
+1038	1700		mouse	SteelSeries	Rival 700
+1038	1702		mouse	SteelSeries	Rival 100/105
+1038	1704		mouse	SteelSeries	Rival 95 PC Bang
+1038	1706		mouse	SteelSeries	Rival 95
+1038	1707		mouse	SteelSeries	Rival 95 MSI Edition
+1038	1708		mouse	SteelSeries	Rival 100 PC Bang
+1038	170A		mouse	SteelSeries	Rival 100/105
+1038	170B		mouse	SteelSeries	Rival 100/105
+1038	170C		mouse	SteelSeries	Rival 100/105
+1038	170E		mouse	SteelSeries	Rival 500
+1038	1710		mouse	SteelSeries	Rival
+1038	1712		mouse	SteelSeries	Rival
+1038	1714		mouse	SteelSeries	Rival
+1038	1716		mouse	SteelSeries	Rival
+1038	1718		mouse	SteelSeries	Rival
+1038	171A		mouse	SteelSeries	Rival
+1038	171C		mouse	SteelSeries	Rival
+1038	171E		mouse	SteelSeries	Rival 310 CS:GO Howl Edition
+1038	1720		mouse	SteelSeries	Rival 310
+1038	1722		mouse	SteelSeries	Sensei 310
+1038	1724		mouse	SteelSeries	Rival 600
+1038	1726		mouse	SteelSeries	Rival 650 Wireless
+1038	1729		mouse	SteelSeries	Rival 110
+1038	172B		mouse	SteelSeries	Rival 650 Wireless
+1038	172E		mouse	SteelSeries	Rival 600 Dota 2 Edition
+1038	1730		mouse	SteelSeries	Rival 710
+1038	1736		mouse	SteelSeries	Rival 310 PUBG Edition
+1038	1810		mouse	SteelSeries	Rival 300S
+1038	1814		mouse	SteelSeries	Rival 100/105
+1038	1816		mouse	SteelSeries	Rival 106
+1038	1824		mouse	SteelSeries	Rival 3
+1038	182A		mouse	SteelSeries	Prime Rainbow 6 Siege Black Ice Edition
+1038	182C		mouse	SteelSeries	Prime+
+1038	182E		mouse	SteelSeries	Prime
+1038	1830		mouse	SteelSeries	Rival 3 Wireless (2.4 GHz mode)
+1038	1832		mouse	SteelSeries	Sensei TEN
+1038	1834		mouse	SteelSeries	Sensei TEN CS:GO Neon Rider Edition
+1038	1836		mouse	SteelSeries	Aerox 3
+1038	1838		mouse	SteelSeries	Aerox 3 Wireless (2.4 GHz wireless mode)
+1038	183A		mouse	SteelSeries	Aerox 3 Wireless (wired mode)
+1038	183C		mouse	SteelSeries	Rival 5
+1038	183E		mouse	SteelSeries	Rival 5 Destiny Edition
+1038	1840		mouse	SteelSeries	Prime Wireless (2.4 GHz wireless mode)
+1038	1842		mouse	SteelSeries	Prime Wireless (wired mode)
+1038	1848		mouse	SteelSeries	Prime Mini Wireless (2.4 GHz wireless mode)
+1038	184A		mouse	SteelSeries	Prime Mini Wireless (wired mode)
+1038	184C		mouse	SteelSeries	Rival 3 (firmware v0.37.0.0)
+1038	184D		mouse	SteelSeries	Prime Mini
+1038	1850		mouse	SteelSeries	Aerox 5
+1038	1852		mouse	SteelSeries	Aerox 5 Wireless (2.4 GHz wireless mode)
+1038	1854		mouse	SteelSeries	Aerox 5 Wireless (wired mode)
+1038	1856		mouse	SteelSeries	Prime CS:GO Neo Noir Edition
+1038	1858		mouse	SteelSeries	Aerox 9 Wireless (2.4 GHz wireless mode)
+1038	185A		mouse	SteelSeries	Aerox 9 Wireless (wired mode)
+1038	185C		mouse	SteelSeries	Aerox 5 Wireless Destiny 2 Edition (2.4 GHz wireless mode)
+1038	185E		mouse	SteelSeries	Aerox 5 Wireless Destiny 2 Edition (wired mode)
+1038	1860		mouse	SteelSeries	Aerox 5 Wireless Diablo IV Edition (2.4 GHz wireless mode)
+1038	1862		mouse	SteelSeries	Aerox 5 Wireless Diablo IV Edition (wired mode)
+1038	1870		mouse	SteelSeries	Rival 3 Gen 2
+1038	1872		mouse	SteelSeries	Rival 3 Wireless Gen 2 (2.4 GHz mode)
+1038	1874		mouse	SteelSeries	Aerox 9 Wireless WOW Edition (2.4 GHz wireless mode)
+1038	1876		mouse	SteelSeries	Aerox 9 Wireless WOW Edition (wired mode)
+1038	1878		mouse	SteelSeries	Aerox 3 Wireless CS2 Dragon Lore Edition (2.4 GHz wireless mode)
+1038	187A		mouse	SteelSeries	Aerox 3 Wireless CS2 Dragon Lore Edition (wired mode)
+1462	1601	shared	other		
+1462	3FA4	shared	other		
+1532	0002		mouse	Razer	Diamondback Optical Mouse
+1532	0003		mouse	Razer	Krait Mouse
+1532	0007		mouse	Razer	DeathAdder Mouse
+1532	000A		mouse	Razer	Mamba
+1532	000D		mouse	Razer	DiamondBack 3G
+1532	000F		mouse	Razer	Mamba
+1532	0013		mouse	Razer	Orochi 2011
+1532	0015		mouse	Razer	Naga Mouse
+1532	0016		mouse	Razer	DeathAdder 3.5G
+1532	001B		other	Razer	Gaming Headset
+1532	001F		mouse	Razer	Naga Epic
+1532	0020		mouse	Razer	Abyssus 1800
+1532	0021		mouse	Razer	Naga Epic Dock (Wireless, Bluetooth)
+1532	0024		mouse	Razer	Mamba 2012
+1532	0025		mouse	Razer	Mamba 2012
+1532	0029		mouse	Razer	DeathAdder Black Edition
+1532	002C		other	Razer	Gaming Headset
+1532	002F		mouse	Razer	Imperator 2012
+1532	0031		mouse	Razer	Gaming Mouse Dock
+1532	0032		mouse	Razer	Ouroboros 2012
+1532	0033		mouse	Razer	Ouroboros 2012
+1532	0034		mouse	Razer	Taipan
+1532	0035		mouse	Razer	Krait 2013 Essential
+1532	0037		mouse	Razer	DeathAdder 2013
+1532	0038		mouse	Razer	DeathAdder 1800
+1532	0039		mouse	Razer	Orochi 2013
+1532	003E		mouse	Razer	Naga Epic Chroma
+1532	003F		mouse	Razer	Naga Epic Chroma
+1532	0040		mouse	Razer	Naga 2014
+1532	0041		mouse	Razer	Naga Hex
+1532	0042		mouse	Razer	Abyssus 2014
+1532	0043		mouse	Razer	DeathAdder Chroma
+1532	0044		mouse	Razer	Mamba Chroma
+1532	0045		mouse	Razer	Mamba Chroma
+1532	0046		mouse	Razer	Mamba 2015 Tournament Edition
+1532	0048		mouse	Razer	Orochi 2015
+1532	004C		mouse	Razer	Diamondback Chroma
+1532	004D		keyboard	Razer	DeathAdder 2000 (Cynosa Pro Bundle)
+1532	0050		mouse	Razer	Naga Hex V2
+1532	0053		mouse	Razer	Naga Chroma
+1532	0054		mouse	Razer	DeathAdder 3500
+1532	0056		mouse	Razer	Orochi 2015
+1532	005B		mouse	Razer	Abyssus V2
+1532	005C		mouse	Razer	DeathAdder Elite
+1532	005E		mouse	Razer	Abyssus 2000
+1532	005F		mouse	Razer	DeathAdder 2000
+1532	0062		mouse	Razer	Atheris
+1532	0064		mouse	Razer	Basilisk
+1532	0067		mouse	Razer	Naga Trinity
+1532	0068		mousepad	Razer	Gaming Mouse Mat
+1532	006A		mouse	Razer	Abyssus Elite (D.Va Edition)
+1532	006B		mouse	Razer	Abyssus Essential
+1532	006C		mouse	Razer	Mamba Elite
+1532	006E		mouse	Razer	DeathAdder Essential
+1532	0072		mouse	Razer	Mamba 2018
+1532	0073		mouse	Razer	Mamba 2018
+1532	0078		mouse	Razer	Viper
+1532	007A		mouse	Razer	RC30-0305 Gaming Mouse
+1532	007B		receiver	Razer	RC30-0305 Gaming Mouse Dongle
+1532	007E		mouse	Razer	RC30-030502 Mouse Dock
+1532	0083		mouse	Razer	RC30-0315, Gaming Mouse
+1532	0101		mouse	Razer	Copperhead Mouse
+1532	0102		keyboard	Razer	Tarantula Keyboard
+1532	0109		keyboard	Razer	Lycosa Keyboard
+1532	010D		keyboard	Razer	BlackWidow Ultimate 2012
+1532	010E		keyboard	Razer	BlackWidow Classic (Alternate)
+1532	010F		keyboard	Razer	Anansi
+1532	0111		keyboard	Razer	Nostromo
+1532	0114		keyboard	Razer	DeathStalker Ultimate
+1532	0116		laptop		
+1532	011A		keyboard	Razer	BlackWidow Ultimate 2013
+1532	011B		keyboard	Razer	BlackWidow Classic
+1532	011C		keyboard	Razer	BlackWidow Tournament Edition Stealth
+1532	011D		laptop		
+1532	011E		keyboard	Razer	Gaming Keyboard Dock
+1532	011F		keyboard	Razer	Deathstalker Essential 2014
+1532	0201		keyboard	Razer	Tartarus
+1532	0202		keyboard	Razer	DeathStalker Expert
+1532	0203		keyboard	Razer	BlackWidow Chroma
+1532	0204		keyboard	Razer	DeathStalker Chroma
+1532	0205		laptop		
+1532	0207		keyboard	Razer	Orbweaver Chroma keypad
+1532	0208		keyboard	Razer	Tartarus Chroma
+1532	0209		keyboard	Razer	BlackWidow Tournament Edition Chroma
+1532	020D		keyboard	Razer	Cynosa Pro keyboard (Cynosa Pro Bundle)
+1532	020F		laptop		
+1532	0210		laptop		
+1532	0211		keyboard	Razer	BlackWidow Chroma (Overwatch)
+1532	0214		keyboard	Razer	BlackWidow Ultimate 2016
+1532	0216		keyboard	Razer	BlackWidow X Chroma
+1532	0217		keyboard	Razer	BlackWidow X Ultimate
+1532	021A		keyboard	Razer	BlackWidow X Tournament Edition Chroma
+1532	021E		keyboard	Razer	Ornata Chroma
+1532	021F		keyboard	Razer	Ornata
+1532	0220		laptop		
+1532	0224		laptop		
+1532	0225		laptop		
+1532	0226		keyboard	Razer	Huntsman Elite
+1532	0227		keyboard	Razer	Huntsman
+1532	0228		keyboard	Razer	BlackWidow Elite
+1532	022A		keyboard	Razer	Cynosa Chroma
+1532	022B		keyboard	Razer	Tartarus V2
+1532	022C		keyboard	Razer	Cynosa Chroma Pro
+1532	022D		laptop		
+1532	022F		laptop		
+1532	0232		laptop		
+1532	0233		laptop		
+1532	0234		laptop		
+1532	0235		keyboard	Razer	BlackWidow Lite (2018)
+1532	0237		keyboard	Razer	BlackWidow Essential
+1532	0239		laptop		
+1532	023A		laptop		
+1532	023B		laptop		
+1532	0240		laptop		
+1532	0241		keyboard	Razer	BlackWidow (2019)
+1532	0243		keyboard	Razer	Huntsman Tournament Edition
+1532	0245		laptop		
+1532	0246		laptop		
+1532	024A		laptop		
+1532	024B		laptop		
+1532	024C		laptop		
+1532	024D		laptop		
+1532	0253		laptop		
+1532	0255		laptop		
+1532	0256		laptop		
+1532	0501		other	Razer	Kraken 7.1
+1532	0502		other	Razer	Gaming Headset
+1532	0504		other	Razer	Kraken 7.1 Chroma
+1532	0506		other	Razer	Kraken 7.1 (Alternate Version)
+1532	0510		other	Razer	Kraken 7.1 V2
+1532	0517		other	Razer	Nommo Chroma
+1532	0518		other	Razer	Nommo Pro
+1532	051E		receiver	Razer	RC30-026902, Gaming Headset
+1532	051F		other	Razer	RC30-026901, Gaming Headset
+1532	0520		other	Razer	Kraken Tournament Edition
+1532	0521		other	Razer	Kraken Kitty Edition
+1532	0904		keyboard	Razer	R201-0282 Gaming Keyboard, Mouse Combination
+1532	0C01		mousepad	Razer	Goliathus
+1532	0C02		mousepad	Razer	Goliathus Extended
+1532	0C04		mousepad	Razer	Firefly V2
+1532	0E03		other	Razer	Gaming Webcam
+1532	0F0D		laptop		
+1532	1000		other	Razer	Gaming Controller
+1532	1004		other	Razer	Gaming Controller
+1532	1007		other	Razer	Gaming Controller
+1532	1009		other	Razer	Gaming Controller
+1532	100A		other	Razer	Gaming Controller
+17EF	6007		keyboard	Lenovo	Smartcard Keyboard
+17EF	6009		keyboard	Lenovo	ThinkPad Keyboard with TrackPoint
+17EF	6014		keyboard	Lenovo	Mini Wireless Keyboard N5901
+17EF	6019		mouse	Lenovo	M-U0025-O Mouse
+17EF	6022		keyboard	Lenovo	Ultraslim Plus Wireless Keyboard and Mouse
+17EF	6025		mouse	Lenovo	ThinkPad Travel Mouse
+17EF	602D		keyboard	Lenovo	Black Silk Keyboard
+17EF	6032		receiver	Lenovo	Wireless Dongle for Keyboard and Mouse
+17EF	6044		mouse	Lenovo	ThinkPad Laser Mouse
+17EF	6047		keyboard	Lenovo	ThinkPad Compact Keyboard with TrackPoint
+17EF	604B		mouse	Lenovo	Precision Wireless Mouse
+17EF	609B		keyboard	Lenovo	Professional Wireless Keyboard and Mouse Combo
+17EF	609C		keyboard	Lenovo	Professional Wireless Keyboard
+17EF	B000		keyboard	Lenovo	Virtual Keyboard and Mouse
+17EF	B003		keyboard	Lenovo	Virtual Keyboard and Mouse / Mass Storage
+187C	0550	shared	other		
+187C	0551	shared	other		
+1B1C	0A00		other	Corsair	SP2500 Speakers
+1B1C	0A3E	shared	other		
+1B1C	0A60		keyboard	Corsair	Vengeance K60 Keyboard
+1B1C	0C15	shared	other		
+1B1C	0C2E	shared	other		
+1B1C	0C2F	shared	other		
+1B1C	1B04		keyboard	Corsair	Raptor K50 Keyboard
+1B1C	1B07		keyboard	Corsair	Vengeance K65 Gaming Keyboard
+1B1C	1B08		keyboard	Corsair	Vengeance K95 Keyboard
+1B1C	1B09		keyboard	Corsair	Vengeance K70R keyboard
+1B1C	1B11		keyboard	Corsair	K95 RGB Mechanical Gaming Keyboard
+1B1C	1B13		keyboard	Corsair	Vengeance K70RGB keyboard
+1B1C	1B20		keyboard	Corsair	STRAFE RGB Gaming Keyboard
+1B1C	1B2D		keyboard	Corsair	K95 RGB Platinum Keyboard
+1B1C	1B2E		mouse	Corsair	Corsair Gaming M65 Pro RGB Mouse
+1B1C	1B2F		mouse	Corsair	Sabre RGB
+1B1C	1B3D		keyboard	Corsair	Corsair Gaming K55 RGB Keyboard
+1B1C	1B5E		mouse	Corsair	Harpoon Wireless Mouse
+1B1C	1B65	shared	other		
+1B1C	1B66	shared	other		
+1B1C	1C00		other	Corsair	Controller for Corsair Link
+1D50	616A		mouse	openinput	openinput
+1E71	0001		mouse	NZXT	Avatar Optical Mouse
+1E7D	2C24		mouse	Roccat	Pyra Mouse
+1E7D	2C2E		mouse	Roccat	Lua Mouse
+1E7D	2C38		mouse	Roccat	Kiro Mouse
+1E7D	2CED		mouse	Roccat	Kone Mouse
+1E7D	2CEE		mouse	Roccat	Kova 2016 Gray Mouse
+1E7D	2CEF		mouse	Roccat	Kova 2016 White Mouse
+1E7D	2CF0		mouse	Roccat	Kova 2016 Black Mouse
+1E7D	2CF6		mouse	Roccat	Pyra Mouse
+1E7D	2D50		mouse	Roccat	Kova Mouse
+1E7D	2D51		mouse	Roccat	Kone Mouse
+1E7D	2D5A		mouse	Roccat	Savu Mouse
+1E7D	2DB4		mouse	Roccat	Kone Pure Optical Mouse
+1E7D	2DBE		mouse	Roccat	Kone Pure
+1E7D	2DBF		mouse	Roccat	Kone Pure Military Mouse
+1E7D	2DC2		mouse	Roccat	Kone Pure
+1E7D	2DCB		mouse	Roccat	Kone Pure
+1E7D	2E22		mouse	Roccat	Kone XTD
+1E7D	2E23		mouse	Roccat	Kone XTD Optical Mouse
+1E7D	2E24		mouse	Roccat	Kone EMP
+1E7D	2E27		mouse	Roccat	Kone AIMO Mouse
+1E7D	2E4A		mouse	Roccat	Tyon Black Mouse
+1E7D	2E4B		mouse	Roccat	Tyon White Mouse
+1E7D	2E7C		mouse	Roccat	Nyth Black Mouse
+1E7D	2E7D		mouse	Roccat	Nyth White Mouse
+1E7D	2F76		keyboard	Roccat	Sova Keyboard
+1E7D	2F94		keyboard	Roccat	Sova MK Keyboard
+1E7D	2FA8		keyboard	Roccat	Suora Keyboard
+1E7D	2FC6		keyboard	Roccat	Skeltr Keyboard
+1E7D	2FDA		keyboard	Roccat	Ryos MK FX Keyboard
+1E7D	30D4		keyboard	Roccat	Arvo Keyboard
+1E7D	3138		keyboard	Roccat	Ryos MK Keyboard
+1E7D	316A		keyboard	Roccat	Ryos TKL Keyboard
+1E7D	319C		keyboard	Roccat	Isku Keyboard
+1E7D	31CE		keyboard	Roccat	Ryos MK Glow Keyboard
+1E7D	3232		keyboard	Roccat	Ryos MK Pro Keyboard
+1E7D	3246		keyboard	Roccat	Suora FX Keyboard
+1E7D	3264		keyboard	Roccat	Isku FX Keyboard
+1EA7	0030		mouse	SHARKOON	Trust GXT 158 Orna Laser Gaming Mouse
+1EA7	0064		mouse	SHARKOON	2.4GHz Wireless rechargeable vertical mouse
+1EA7	1002		mouse	SHARKOON	Vintorez Gaming Mouse
+1EA7	2007		keyboard	SHARKOON	SHARK ZONE K30 Illuminated Gaming Keyboard
+1EA7	4011		mouse	SHARKOON	Etekcity Scroll Alpha
+20A0	422D	shared	other		
+2516	0004		keyboard	Cooler Master	Storm QuickFire Rapid Mechanical Keyboard
+2516	0015		keyboard	Cooler Master	Storm QuickFire Pro/Ultimate keyboard
+2516	0020		keyboard	Cooler Master	QuickFire Rapid-i Keyboard
+2516	002D		mouse	Cooler Master	Alcor mouse
+2516	0042		keyboard	Cooler Master	Masterkeys Lite L Combo RGB Keyboard
+2516	0044		mouse	Cooler Master	Masterkeys Lite L Combo RGB Mouse
+258A	0012		mouse	Nubwo	x7 spectrum
+258A	0027		mouse	SinoWealth	Generic Mouse (0027)
+258A	0029	shared	other		
+258A	0033		mouse	Glorious	Model D
+258A	0036		mouse	Glorious	Model O/O-
+258A	0051		mouse	Sinowealth	Generic Mouse (0051)
+258A	010C	shared	other		
+258A	1007	shared	other		
+28DA	3101		mouse	G.Skill	MX-780
+3151	4003	shared	other		
+3151	4010	shared	other		
+3151	4011	shared	other		
+3151	4015	shared	other		
+3151	5029	shared	other		
+3151	502B	shared	other		
+3151	5030	shared	other		
+3554	FA09	shared	other		
+3794	A000		mouse	Glorious	Model O Eternal
+413C	0000		keyboard	Dell	DRAC 5 Virtual Keyboard and Mouse
+413C	2001		keyboard	Dell	Keyboard HID Support
+413C	2002		keyboard	Dell	SK-8125 Keyboard
+413C	2003		keyboard	Dell	Keyboard SK-8115
+413C	2005		keyboard	Dell	RT7D50 Keyboard
+413C	2011		keyboard	Dell	Multimedia Pro Keyboard
+413C	2100		keyboard	Dell	SK-3106 Keyboard
+413C	2101		keyboard	Dell	SK-3205 SmartCard Reader Keyboard
+413C	2105		keyboard	Dell	Model L100 Keyboard
+413C	2106		keyboard	Dell	QuietKey Keyboard
+413C	2107		keyboard	Dell	KB212-B Quiet Key Keyboard
+413C	2113		keyboard	Dell	KB216 Wired Keyboard
+413C	2501		receiver	Dell	Keyboard and mouse dongle
+413C	301A		mouse	Dell	MS116 Optical Mouse
+413C	301B		receiver	Dell	Universal Bluetooth Receiver
+413C	8123		receiver	Dell	eHome Infrared Receiver
+413C	8124		receiver	Dell	eHome Infrared Receiver
+413C	8157		keyboard	Dell	Integrated Keyboard
+413C	8161		keyboard	Dell	Integrated Keyboard
+4B42	1225	shared	other		
+F2E7	1226	shared	other		

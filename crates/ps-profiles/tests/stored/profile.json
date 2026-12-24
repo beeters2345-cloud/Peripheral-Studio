@@ -1,0 +1,67 @@
+{
+  "id": "evening",
+  "name": "Evening",
+  "adapter": "aula-f75",
+  "modified": 1766400000,
+  "lighting": {
+    "source": "studio",
+    "hardware": {
+      "colors": {
+        "3": "#ff8800"
+      },
+      "kind": "per_key"
+    },
+    "studio": {
+      "layers": [
+        {
+          "id": "a",
+          "name": "Wave",
+          "visible": true,
+          "opacity": 0.75,
+          "blend": "normal",
+          "effect": {
+            "type": "wave",
+            "colors": [
+              "#ff0000",
+              "#0000ff"
+            ],
+            "speed": 0.7,
+            "direction": "out",
+            "width": 0.6
+          },
+          "mask": null,
+          "group": null
+        },
+        {
+          "id": "b",
+          "name": "Keys",
+          "visible": false,
+          "opacity": 1.0,
+          "blend": "normal",
+          "effect": {
+            "type": "reactive",
+            "color": "#ffffff",
+            "duration": 0.8
+          },
+          "mask": [
+            1,
+            2,
+            3
+          ],
+          "group": null
+        }
+      ],
+      "brightness": 0.8,
+      "groups": []
+    },
+    "lights_on": false,
+    "switch_off": {
+      "display_off": true,
+      "idle": true,
+      "idle_minutes": 9,
+      "battery": true,
+      "battery_brightness": 30,
+      "battery_idle_minutes": 2
+    }
+  }
+}

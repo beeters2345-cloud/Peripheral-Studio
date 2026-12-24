@@ -1,0 +1,15 @@
+{
+ "note": "Grid sizes corrected after a second independent source confirmed them (Phase 1 research, readiness/definition-corrections). Ten further models stay as they are until a hardware test, because their sources still disagree.",
+ "corrections": [
+  {"id": "razer-basilisk-v3-35k", "pids": ["0x00CB"], "rows": 1, "cols": 11, "was": "1x13", "evidence": "OpenRGB lists 11 lights; confirmed by the light count of a second independent source. OpenRazer lists 13.",
+   "zones": [{"name": "Logo", "leds": 1}, {"name": "Scroll Wheel", "leds": 1}, {"name": "LED Strip", "leds": 9}]},
+  {"id": "razer-basilisk-v3-pro-35k-phantom-green-edition", "pids": ["0x00D6", "0x00D7", "0x00D8"], "rows": 1, "cols": 13, "was": "1x12", "evidence": "OpenRGB and a second independent source send 13 positions. OpenRazer lists 12."},
+  {"id": "razer-huntsman-v3-pro-tkl-white", "pids": ["0x02A7"], "rows": 6, "cols": 22, "was": "6x19", "evidence": "OpenRazer and a second independent source use 6x22. OpenRGB lists 6x19."},
+  {"id": "razer-mamba-wireless", "pids": ["0x0072", "0x0073"], "rows": 1, "cols": 2, "was": "1x16", "evidence": "OpenRGB lists two lights; confirmed by a second independent source. OpenRazer lists 16.",
+   "zones": [{"name": "Scroll Wheel", "leds": 1}, {"name": "Logo", "leds": 1}]},
+  {"id": "razer-mouse-dock-pro", "pids": ["0x00A4"], "rows": 1, "cols": 8, "was": "1x9", "evidence": "OpenRazer and two other independent sources list 8 lights. OpenRGB lists 9.",
+   "zones": [{"name": "Base", "leds": 8}]},
+  {"id": "razer-naga-v2-pro", "pids": ["0x00A7", "0x00A8"], "rows": 1, "cols": 2, "was": "1x3", "evidence": "OpenRGB lists two lights; confirmed by a second independent source. OpenRazer lists 3.",
+   "zones": [{"name": "Logo", "leds": 1}, {"name": "Numpad", "leds": 1}]}
+ ]
+}

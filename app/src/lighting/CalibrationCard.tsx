@@ -112,7 +112,7 @@ export function CalibrationCard() {
       </div>
 
       <div className={`calsupport ${support.level}`}>
-        <span className="badge">{support.level === "full" ? "Fully calibrated" : support.level === "partial" ? "Partly calibrated" : "Not calibrated"}</span>
+        <span className="badge">{support.level === "full" ? "Works with every effect" : support.level === "partial" ? "Works with some effects" : "Not used by this effect"}</span>
         <span className="small">{support.text}</span>
       </div>
 

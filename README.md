@@ -24,7 +24,7 @@ One monochrome, Synapse-style app for keyboards, mice and laptop backlights from
 
 <p align="center">
   <img src="docs/images/dashboard.jpg" width="49%" alt="Dashboard with the connected devices">
-  <img src="docs/images/updates.jpg" width="49%" alt="Settings, Updates">
+  <img src="docs/images/chroma-studio.jpg" width="49%" alt="Chroma Studio with the AULA F75">
 </p>
 <p align="center"><sub>Screenshots from the app's built-in demo mode, which shows simulated devices.</sub></p>
 
@@ -85,7 +85,7 @@ Packages live in the [Peripheral-Studio-Community](https://github.com/beeters234
 | **Calibration** | Colour calibration per device, and adaptive calibration per lighting zone for LEDs that misbehave at some colours. |
 | **Automatic updates** | Updates download in the background, are verified with a signature, and install when you choose Restart now. |
 
-Peripheral Studio has no account and stores everything on your computer. Its only internet access is the update check, which reads release information from GitHub.
+Peripheral Studio has no account and stores everything on your computer. It uses the internet for the update check, which reads release information from GitHub, and for the Community tab, which downloads the package list from GitHub once you have opened it.
 
 ## Supported devices
 
@@ -94,6 +94,22 @@ Peripheral Studio has no account and stores everything on your computer. Its onl
 | AULA F75 (wired) | **Supported** | Hardware effects, per-key colours, live streaming. Verified on hardware. |
 | Razer Naga Pro (wired) | **Supported** | Live lighting for the logo, scroll wheel and side panel. Verified on hardware. Wireless use is not verified. |
 | ASUS TUF Gaming A14 keyboard (FA401W) | **Supported** | Single-zone white backlight with four levels. Verified on hardware. |
+
+### Experimental support (Latest Release only)
+
+The alpha versions also control more devices. This support was built from documented protocols and tested with **simulated devices only**: nobody has confirmed it on the real product yet (one AULA F75 Max lit up in an early test, too slowly; it was changed since). It is off by default, and nothing is sent to such a device until you turn on Sync for it.
+
+| Brand | What is covered |
+|---|---|
+| Razer | Keyboards, keypads, mice, mousepads, docks and Blade laptops |
+| ASUS | ROG and TUF keyboards and mice |
+| AULA | F75 Max, F87, F87 Pro, F99, F99 Pro, F108 and H108 key lighting (never their screens) |
+| Logitech, Corsair, SteelSeries, HyperX, Roccat, EVGA, Cooler Master, A4Tech Bloody | Selected wired models |
+| Laptops | Lenovo Legion (Spectrum), MSI per-key SteelSeries keyboards, four Dell G models, and any laptop with the standard Windows Dynamic Lighting interface |
+
+Each model page says whether its support is verified, experimental or recognition only. [docs/hardware-compatibility.md](docs/hardware-compatibility.md) lists every model: 3 verified, 354 experimental, 29 with partial support and 5 recognised only. If you own one of the experimental devices, **Test this device** on its Lighting page takes about two minutes and writes a report you can share.
+
+Acer, HP OMEN, Lenovo four-zone and most Alienware laptops are recognised at most, unless they offer the Windows Dynamic Lighting interface. Lighting through shared wireless receivers is not available yet.
 
 All hardware verification so far was done on Windows on the maintainer's own devices. Linux device support has not been verified on hardware yet. Details, and what is not implemented, are in [docs/hardware-compatibility.md](docs/hardware-compatibility.md).
 
@@ -105,6 +121,10 @@ All hardware verification so far was done on Windows on the maintainer's own dev
 | Linux x86-64 (Ubuntu, Linux Mint, Debian) | **Beta**: lighting control only. Ambient Awareness and audio effects are not available yet. See [docs/linux.md](docs/linux.md). |
 | macOS 11 or later (Apple silicon and Intel) | **Beta**: the app builds and installs, but no peripheral has been tested on a Mac yet. |
 
+## Appearance and shortcuts
+
+Settings › Appearance turns interface animations on or off, sets how strong they are (Minimal, Standard or Enhanced) and can follow the Windows animation setting. This never changes the lighting of your devices. Studio › Global shortcuts sets key combinations for the next and previous profile, pausing the lighting and opening the app *(Windows)*; none is assigned at first.
+
 ## Start-up and tray
 
 Peripheral Studio starts silently when you sign in (no window), restores your lighting, and waits in the tray. Closing the window keeps it running in the tray; **Exit Peripheral Studio** in the tray menu stops it. Both can be changed in Settings › Start-up and tray.
@@ -113,12 +133,13 @@ Peripheral Studio starts silently when you sign in (no window), restores your li
 
 Installed copies check GitHub Releases shortly after every start (including silent start-ups at sign-in) and every six hours. A new version downloads in the background and is verified against the project's signing key. Then **Update ready** appears with **Restart Now**, **Later** and **View Changes**. After you choose Later, the update installs when you next quit from the tray. Your settings, profiles and calibrations are backed up before every update and are never reset.
 
-Settings › Updates shows the version, the channel (Stable, Beta or Alpha), the update history, and a button to check now. Stable copies are offered stable releases only; Beta copies betas and newer stable releases; Alpha copies everything, always the newest version. Nothing is ever downgraded automatically. More detail is in [docs/updates.md](docs/updates.md).
+Settings › Updates shows the version, the channel (Stable or Latest Release), the update history, and a button to check now. On the Stable channel you are offered stable releases only; on Latest Release you are offered the newest version published, whether alpha, beta or stable. Nothing is ever downgraded automatically. More detail is in [docs/updates.md](docs/updates.md).
 
 ## Known limitations
 
 - Linux is a beta. Ambient Awareness, audio-reactive effects and reactive key effects are not available there yet.
-- Key remapping, macros, DPI and power settings are not implemented yet.
+- Key remapping, macros and power settings are not implemented yet. Sensitivity and polling rate can be set on some mice only.
+- Most drawings of experimental devices are estimates, and so are their light positions.
 - The Windows installer has no Authenticode signature yet (SmartScreen warning), and the macOS app is not notarised yet.
 - macOS is a beta that has not been tested with any peripheral.
 - Restoring an earlier version is not automatic: uninstall, then install the older version from the Releases page.

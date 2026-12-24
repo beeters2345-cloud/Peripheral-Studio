@@ -1,33 +1,57 @@
 /* ===== Interface motion =====
-   Every animation here says something: a control was pressed, a panel opened from its anchor, a
-   page replaced another, a state changed. Only opacity and transform are animated (compositor
-   friendly: no layout, no blur, no animated shadows), nothing loops except progress indicators
-   while work is actually running, and input is never held back: transitions start from wherever
-   the previous one was, so rapid clicks reverse cleanly.
+   One set of tokens for the whole application and its installer. motion.ts holds the setting and
+   the few animations that need a script; everything else is here.
 
-   <html data-motion="full | reduced | off"> is set from Settings → General → Interface
-   animations; the default follows Windows' "Animation effects" (prefers-reduced-motion).
-   Reduced keeps fades but drops movement and scaling; Off removes all of it. The lighting
-   preview's frame rate is independent of all of this. */
+   Rules: every animation says something (a control was pressed, a panel opened from its anchor, a
+   page came from its side). Opacity and transform do the work, so nothing is laid out again. State
+   changes are CSS transitions, which start from wherever the last one was: quick clicks turn them
+   around instead of queueing. Nothing waits for an animation, and nothing loops except progress
+   while work is running.
+
+   <html data-motion="off | minimal | standard | enhanced"> comes from Settings › Appearance.
+   Lighting previews show what the core sends and are independent of all of this. */
 
 :root {
-  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  /* Easing: out for what arrives or responds, in for what leaves. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  /* Duration */
   --dur-press: 90ms;
   --dur-hover: 140ms;
-  --dur-pop: 160ms;
-  --dur-page: 200ms;
+  --dur-pop: 180ms;     /* menus, small state changes */
+  --dur-nav: 240ms;     /* sliding highlights of tabs and switches */
+  --dur-panel: 240ms;   /* motion.ts: MS.panel */
   --dur-modal: 220ms;
-  --lift: 4px;          /* distance panels travel while appearing */
-  --press-scale: 0.96;
+  --dur-page: 280ms;
+  /* Distance and scale */
+  --lift: 6px;
+  --travel: 12px;
+  --press-scale: 0.97;
+  --pop-scale: 0.985;
+  --stagger: 22ms;
 }
-:root[data-motion="reduced"] {
+:root[data-motion="enhanced"] {
+  --dur-nav: 280ms;
+  --dur-modal: 280ms;
+  --dur-page: 360ms;
+  --lift: 10px;
+  --travel: 24px;
+  --press-scale: 0.95;
+  --pop-scale: 0.97;
+  --stagger: 36ms;
+}
+:root[data-motion="minimal"] {
   --dur-press: 0ms;
-  --dur-pop: 120ms;
-  --dur-page: 140ms;
-  --dur-modal: 140ms;
+  --dur-pop: 100ms;
+  --dur-nav: 0ms;
+  --dur-modal: 120ms;
+  --dur-page: 120ms;
   --lift: 0px;
+  --travel: 0px;
   --press-scale: 1;
+  --pop-scale: 1;
+  --stagger: 0ms;
 }
 :root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after {
   transition-duration: 0s !important;
@@ -36,10 +60,26 @@
   animation-delay: 0s !important;
   animation-iteration-count: 1 !important;
 }
+/* Closed dialogs and menus fade here for a moment (motion.ts); they take no input. */
+.leaving { position: fixed; inset: 0; z-index: 90; pointer-events: none; }
+.leaving * { animation: none !important; }
+
+/* ---- Sliding highlight (components/Motion.tsx) ---- */
+.slides { position: relative; isolation: isolate; }
+.slides::before {
+  content: ""; position: absolute; z-index: -1; left: 0; top: 0; width: var(--iw, 0); height: var(--ih, 0);
+  transform: translate(var(--ix, 0), var(--iy, 0)); background: var(--accent); pointer-events: none;
+}
+.slides[data-none]::before { opacity: 0; }
+.slides[data-ready]::before { transition: transform var(--dur-nav) var(--ease-out), width var(--dur-nav) var(--ease-out), opacity var(--dur-hover); }
+.pills.slides::before { border-radius: var(--radius-pill); }
+.pillswitch.slides::before { border-radius: 14px; }
+.tabstrip.slides::before { background: var(--bg-tab-active); border: 1px solid var(--accent); border-bottom: 0; border-radius: 3px 3px 0 0; }
+.slides > .pill.active, .slides > button.on, .tabstrip.slides > .apptab.active { background: none; border-color: transparent; }
 
 /* ---- Controls: hover and press feedback ---- */
 .btn, .iconbtn, .pill, .apptab, .cs-tool, .cs-eye, .cs-more, .cs-addbtn, .segmented button, .pillswitch button,
-.menu-item, .dropdown, .colordrop-btn, .tile, .cs-row, .winctl button, .swatch, .calwiz-steps button, .fx-card, .desk-layer, .chip {
+.menu-item, .dropdown, .select-btn, .shortcut, .fx-choice, .adzone, .smap-mode, .calwiz-display, .upd-chip, .link, .colordrop-btn, .tile, .cs-row, .winctl button, .swatch, .calwiz-steps button, .fx-card, .desk-layer, .chip {
   transition: background-color var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-out),
     border-color var(--dur-hover) var(--ease-out), box-shadow var(--dur-hover) var(--ease-out), transform var(--dur-press) var(--ease-out), opacity var(--dur-hover);
 }
@@ -48,8 +88,6 @@
   transform: scale(var(--press-scale));
 }
 .tile:active { transform: scale(0.99); }
-.select select { transition: border-color var(--dur-hover) var(--ease-out); }
-.select select:hover:not(:disabled), .select select:focus { border-color: var(--accent); outline: none; }
 input.text, .cp-hex, .cp-num input, .amb-num, .cs-name { transition: border-color var(--dur-hover) var(--ease-out), background-color var(--dur-hover); }
 
 /* Toggles slide with a slight overshoot-free ease. */
@@ -77,18 +115,19 @@ input[type="range"]:active:not(:disabled)::-webkit-slider-thumb { transform: sca
 /* ---- Pop-ups: menus, colour pickers, dropdown panels ---- */
 .popover { animation: pop-in var(--dur-pop) var(--ease-out); transform-origin: top left; }
 .popover.above { animation-name: pop-in-up; transform-origin: bottom left; }
-@keyframes pop-in { from { opacity: 0; transform: translateY(calc(-1 * var(--lift))) scale(0.985); } }
-@keyframes pop-in-up { from { opacity: 0; transform: translateY(var(--lift)) scale(0.985); } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(calc(-1 * var(--lift))) scale(var(--pop-scale)); } }
+@keyframes pop-in-up { from { opacity: 0; transform: translateY(var(--lift)) scale(var(--pop-scale)); } }
 
 /* ---- Modals ---- */
 .modal-back { animation: fade-in var(--dur-modal) var(--ease-out); }
 .modal, .calwiz { animation: modal-in var(--dur-modal) var(--ease-out); }
 @keyframes fade-in { from { opacity: 0; } }
-@keyframes modal-in { from { opacity: 0; transform: translateY(calc(2 * var(--lift))) scale(0.98); } }
+@keyframes modal-in { from { opacity: 0; transform: translateY(calc(1.5 * var(--lift))) scale(var(--pop-scale)); } }
 
 /* ---- Pages and tabs ---- */
 .page-enter { animation: page-in var(--dur-page) var(--ease-out); }
-@keyframes page-in { from { opacity: 0; transform: translateY(var(--lift)); } }
+/* --dir: -1 from the left, 1 from the right, 0 in place (App.tsx). */
+@keyframes page-in { from { opacity: 0; transform: translateX(calc(var(--dir, 0) * var(--travel))); } }
 /* The full-bleed studio only fades: moving a whole panel layout reads as a jump. */
 .content.full.page-enter { animation-name: fade-in; }
 .wizard-stage { animation: page-in var(--dur-page) var(--ease-out); }
@@ -108,7 +147,7 @@ input[type="range"]:active:not(:disabled)::-webkit-slider-thumb { transform: sca
 .progress > span { position: absolute; inset: 0; background: var(--accent); transform-origin: left; transition: transform var(--dur-page) var(--ease-out); }
 .progress.indeterminate > span { right: auto; width: 30%; animation: indeterminate 1.2s var(--ease-in-out) infinite; }
 @keyframes indeterminate { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
-:root[data-motion="reduced"] .progress.indeterminate > span { animation: pulse 1.6s ease-in-out infinite; width: 100%; }
+:root[data-motion="minimal"] .progress.indeterminate > span { animation: pulse 1.6s ease-in-out infinite; width: 100%; }
 @keyframes pulse { 50% { opacity: 0.35; } }
 .spinner { width: 12px; height: 12px; border: 1.5px solid var(--line-strong); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -117,6 +156,46 @@ svg.spin { animation: spin 0.9s linear infinite; }
 :root[data-motion="off"] svg.spin { animation: none; }
 
 /* ---- Device tiles and previews ---- */
-.tile .art { transition: transform var(--dur-page) var(--ease-out); }
+.tile { border: 1px solid transparent; }
+.tile:hover, .tile:focus-visible { border-color: var(--line-strong); }
+.tile .art { transition: transform var(--dur-pop) var(--ease-out); }
 .tile:hover .art { transform: translateY(calc(-0.5 * var(--lift))); }
+.tile .corner { transition: color var(--dur-hover); }
+.tile:hover .corner { color: var(--text); }
+.grid > .tile, .cm-grid > *, .cm-cats > * { animation: tile-in var(--dur-panel) var(--ease-out) backwards; }
+@keyframes tile-in { from { opacity: 0; transform: translateY(var(--lift)); } }
+:is(.grid, .cm-grid, .cm-cats) > :nth-child(2) { animation-delay: var(--stagger); }
+:is(.grid, .cm-grid, .cm-cats) > :nth-child(3) { animation-delay: calc(2 * var(--stagger)); }
+:is(.grid, .cm-grid, .cm-cats) > :nth-child(4) { animation-delay: calc(3 * var(--stagger)); }
+:is(.grid, .cm-grid, .cm-cats) > :nth-child(5) { animation-delay: calc(4 * var(--stagger)); }
+:is(.grid, .cm-grid, .cm-cats) > :nth-child(n + 6) { animation-delay: calc(5 * var(--stagger)); }
+.batt-bar > span { transition: transform 300ms var(--ease-out); }
 .empty { animation: fade-in var(--dur-page) var(--ease-out); }
+
+/* ---- Editors: outlines of keys and zones ---- */
+.ring { fill: none; stroke: #fff; stroke-width: 1.6; opacity: 0; transition: opacity 120ms linear; }
+.ring.over { opacity: 0.45; }
+.ring.near { opacity: 0.8; }
+.ring.on { opacity: 1; }
+.zring { opacity: 0; transition: opacity 120ms linear; }
+.zring.over { opacity: 0.5; }
+.zring.near { opacity: 0.8; }
+.zring.on { opacity: 1; }
+.kbkey, .zone { transition: opacity var(--dur-pop) linear; }
+.marquee { animation: fade-in 90ms linear; }
+
+/* ---- Studio ---- */
+.cs-row.dragging { opacity: 0.45; }
+.cs-row.over::before { content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 2px; background: var(--accent); animation: fade-in 90ms linear; }
+.cs-caret svg { transition: transform var(--dur-pop) var(--ease-out); }
+.cs-row.collapsed .cs-caret svg { transform: rotate(-90deg); }
+.cs-stage { transition: transform var(--dur-hover) var(--ease-out); }
+.cs-name, .cs-effecthead svg { transition: border-color var(--dur-hover), background-color var(--dur-hover); }
+.cs-empty { animation: fade-in var(--dur-pop) var(--ease-out); }
+.desk-item, .desk-resize { transition: border-color var(--dur-hover), opacity var(--dur-hover); }
+.amb-adv-toggle svg { transition: transform var(--dur-pop) var(--ease-out); transform: rotate(-90deg); }
+.amb-adv-toggle[aria-expanded="true"] svg { transform: none; }
+.select-btn svg, .dropdown svg, .colordrop-btn svg { transition: transform var(--dur-pop) var(--ease-out); }
+.select-btn[aria-expanded="true"] svg, .dropdown[aria-expanded="true"] svg, .colordrop-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+.syncdot { transition: background-color var(--dur-pop), box-shadow var(--dur-pop); }
+.diag-mark, .badge { transition: background-color var(--dur-pop), border-color var(--dur-pop), color var(--dur-pop); }

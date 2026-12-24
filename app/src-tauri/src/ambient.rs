@@ -164,7 +164,17 @@ impl CaptureHub {
         self.holders.lock().ok().and_then(|h| h.1)
     }
 
+    /// Tests: `f` is what this display shows, without capturing any screen.
+    #[cfg(any(test, feature = "simulation"))]
+    pub fn feed(&self, display: Option<String>, f: ScreenFrame) {
+        let mut m = self.entries.lock().unwrap();
+        m.entry(key(&display)).or_insert_with(|| Arc::new(Entry::new(30))).store(Some(Arc::new(f)), Instant::now());
+    }
+
     fn spawn(self: &Arc<Self>, k: String, display: Option<String>, e: Arc<Entry>) {
+        if cfg!(feature = "simulation") {
+            return;
+        }
         let hub = self.clone();
         let (k2, e2) = (k.clone(), e.clone());
         let r = std::thread::Builder::new().name(format!("ambient-{k}")).spawn(move || {

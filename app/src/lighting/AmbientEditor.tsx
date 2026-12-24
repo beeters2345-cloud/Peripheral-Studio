@@ -1,6 +1,8 @@
 // Chroma Studio properties for an Ambient Awareness layer: DISPLAY, SAMPLING, APPEARANCE,
 // MOTION, PERFORMANCE. Screen capture and analysis run in the Peripheral Studio core; this panel
 // only shows a few numbers about it (no screen image reaches the interface).
+import { Caret } from "../components/Icons";
+import { Collapse } from "../components/Motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BubbleSlider, Check, PillSwitch, Select } from "../components/Controls";
 import { defaultMono, defaultTone, withAmbientDefaults, type AmbientParams, type DarkScene, type MonoMode, type MonoParams, type Performance, type ResponseCurve, type SamplingMode } from "./api";
@@ -164,9 +166,9 @@ export function AmbientEditor({ params: raw, onChange, mono = false, devices = [
         <Check checked={params.preserve_black} label="Preserve pure black (black areas stay off)" onChange={(v) => onChange({ preserve_black: v })} />
         <Check checked={params.black_bars} label="Ignore black bars (letterbox)" onChange={(v) => onChange({ black_bars: v })} />
         <button type="button" className="amb-adv-toggle" aria-expanded={advanced} onClick={() => setAdvanced((a) => !a)}>
-          {advanced ? "▾" : "▸"} Advanced colour controls
+          <Caret /> Advanced colour controls
         </button>
-        {advanced && (
+        <Collapse open={advanced}>
           <div className="amb-adv">
             <Tune label="Contrast" tip="Above 100% darkens dark tones and brightens light ones; black and white stay where they are."
               value={params.contrast} min={50} max={200} scale={100} reset={tone.contrast} onChange={(v, c) => onChange({ contrast: v }, c)} />
@@ -188,7 +190,7 @@ export function AmbientEditor({ params: raw, onChange, mono = false, devices = [
               <p className="muted small">Black areas will glow at the minimum brightness because Preserve pure black is off.</p>
             )}
           </div>
-        )}
+        </Collapse>
       </PanelSection>}
 
       {!mono && <PanelSection title="Motion">

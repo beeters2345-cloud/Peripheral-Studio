@@ -2,6 +2,7 @@
 // wheel, logo, side-panel buttons), positioned from the device layout the backend provides. Zone
 // light shows as a tinted surface plus a soft glow, like the KeyboardCanvas keys. The side panel
 // is drawn for the plate the owner selected; only the 12-button plate is lit.
+import { useState } from "react";
 import type { KeyPos, Layout } from "../types";
 import type { SidePlate } from "../lighting/api";
 import type { SelectMode } from "./KeyboardCanvas";
@@ -34,6 +35,8 @@ export function MouseCanvas({
   const faded = (k?: KeyPos) => dimUnlit && !ring(k);
   const wheel = zone("wheel"), logo = zone("logo"), side = zone("side");
   const interactive = mode !== "none";
+  const [hover, setHover] = useState<string | null>(null);
+  const over = (k: KeyPos) => ({ onPointerEnter: () => setHover(k.id), onPointerLeave: () => setHover((h) => (h === k.id ? null : h)) });
 
   return (
     <svg width={width} viewBox={`-10 -4 ${layout.width + 20} ${layout.height + 8}`} role="img" aria-label="Razer Naga Pro mouse"
@@ -61,7 +64,7 @@ export function MouseCanvas({
 
       {/* scroll wheel */}
       {wheel && (
-        <g opacity={faded(wheel) ? 0.45 : 1} onClick={(e) => click(wheel, e)} style={{ cursor: interactive ? "pointer" : undefined }}>
+        <g className="zone" {...over(wheel)} opacity={faded(wheel) ? 0.45 : 1} onClick={(e) => click(wheel, e)} style={{ cursor: interactive ? "pointer" : undefined }}>
           <rect x={wheel.x} y={wheel.y} width={wheel.w} height={wheel.h} rx={9} fill="#1c1c1f" stroke="#4a4a4e" strokeWidth={1.5} />
           {lit(wheel) && <rect x={wheel.x + 2} y={wheel.y + 2} width={wheel.w - 4} height={wheel.h - 4} rx={7} fill={lit(wheel)} opacity={0.55} />}
           {Array.from({ length: 7 }, (_, i) => (
@@ -73,7 +76,7 @@ export function MouseCanvas({
 
       {/* logo: an original three-curve mark, not the vendor logo */}
       {logo && (
-        <g opacity={faded(logo) ? 0.45 : 1} onClick={(e) => click(logo, e)} style={{ cursor: interactive ? "pointer" : undefined }}>
+        <g className="zone" {...over(logo)} opacity={faded(logo) ? 0.45 : 1} onClick={(e) => click(logo, e)} style={{ cursor: interactive ? "pointer" : undefined }}>
           <circle cx={logo.x + logo.w / 2} cy={logo.y + logo.h / 2} r={logo.w / 2} fill="#151517" stroke="#2f2f33" />
           <g fill="none" stroke={lit(logo) ?? "#3a3a3e"} strokeWidth={2.4} strokeLinecap="round">
             {[0, 120, 240].map((a) => (
@@ -87,7 +90,7 @@ export function MouseCanvas({
 
       {/* side panel (left side, drawn as a strip; the button pattern follows the plate) */}
       {side && (
-        <g opacity={faded(side) ? 0.45 : 1} onClick={(e) => click(side, e)} style={{ cursor: interactive ? "pointer" : undefined }}>
+        <g className="zone" {...over(side)} opacity={faded(side) ? 0.45 : 1} onClick={(e) => click(side, e)} style={{ cursor: interactive ? "pointer" : undefined }}>
           <rect x={side.x} y={side.y} width={side.w} height={side.h} rx={6} fill="#18181b" stroke="#3a3a3e" />
           {sideButtons(plate, side).map((b, i) => (
             <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h} rx={1.8}
@@ -97,8 +100,9 @@ export function MouseCanvas({
         </g>
       )}
 
-      {[wheel, logo, side].map((k) => k && ring(k) && (
-        <rect key={k.id} x={k.x - 2} y={k.y - 2} width={k.w + 4} height={k.h + 4} rx={8} fill="none" stroke="#ffffff" strokeWidth={1.6} pointerEvents="none" />
+      {[wheel, logo, side].map((k) => k && (interactive || ring(k)) && (
+        <rect key={k.id} className={`ring${ring(k) ? " on" : hover === k.id && k.led != null ? " over" : ""}`}
+          x={k.x - 2} y={k.y - 2} width={k.w + 4} height={k.h + 4} rx={8} pointerEvents="none" />
       ))}
     </svg>
   );

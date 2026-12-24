@@ -17,6 +17,11 @@ use ps_core::{Adapter, Collection, DeviceInfo, ProbeContext};
 #[cfg_attr(not(windows), allow(dead_code))]
 const WATCHED_PROCESSES: &[&str] = &["oemdrv.exe", "razerappengine.exe", "openrgb.exe", "signalrgb.exe", "armourycrate.exe", "ghelper.exe"];
 
+/// Whether a running program (lower-case file name) matters to any driver.
+fn watched(name: &str) -> bool {
+    WATCHED_PROCESSES.contains(&name) || ps_drivers::adapter::CONFLICTS.iter().any(|(_, exe, _)| *exe == name)
+}
+
 /// Adapters whose first hardware contact the owner has permitted (Settings → Hardware tests).
 static PERMITTED: Mutex<Vec<String>> = Mutex::new(Vec::new());
 /// Set when something outside the HID bus changed (permissions): the watcher rescans.
@@ -45,12 +50,31 @@ pub fn set_chosen(chosen: Vec<(String, String)>) {
     RESCAN.store(true, Ordering::Relaxed);
 }
 
+/// Models the owner has more than one of (see [`same_device`]).
+static SEPARATE: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// Updates those models and asks the watcher for a fresh scan.
+pub fn set_separate(models: Vec<String>) {
+    if let Ok(mut s) = SEPARATE.lock() {
+        *s = models;
+    }
+    RESCAN.store(true, Ordering::Relaxed);
+}
+
+/// Sets the keyboard arrangements the owner chose and asks the watcher for a fresh scan.
+pub fn set_arrangements(c: BTreeMap<String, String>) {
+    ps_devices::regional::set_chosen(c);
+    RESCAN.store(true, Ordering::Relaxed);
+}
+
 fn chosen() -> Vec<(String, String)> {
     CHOSEN.lock().map(|c| c.clone()).unwrap_or_default()
 }
 
 pub mod detect;
 pub mod generic;
+pub mod lamps;
+pub mod receivers;
 
 
 pub fn adapters() -> Vec<Arc<dyn Adapter>> {
@@ -61,6 +85,7 @@ pub fn adapters() -> Vec<Arc<dyn Adapter>> {
         Arc::new(razer_chroma::RazerChroma),
         Arc::new(aula_sonix::AulaSonix),
         Arc::new(bloody::BloodyDirect),
+        Arc::new(ps_drivers::adapter::DirectColour),
         Arc::new(detect::DatabaseDetect),
     ]
 }
@@ -114,7 +139,19 @@ pub fn rescan() {
     RESCAN.store(true, Ordering::Relaxed);
 }
 
+/// Reads a standard lighting device's description of its lights (replaced in tests).
+pub type ReadLaptop = fn(&[Collection]) -> ps_core::Result<ps_drivers::laptop::Description>;
+pub type ReadLamps = fn(&[Collection]) -> ps_core::Result<ps_drivers::lamparray::Description>;
+
+/// Asks a receiver which devices are paired with it (replaced in tests).
+pub type AskReceiver = fn(ps_drivers::receivers::Family, &[Collection]) -> ps_core::Result<Vec<ps_drivers::receivers::Paired>>;
+
 pub struct Discovery {
+    /// Devices behind each receiver that has answered, by the receiver's id.
+    behind: HashMap<String, Vec<DeviceInfo>>,
+    pub ask_receiver: AskReceiver,
+    pub read_lamps: ReadLamps,
+    pub read_laptop: ReadLaptop,
     adapters: Vec<Arc<dyn Adapter>>,
     cache: HashMap<String, Cached>,
     /// The computer's model strings, read once (built-in devices such as the ASUS keyboard).
@@ -143,17 +180,23 @@ fn summary(cols: &[Collection]) -> Vec<String> {
 
 impl Discovery {
     pub fn new(adapters: Vec<Arc<dyn Adapter>>) -> Self {
-        Self { adapters, cache: HashMap::new(), model: None, platform: true, decisions: Vec::new() }
+        Self { behind: HashMap::new(), ask_receiver: ps_drivers::receivers::ask, read_lamps: ps_drivers::lamparray::describe, read_laptop: ps_drivers::laptop::describe, adapters, cache: HashMap::new(), model: None, platform: true, decisions: Vec::new() }
     }
 
     /// Discovery over given collections only (tests and fixtures): no platform devices.
     pub fn for_tests() -> Self {
-        Self { platform: false, ..Self::default() }
+        Self { platform: false, model: Some(Default::default()), ..Self::default() }
+    }
+
+    /// Pretends to run on this computer (tests).
+    pub fn on_computer(mut self, model: asus_tuf_a14::SystemModel) -> Self {
+        self.model = Some(model);
+        self
     }
 
     /// Like `for_tests`, with these adapters (for example one that fails on purpose).
     pub fn for_tests_with(adapters: Vec<Arc<dyn Adapter>>) -> Self {
-        Self { platform: false, ..Self::new(adapters) }
+        Self { platform: false, model: Some(Default::default()), ..Self::new(adapters) }
     }
 
     /// One discovery pass. Returns the physical devices to show, sorted by name.
@@ -165,7 +208,7 @@ impl Discovery {
                 return self.cache.values().map(|c| c.info.clone()).collect();
             }
         };
-        let ctx = ProbeContext { processes: running_watched(), allow_probe: true, permitted: permitted(), chosen: chosen() };
+        let ctx = ProbeContext { processes: running_watched(), allow_probe: true, permitted: permitted(), chosen: chosen(), separate: SEPARATE.lock().map(|s| s.clone()).unwrap_or_default() };
         let out = self.scan_collections(collections, &ctx);
         if let Ok(mut r) = LAST_REPORT.lock() {
             *r = self.decisions.clone();
@@ -185,7 +228,7 @@ impl Discovery {
             physical.entry(c.physical_id.clone()).or_default().push(c);
         }
         let conflicts: Vec<String> =
-            ctx.processes.iter().chain(ctx.permitted.iter()).cloned().chain(ctx.chosen.iter().map(|(k, d)| format!("{k}={d}"))).collect();
+            ctx.processes.iter().chain(ctx.permitted.iter()).cloned().chain(ctx.chosen.iter().map(|(k, d)| format!("{k}={d}"))).chain(ps_devices::regional::chosen()).collect();
         let mut seen = Vec::new();
         let mut decisions = Vec::new();
         for (pid, mut all) in physical {
@@ -246,7 +289,7 @@ impl Discovery {
                             }
                         };
                         log::info!("described {} ({}): {:?}", info.name, pid, info.identity);
-                        self.cache.insert(pid.clone(), Cached { signature, conflicts: conflicts.clone(), info, at: std::time::Instant::now() });
+                        self.cache.insert(pid.clone(), Cached { signature, conflicts: conflicts.clone(), info: DeviceInfo { support: ps_devices::support_level(&info), serial: serial_of(&all), ..info }, at: std::time::Instant::now() });
                     }
                     let info = &self.cache[&pid].info;
                     decision.shown_as = Some(info.name.clone());
@@ -267,15 +310,27 @@ impl Discovery {
                 None => match verdict {
                     generic::Verdict::Peripheral(kind) => {
                         if fresh {
-                            let info = generic::describe(&pid, &all, kind, &generic::unsupported_reason(&all));
+                            let mut info = generic::describe(&pid, &all, kind, &generic::unsupported_reason(&all));
+                            self.behind.remove(&pid);
+                            if let Some(devices) = receivers::describe(&mut info, &all, ctx, self.ask_receiver) {
+                                self.behind.insert(pid.clone(), devices);
+                            }
+                            if ps_drivers::receivers::family(info.vid, info.pid).is_none() {
+                                lamps::describe(&mut info, &all, ctx, self.read_lamps, self.read_laptop);
+                            }
+                            let model = self.model.get_or_insert_with(asus_tuf_a14::system::read_model);
+                            name_laptop_light(&mut info, model);
                             log::info!("unsupported peripheral {} ({pid}) shown without a driver", info.name);
-                            self.cache.insert(pid.clone(), Cached { signature, conflicts: conflicts.clone(), info, at: std::time::Instant::now() });
+                            self.cache.insert(pid.clone(), Cached { signature, conflicts: conflicts.clone(), info: DeviceInfo { support: ps_devices::support_level(&info), serial: serial_of(&all), ..info }, at: std::time::Instant::now() });
                         }
                         let info = &self.cache[&pid].info;
-                        decision.outcome = "unsupported".into();
-                        decision.adapter = Some(generic::ADAPTER.into());
+                        decision.outcome = if info.adapter.is_some() { "driver" } else { "unsupported" }.into();
+                        decision.adapter = Some(info.adapter.clone().unwrap_or_else(|| generic::ADAPTER.into()));
                         decision.shown_as = Some(info.name.clone());
-                        decision.reason = generic::unsupported_reason(&all);
+                        decision.reason = match (&info.adapter, &info.identity) {
+                            (Some(_), ps_core::Identity::Confirmed(t) | ps_core::Identity::IdsOnly(t) | ps_core::Identity::Deferred(t) | ps_core::Identity::Mismatch(t)) => t.clone(),
+                            _ => generic::unsupported_reason(&all),
+                        };
                         seen.push(pid);
                     }
                     generic::Verdict::Ignored(why) => {
@@ -307,12 +362,122 @@ impl Discovery {
             }
         }
         self.cache.retain(|k, _| seen.contains(k));
+        self.behind.retain(|k, _| seen.contains(k));
+        // A receiver that named its devices is listed as those devices.
+        let known: Vec<&DeviceInfo> = self.cache.values().filter(|c| self.behind.get(&c.info.id).is_none_or(Vec::is_empty)).map(|c| &c.info).chain(self.behind.values().flatten()).collect();
+        let same = same_device(&known, &ctx.separate);
+        for d in decisions.iter_mut() {
+            if let Some(certain) = same.hidden.get(&d.id) {
+                d.outcome = "duplicate".into();
+                d.shown_as = None;
+                d.reason = if *certain {
+                    "The same device is connected in a better way (both connections report one serial number), so it is not listed a second time.".into()
+                } else {
+                    "A device of this model is connected in a better way, and its receiver usually stays plugged in, so this is taken for the same device. If you own two of them, use \"I have two\" on the device's page.".into()
+                };
+            }
+        }
         decisions.sort_by(|a, b| (a.outcome == "ignored").cmp(&(b.outcome == "ignored")).then(a.product.cmp(&b.product)));
         self.decisions = decisions;
-        let mut out: Vec<DeviceInfo> = self.cache.values().map(|c| c.info.clone()).collect();
+        let mut out: Vec<DeviceInfo> = known
+            .into_iter()
+            .filter(|d| !same.hidden.contains_key(&d.id))
+            .map(|d| DeviceInfo { twin: same.twins.get(&d.id).cloned(), ..d.clone() })
+            .collect();
         out.sort_by(|a, b| a.name.cmp(&b.name).then(a.id.cmp(&b.id)));
         out
     }
+}
+
+/// Names a lighting controller built into a laptop after the laptop: the same controller is in
+/// many models, so its USB ids alone would name none of them.
+fn name_laptop_light(info: &mut DeviceInfo, m: &asus_tuf_a14::SystemModel) {
+    let built_in = !generic::is_external(&info.id) || info.adapter.as_deref().is_some_and(|a| a.starts_with("laptop-")) || ps_devices::catalog::lookup(info.vid, info.pid).is_some_and(|k| k.kind == "laptop");
+    let model = m.product.trim();
+    if built_in && info.name.starts_with("Built-in ") && !model.is_empty() && !model.eq_ignore_ascii_case("system product name") && !model.eq_ignore_ascii_case("to be filled by o.e.m.") {
+        info.name = format!("{model} {}", info.name.trim_start_matches("Built-in "));
+    }
+}
+
+/// The serial number of a device's USB descriptor, when it can tell two units apart. Many
+/// peripherals report nothing, zeros or a constant.
+fn serial_of(cols: &[Collection]) -> Option<String> {
+    let s = cols.iter().map(|c| c.serial.trim()).find(|s| !s.is_empty())?.to_ascii_uppercase();
+    let digits: Vec<char> = s.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
+    let varied = digits.iter().collect::<std::collections::BTreeSet<_>>().len() > 2;
+    (digits.len() >= 6 && varied && !"0123456789ABCDEF".contains(s.as_str()) && !"1234567890".contains(s.as_str())).then_some(s)
+}
+
+/// Which connections belong to a device that is already listed.
+#[derive(Default)]
+struct Same {
+    /// Hidden device id → whether a serial number proves it.
+    hidden: HashMap<String, bool>,
+    /// Listed device id → the other connection it may or may not be.
+    twins: HashMap<String, ps_core::Twin>,
+}
+
+/// One device can be present twice: plugging in the cable of a wireless mouse leaves its receiver
+/// in the port. Two units of one model look exactly the same over USB, so the rules are:
+///
+/// * two devices on the same kind of connection are always two devices;
+/// * one serial number on two connections is one device. Different serial numbers prove nothing:
+///   a receiver reports its own;
+/// * otherwise a second connection is taken for the same device only while every such connection
+///   can have a listed device of its own, and never when the owner said there are several units.
+///   The listed device then says so ([`ps_core::DeviceInfo::twin`]);
+/// * only models an adapter named are compared, so unknown devices are never taken for one.
+///
+/// The cable wins, then the receiver. A hidden connection gets no lighting session, so nothing is
+/// ever sent to one device over two connections.
+fn same_device(list: &[&DeviceInfo], separate: &[String]) -> Same {
+    use ps_core::Connection::*;
+    let mut models: BTreeMap<&str, Vec<&DeviceInfo>> = BTreeMap::new();
+    for d in list {
+        if d.alternatives.is_empty()
+            && let Some(m) = d.definition.as_deref().or(d.adapter.as_deref().filter(|a| ps_devices::get(a).is_some()))
+        {
+            models.entry(m).or_default().push(d);
+        }
+    }
+    let mut out = Same::default();
+    for (model, devices) in models {
+        // Listed devices and the connections already explained by each of them.
+        let mut listed: Vec<(&DeviceInfo, Vec<ps_core::Connection>)> = Vec::new();
+        for c in [Wired, Receiver, Bluetooth] {
+            let here: Vec<&DeviceInfo> = devices.iter().copied().filter(|d| d.connection == c).collect();
+            // A serial number that two units on one kind of connection share identifies neither.
+            let proves = |d: &DeviceInfo| d.serial.is_some() && devices.iter().filter(|x| x.connection == c && x.serial == d.serial).count() == 1;
+            let mut open = Vec::new();
+            let mut new = Vec::new();
+            for d in here {
+                match listed.iter_mut().find(|(l, _)| proves(d) && l.serial == d.serial) {
+                    Some((_, seen)) => {
+                        seen.push(c);
+                        out.hidden.insert(d.id.clone(), true);
+                    }
+                    None => open.push(d),
+                }
+            }
+            let mut free: Vec<usize> = (0..listed.len()).filter(|i| !listed[*i].1.contains(&c)).collect();
+            let apart = separate.iter().any(|s| s == model);
+            if open.is_empty() || free.is_empty() {
+                new = open;
+            } else if apart || open.len() > free.len() {
+                out.twins.extend(free.iter().map(|i| (listed[*i].0.id.clone(), ps_core::Twin { connection: c, separate: apart })));
+                new = open;
+            } else {
+                for d in open {
+                    let i = free.remove(0);
+                    listed[i].1.push(c);
+                    out.hidden.insert(d.id.clone(), false);
+                    out.twins.insert(listed[i].0.id.clone(), ps_core::Twin { connection: c, separate: false });
+                }
+            }
+            listed.extend(new.into_iter().map(|d| (d, vec![c])));
+        }
+    }
+    out
 }
 
 /// An identity check that could not run (device busy, interface missing) is tried again after a
@@ -334,7 +499,7 @@ impl Discovery {
         if fresh {
             let info = asus_tuf_a14::describe(&model, ctx, probe_asus)?;
             log::info!("described {} ({}): {:?}", info.name, id, info.identity);
-            self.cache.insert(id.clone(), Cached { signature, conflicts, info, at: std::time::Instant::now() });
+            self.cache.insert(id.clone(), Cached { signature, conflicts, info: DeviceInfo { support: ps_devices::support_level(&info), ..info }, at: std::time::Instant::now() });
         }
         Some(id)
     }
@@ -484,7 +649,7 @@ fn running_watched() -> Vec<String> {
         while ok {
             let n = e.szExeFile.iter().position(|&c| c == 0).unwrap_or(e.szExeFile.len());
             let name = String::from_utf16_lossy(&e.szExeFile[..n]).to_ascii_lowercase();
-            if WATCHED_PROCESSES.contains(&name.as_str()) && !found.contains(&name) {
+            if watched(&name) && !found.contains(&name) {
                 found.push(name);
             }
             ok = Process32NextW(snap, &mut e) != 0;

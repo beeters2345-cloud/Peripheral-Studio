@@ -19,6 +19,14 @@ export const shell = {
   takeNav: () => invoke<string | null>("take_pending_nav"),
 };
 
+/** One global shortcut (shortcuts.rs). */
+export interface Shortcut { id: string; label: string; keys: string | null; error: string | null }
+export interface Shortcuts { available: boolean; actions: Shortcut[] }
+export const shortcuts = {
+  get: () => invoke<Shortcuts>("shortcuts_get"),
+  set: (id: string, keys: string | null) => invoke<Shortcuts>("shortcuts_set", { id, keys }),
+};
+
 /** Pages the tray (or a second start) asks the window to show. */
 export function onNavigate(cb: (page: string) => void): () => void {
   if (!hasBackend()) return () => {};

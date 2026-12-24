@@ -8,14 +8,22 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#![cfg_attr(feature = "simulation", allow(unused))]
 mod ambient;
 mod changelog;
 mod community;
+mod compat;
 mod diagnostics;
+mod host;
 mod keyinput;
 mod lighting;
 mod reference;
 mod shell;
+mod shortcuts;
+#[cfg(feature = "simulation")]
+mod simulation;
+#[cfg(feature = "simulation")]
+mod simulation_lit;
 mod updates;
 
 use std::path::PathBuf;
@@ -75,12 +83,6 @@ fn open_project_page(app: AppHandle, url: String) -> Result<(), String> {
 const COMMUNITY_REPO: &str = "beeters2345-cloud/Peripheral-Studio-Community";
 const PAGES: &str = "https://beeters2345-cloud.github.io/Peripheral-Studio";
 
-/// Installed extensions (declarative content only; nothing is executed), with any problem found.
-#[tauri::command]
-fn extensions_list() -> Vec<ps_extensions::Installed> {
-    ps_extensions::installed(&ps_profiles::paths::extensions_root(), env!("CARGO_PKG_VERSION"), std::env::consts::OS)
-}
-
 /// Brings the data folder to the current layout before anything reads it.
 fn migrate_data() {
     let root = ps_profiles::paths::data_root();
@@ -99,6 +101,14 @@ fn migrate_data() {
             }
         }
     }
+}
+
+/// Opens real devices, except in a measurement build.
+fn service_host(app: &AppHandle) -> host::Host {
+    #[cfg(feature = "simulation")]
+    return simulation_lit::host(app.clone());
+    #[cfg(not(feature = "simulation"))]
+    host::Host::real(app.clone())
 }
 
 /// Runs blocking device work off the UI thread.
@@ -192,6 +202,18 @@ fn device_model_set(svc: Svc<'_>, vid: u16, pid: u16, definition: Option<String>
     svc.set_model(vid, pid, definition)
 }
 
+/// The owner has several units of this model (or has not).
+#[tauri::command]
+fn device_separate_set(svc: Svc<'_>, definition: String, on: bool) -> Result<Settings, String> {
+    svc.set_separate(&definition, on)
+}
+
+/// The keyboard's regional arrangement (ANSI, ISO, ABNT2, JIS).
+#[tauri::command]
+fn device_arrangement_set(svc: Svc<'_>, definition: String, variant: Option<String>) -> Result<Settings, String> {
+    svc.set_arrangement(&definition, variant)
+}
+
 #[tauri::command]
 async fn device_performance(svc: tauri::State<'_, std::sync::Arc<lighting::Lighting>>, device: String) -> Result<lighting::Performance, String> {
     let svc = svc.inner().clone();
@@ -214,7 +236,7 @@ async fn device_polling_set(svc: tauri::State<'_, std::sync::Arc<lighting::Light
 fn device_database() -> Vec<serde_json::Value> {
     // Name, kind and status of every model, for the model chooser and the compatibility list.
     ps_devices::all()
-        .iter()
+        .into_iter()
         .map(|d| serde_json::json!({ "id": d.id, "vendor": d.vendor, "model": d.model, "kind": d.kind, "status": d.status, "limitations": d.limitations }))
         .collect()
 }
@@ -428,7 +450,11 @@ fn profile_import(svc: Svc<'_>, adapter: String, path: PathBuf) -> Result<Lighti
 
 fn main() {
     shell::start_clock();
+    #[cfg(feature = "simulation")]
+    simulation::guard();
     diagnostics::init_logging();
+    // Untested drivers exist only in pre-release versions (the Latest Release channel).
+    ps_drivers::set_experimental(env!("CARGO_PKG_VERSION").contains('-'));
     let mode = shell::launch_mode(std::env::args().skip(1));
 
     migrate_data();
@@ -467,10 +493,14 @@ fn main() {
             diagnostics::diagnostics_rescan,
             diagnostics::diagnostics_retry,
             diagnostics::login_use_this_copy,
+            compat::compat_report,
+            compat::compat_save,
             hardware_permission_set,
             device_diagnostics,
             naga_side_plate_set,
             device_model_set,
+            device_separate_set,
+            device_arrangement_set,
             device_performance,
             device_dpi_set,
             device_polling_set,
@@ -527,7 +557,8 @@ fn main() {
             shell::shell_prefs_set,
             shell::take_pending_nav,
             shell::startup_metrics,
-            extensions_list,
+            shortcuts::shortcuts_get,
+            shortcuts::shortcuts_set,
             community::community_overview,
             community::community_install,
             community::community_check,
@@ -563,7 +594,7 @@ fn main() {
 
             // Hardware first: devices and lighting must not wait for the window or the network.
             let store = app.state::<Devices>().0.clone();
-            let svc = Lighting::new(handle.clone(), store.clone(), ambient::CaptureHub::new());
+            let svc = Lighting::new(service_host(&handle), store.clone(), ambient::CaptureHub::new());
             app.manage(svc.clone());
             {
                 let svc = svc.clone();
@@ -571,17 +602,27 @@ fn main() {
                 keyinput::on_caps(move |on| {
                     let _ = h.emit("caps-lock", on);
                 });
-                keyinput::start(move |key| svc.key_from_hardware(key));
+                if cfg!(not(feature = "simulation")) {
+                    keyinput::start(move |key| svc.key_from_hardware(key));
+                }
             }
 
             // Updates: the check itself runs later, off this thread (see updates.rs).
             let up = Updates::new(handle.clone());
+            #[cfg(not(feature = "simulation"))]
             up.on_start();
             app.manage(up.clone());
 
             // Community device definitions and layouts join the device database before the first scan.
             community::reload(false);
 
+            #[cfg(feature = "simulation")]
+            {
+                simulation::start(handle.clone(), svc.clone());
+                return Ok(());
+            }
+            #[cfg(not(feature = "simulation"))]
+            {
             let svc2 = svc.clone();
             let h2 = handle.clone();
             let up2 = up.clone();
@@ -613,6 +654,7 @@ fn main() {
                 .build(app)?;
             shell::refresh_tray(&app.handle().clone());
             shell::mark("tray ready");
+            shortcuts::apply(app.handle());
 
             up.start();
             if mode.settings {
@@ -621,6 +663,7 @@ fn main() {
                 shell::show_main(app.handle());
             }
             Ok(())
+            }
         })
         .on_window_event(|window, event| {
             // Only the main window hides to the tray; the reference window just closes.

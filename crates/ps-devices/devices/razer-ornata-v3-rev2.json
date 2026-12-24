@@ -33,7 +33,7 @@
  "limitations": [
   "Not yet tested on this keyboard: Peripheral Studio sends it nothing until you turn on Sync for it.",
   "This keyboard is lit in wide zones; the drawing divides the board evenly from left to right, which has not been checked against the real zone boundaries.",
-  "Only the US ANSI arrangement is drawn; ISO and other regional boards light the same positions but some key labels differ."
+  "Only the US ANSI arrangement is drawn; other regional versions may have keys that are not shown."
  ],
  "sources": [
   "research/devices/razer-keyboards-facts.json",

@@ -2,6 +2,7 @@
 // Layout after Razer Chroma Studio: EFFECT LAYERS and ADD EFFECT on the left, the keyboard canvas
 // with its tools in the centre, the selected effect's properties on the right. Every edit shows
 // on the keyboard at once; the profile saves itself.
+import { Collapse, useReorder } from "../components/Motion";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Select } from "../components/Controls";
 import { Popover } from "../components/Popover";
@@ -9,7 +10,7 @@ import {
   Brush, Bucket, ChevronDown, Cursor, Duplicate, EffectIcon, Eraser, Eye, EyeOff, Folder, FolderPlus, Grip, Hand, KeyboardIcon, Minus,
   More, Pause, Play, Plus, Redo, Reset, Target, Trash, Undo,
 } from "../components/Icons";
-import { DeviceCanvas, drawingAspect, isMouse } from "../devices/DeviceCanvas";
+import { DeviceCanvas, deviceNoun, drawingAspect, isMouse } from "../devices/DeviceCanvas";
 import { allSlots, applySelection, groupSlots, KEY_GROUPS, type SelectMode } from "../devices/KeyboardCanvas";
 import { api, defaultEffect, effectTypesFor, effectLabel, newId, newLayer, type Effect, type EffectType, type Group, type Hex, type Layer, type Scene } from "../lighting/api";
 import { EffectEditor } from "../lighting/EffectEditor";
@@ -175,7 +176,7 @@ export function StudioPage() {
   // ---- keyboard shortcuts ----
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement).closest("input, textarea, select")) return;
+      if ((e.target as HTMLElement).closest("input, textarea, [role=combobox], [role=dialog]")) return;
       const key = e.key.toLowerCase();
       if (e.ctrlKey || e.metaKey) {
         if (key === "z" && !e.shiftKey) { e.preventDefault(); L.undo(); }
@@ -196,14 +197,17 @@ export function StudioPage() {
 
   // ---- canvas view: zoom and pan ----
   const view = useRef<HTMLDivElement>(null);
+  const [panning, setPanning] = useState(false);
+  const noun = deviceNoun(L.device);
   const clampZoom = (z: number) => Math.min(3, Math.max(0.5, Math.round(z * 100) / 100));
   const onWheel = (e: React.WheelEvent) => setZoom((z) => clampZoom(z * (e.deltaY < 0 ? 1.1 : 1 / 1.1)));
   const onViewDown = (e: React.PointerEvent) => {
     if (!(tool === "pan" || e.button === 1)) return;
     e.preventDefault();
     const start = { x: e.clientX - pan.x, y: e.clientY - pan.y };
+    setPanning(true);
     const move = (ev: PointerEvent) => setPan({ x: ev.clientX - start.x, y: ev.clientY - start.y });
-    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
+    const up = () => { setPanning(false); window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
   };
@@ -285,14 +289,14 @@ export function StudioPage() {
 
         {!live && (
           <div className="cs-banner">
-            <span>The keyboard is showing a Quick Effect. Your first change here switches this profile to Advanced Effects.</span>
-            <button className="btn" onClick={() => L.setSource("studio")}>Show on keyboard now</button>
+            <span>The {noun} is showing a Quick Effect. Your first change here switches this profile to Advanced Effects.</span>
+            <button className="btn" onClick={() => L.setSource("studio")}>Show on {noun} now</button>
           </div>
         )}
         <MessageLine />
 
         <div className={`cs-view ${tool === "pan" ? "pan" : ""}`} ref={view} onWheel={onWheel} onPointerDown={onViewDown}>
-          <div className="cs-stage" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`, ["--aspect" as string]: String(aspect) }}>
+          <div className="cs-stage" style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`, transitionDuration: panning ? "0s" : undefined, ["--aspect" as string]: String(aspect) }}>
             <DeviceCanvas
               device={L.device}
               plate={L.settings?.naga_side_plate ?? "twelve"}
@@ -392,6 +396,7 @@ function LayerTree({ scene, sel, renaming, onSelect, onRename, onCancelRename, o
   onDrop: (dragId: string, target: { layer?: string; group?: string; bottom?: boolean }) => void;
 }) {
   const [over, setOver] = useState<string | null>(null);
+  const [dragging, setDragging] = useState<string | null>(null);
   // Top first; a group appears where its topmost layer is, followed by its layers.
   const rows: ({ kind: "group"; g: Group } | { kind: "layer"; l: Layer; inGroup: boolean })[] = [];
   const shown = new Set<string>();
@@ -404,6 +409,8 @@ function LayerTree({ scene, sel, renaming, onSelect, onRename, onCancelRename, o
     if (!g.collapsed) for (const m of [...scene.layers].reverse().filter((x) => x.group === g.id)) rows.push({ kind: "layer", l: m, inGroup: true });
   }
   for (const g of scene.groups.filter((x) => !shown.has(x.id))) rows.push({ kind: "group", g });
+
+  const tree = useReorder<HTMLDivElement>(rows.map((r) => (r.kind === "group" ? r.g.id : r.l.id)).join());
 
   const dragProps = (target: { layer?: string; group?: string; bottom?: boolean }, key: string) => ({
     onDragOver: (e: React.DragEvent) => { if (e.dataTransfer.types.includes("text/x-layer")) { e.preventDefault(); setOver(key); } },
@@ -419,14 +426,14 @@ function LayerTree({ scene, sel, renaming, onSelect, onRename, onCancelRename, o
     ) : <span className="cs-rowname">{value}</span>;
 
   return (
-    <div className="cs-layers" role="tree" aria-label="Effect layers, top first">
+    <div className="cs-layers" ref={tree} role="tree" aria-label="Effect layers, top first">
       {rows.map((r) => r.kind === "group" ? (
-        <div key={r.g.id} role="treeitem" aria-expanded={!r.g.collapsed} aria-selected={sel?.id === r.g.id}
-          className={`cs-row group${sel?.id === r.g.id ? " on" : ""}${r.g.visible ? "" : " hidden"}${over === r.g.id ? " over" : ""}`}
+        <div key={r.g.id} data-row={r.g.id} role="treeitem" aria-expanded={!r.g.collapsed} aria-selected={sel?.id === r.g.id}
+          className={`cs-row group${r.g.collapsed ? " collapsed" : ""}${sel?.id === r.g.id ? " on" : ""}${r.g.visible ? "" : " hidden"}${over === r.g.id ? " over" : ""}`}
           onClick={() => onSelect({ kind: "group", id: r.g.id })} onDoubleClick={() => onStartRename(r.g.id)}
           {...dragProps({ group: r.g.id }, r.g.id)}>
           <button className="cs-caret" aria-label={r.g.collapsed ? "Expand" : "Collapse"} onClick={(e) => { e.stopPropagation(); onToggleGroup(r.g.id, "collapsed"); }}>
-            <ChevronDown size={12} style={{ transform: r.g.collapsed ? "rotate(-90deg)" : undefined }} />
+            <ChevronDown size={12} />
           </button>
           <Folder size={16} />
           {name(r.g.id, r.g.name)}
@@ -436,9 +443,10 @@ function LayerTree({ scene, sel, renaming, onSelect, onRename, onCancelRename, o
           <button className="cs-more" aria-label="Group menu" onClick={(e) => { e.stopPropagation(); onMenu({ id: r.g.id, kind: "group", x: e.clientX, y: e.clientY }); }}><More size={15} /></button>
         </div>
       ) : (
-        <div key={r.l.id} role="treeitem" aria-selected={sel?.id === r.l.id} draggable
-          onDragStart={(e) => { e.dataTransfer.setData("text/x-layer", r.l.id); e.dataTransfer.effectAllowed = "move"; }}
-          className={`cs-row${r.inGroup ? " child" : ""}${sel?.id === r.l.id ? " on" : ""}${r.l.visible ? "" : " hidden"}${over === r.l.id ? " over" : ""}`}
+        <div key={r.l.id} data-row={r.l.id} role="treeitem" aria-selected={sel?.id === r.l.id} draggable
+          onDragStart={(e) => { e.dataTransfer.setData("text/x-layer", r.l.id); e.dataTransfer.effectAllowed = "move"; setDragging(r.l.id); }}
+          onDragEnd={() => { setDragging(null); setOver(null); }}
+          className={`cs-row${r.inGroup ? " child" : ""}${sel?.id === r.l.id ? " on" : ""}${r.l.visible ? "" : " hidden"}${over === r.l.id && dragging !== r.l.id ? " over" : ""}${dragging === r.l.id ? " dragging" : ""}`}
           onClick={() => onSelect({ kind: "layer", id: r.l.id })} onDoubleClick={() => onStartRename(r.l.id)}
           {...dragProps({ layer: r.l.id }, r.l.id)}>
           <Grip size={14} className="cs-grip" />
@@ -481,7 +489,7 @@ function RowMenu({ menu, scene, effects: EFFECT_TYPES, onClose, onRename, onDupl
       {menu.kind === "layer" ? (
         <>
           <button className="menu-item" onClick={() => setSub(!sub)}>Change effect<span className="menu-meta">›</span></button>
-          {sub && (
+          <Collapse open={sub}>
             <div className="cs-submenu">
               {EFFECT_TYPES.map((t) => (
                 <button key={t.type} className={`menu-item${layer?.effect.type === t.type ? " on" : ""}`} onClick={() => { onChangeEffect(t.type); onClose(); }}>
@@ -489,7 +497,7 @@ function RowMenu({ menu, scene, effects: EFFECT_TYPES, onClose, onRename, onDupl
                 </button>
               ))}
             </div>
-          )}
+          </Collapse>
           {item("Duplicate", onDuplicate, "Ctrl+D")}
           {layer?.group && item("Remove from group", onLeaveGroup)}
           <div className="menu-sep" />

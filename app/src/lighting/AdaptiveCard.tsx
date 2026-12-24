@@ -11,6 +11,7 @@
 //   Each profile holds an independent calibration per selected zone.
 // * Nothing is compensated by default. Data migrated from the earlier build waits for an explicit
 //   zone assignment before it applies again.
+import { Collapse } from "../components/Motion";
 import { isNaga } from "../devices/DeviceCanvas";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Card } from "../components/Blocks";
@@ -405,7 +406,7 @@ function PointRow({ pt, open, onToggle, onChange, onReset, onDelete }: {
         <span className="adpoint-max">{Math.round(pt.max * 100)}%</span>
         <ChevronDown size={14} />
       </button>
-      {open && (
+      <Collapse open={open}>
         <div className="adpoint-body">
           <span className="prop-label">Highest stable brightness</span>
           <BubbleSlider value={Math.round(pt.max * 100)} min={0} max={100} onChange={(v) => onChange({ ...pt, max: v / 100 })} format={(v) => `${v}%`} />
@@ -422,7 +423,7 @@ function PointRow({ pt, open, onToggle, onChange, onReset, onDelete }: {
             {onDelete && <button className="btn" onClick={onDelete}><Trash size={14} /> Remove point</button>}
           </div>
         </div>
-      )}
+      </Collapse>
     </div>
   );
 }

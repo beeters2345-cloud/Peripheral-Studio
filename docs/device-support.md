@@ -24,6 +24,18 @@ frame effect, so nothing is written to the device's memory. Devices that are imp
 yet tested on hardware receive nothing until you turn on **Sync** for them
 (Settings → Hardware tests).
 
+Some laptops have a lighting controller instead of a keyboard on USB (`crates/ps-drivers/src/laptop.rs`:
+Lenovo Spectrum, MSI per-key, Dell G four zones). They are recognised by the controller and, for Dell,
+the platform number it reports. The driver has a list of the commands it may send; commands that store
+something are not on it. MSI and Dell have no command that hands the lighting back, and the app says so.
+
+## Regional keyboards
+
+The drawings are ANSI. For about 95 models the owner can choose ISO, for 70 ABNT2 and for 41 JIS
+(device page, Overview). The other shapes are derived from the ANSI drawing and the light numbers of
+the extra keys (`crates/ps-devices/src/regional.rs`), so they count as estimated until an owner has
+checked one. The app does not guess the arrangement from the Windows keyboard language.
+
 ## Classes
 
 | Class | Meaning |

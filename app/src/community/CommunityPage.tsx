@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Card, Notice } from "../components/Blocks";
 import { Button, Field, Select, Toggle } from "../components/Controls";
+import { ColorDropdown } from "../components/ColorPicker";
 import { CopyIcon, Download, EffectIcon, External, Refresh, Search, Shield } from "../components/Icons";
 import { api, newId, normScene, type Desk, type Layer } from "../lighting/api";
 import { defaultPower } from "../lighting/state";
@@ -45,6 +46,9 @@ const date = (iso: string) => new Date(iso).toLocaleDateString(undefined, { year
 
 export function CommunityPage({ tab, devices, onTab }: { tab: CommunityTab; devices: DeviceInfo[]; onTab: (t: CommunityTab) => void }) {
   const c = useCommunity();
+  const { refresh } = c;
+  // Opening this tab is what allows the first download of the package list.
+  useEffect(() => { void refresh(false); }, [refresh]);
   const [detail, setDetail] = useState<string | null>(null);
   const [createFor, setCreateFor] = useState<{ kind: string; device?: DeviceInfo } | null>(null);
   useEffect(() => setDetail(null), [tab]);
@@ -363,14 +367,14 @@ function EffectDetail({ effect }: { effect: RegistryVersion["effects"][number] }
       {effect.params.length > 0 && (
         <div className="cm-params">
           {effect.params.map((p) => (
-            <label key={p.id} className="cm-param">
+            <div key={p.id} className="cm-param">
               <span className="small">{p.label}</span>
-              {p.type === "number" ? <input type="range" min={p.min} max={p.max} step={p.step ?? (p.max - p.min) / 100} value={Number(values[p.id])} onChange={(e) => setValues({ ...values, [p.id]: Number(e.target.value) })} />
-                : p.type === "color" ? <input type="color" value={String(values[p.id])} onChange={(e) => setValues({ ...values, [p.id]: e.target.value })} />
-                : p.type === "toggle" ? <input type="checkbox" checked={Boolean(values[p.id])} onChange={(e) => setValues({ ...values, [p.id]: e.target.checked })} />
-                : p.type === "choice" ? <select className="cm-select" value={Number(values[p.id])} onChange={(e) => setValues({ ...values, [p.id]: Number(e.target.value) })}>{p.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+              {p.type === "number" ? <input type="range" className="cs-range" aria-label={p.label} style={{ ["--pct" as string]: `${((Number(values[p.id]) - p.min) / (p.max - p.min || 1)) * 100}%` }} min={p.min} max={p.max} step={p.step ?? (p.max - p.min) / 100} value={Number(values[p.id])} onChange={(e) => setValues({ ...values, [p.id]: Number(e.target.value) })} />
+                : p.type === "color" ? <ColorDropdown value={String(values[p.id])} label={p.label} onChange={(c) => setValues({ ...values, [p.id]: c })} />
+                : p.type === "toggle" ? <Toggle checked={Boolean(values[p.id])} onChange={(v) => setValues({ ...values, [p.id]: v })} />
+                : p.type === "choice" ? <Select compact label={p.label} value={Number(values[p.id])} options={p.options} onChange={(v) => setValues({ ...values, [p.id]: v })} />
                 : <span className="cm-swatches">{(values[p.id] as string[]).map((col, i) => <i key={i} style={{ background: col }} />)}</span>}
-            </label>
+            </div>
           ))}
         </div>
       )}

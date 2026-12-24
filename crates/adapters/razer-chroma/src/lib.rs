@@ -18,8 +18,6 @@ pub mod device;
 pub mod protocol;
 pub mod sim;
 
-use std::sync::Mutex;
-
 use ps_core::{
     Adapter, Capabilities, Collection, Connection, DeviceInfo, Error, Identity, LightingModel, ProbeContext, Result, Support, feature, page,
 };
@@ -33,8 +31,6 @@ pub const VID: u16 = 0x1532;
 /// permissions, profiles and calibration stay per model.
 pub const ADAPTER: &str = "razer-chroma";
 
-/// Serialises transactions on Razer control reports across the process.
-pub static BUS: Mutex<()> = Mutex::new(());
 
 /// The database entry for these ids that this adapter drives (Razer protocol), if any.
 pub fn definition_for(vid: u16, pid: u16) -> Option<&'static Definition> {
@@ -63,11 +59,13 @@ pub fn control_collection<'a>(params: &RazerParams, cols: &'a [Collection]) -> R
 /// Opens the device and runs the read-only identity check.
 pub fn open_verified(def: &Definition, connection: Connection, cols: &[Collection]) -> Result<(Razer<FeatureChannel>, String)> {
     let params = def.razer().ok_or_else(|| Error::Unsupported(format!("{} is not a Razer-protocol device", def.model)))?;
-    if !def.controllable() {
+    if !def.offered() {
         return Err(Error::Unsupported(format!("{} is detection only", def.model)));
     }
-    let _bus = BUS.lock().map_err(|_| Error::Hid("bus lock".into()))?;
-    let ch = FeatureChannel::open(&control_collection(params, cols)?.path)?;
+    let c = control_collection(params, cols)?;
+    let bus = ps_hid::bus(&c.physical_id);
+    let _bus = bus.lock();
+    let ch = FeatureChannel::open(&c.path)?;
     let mut r = Razer::new(ch, params.clone(), Timing::for_params(params, connection));
     let fw = r.firmware()?;
     Ok((r, fw))
@@ -76,7 +74,7 @@ pub fn open_verified(def: &Definition, connection: Connection, cols: &[Collectio
 /// The lighting model a definition offers (none without a custom frame or zones).
 pub fn lighting_model(def: &Definition) -> Option<LightingModel> {
     let r = def.razer()?;
-    (r.frame != RazerFrame::None && (!def.zones.is_empty() || !def.keyboards.is_empty()) && def.controllable()).then_some(LightingModel::ZoneRgb)
+    (r.frame != RazerFrame::None && (!def.zones.is_empty() || !def.keyboards.is_empty()) && def.offered()).then_some(LightingModel::ZoneRgb)
 }
 
 fn support(def: &Definition, id: &str) -> (Support, Option<String>) {
@@ -143,7 +141,12 @@ impl Adapter for RazerChroma {
         let alternatives: Vec<String> = ps_devices::lookup(first.vid, first.pid).iter().filter(|d| d.id != def.id).map(|d| d.id.clone()).collect();
         let mut firmware = None;
         let mut battery = None;
-        let identity = if !def.controllable() {
+        let identity = if def.controllable() && !def.offered() {
+            Identity::IdsOnly(format!(
+                "Recognised as the {} {}. Its experimental lighting driver is part of the Latest Release version only. Nothing is sent to it.",
+                def.vendor, def.model
+            ))
+        } else if !def.offered() {
             Identity::IdsOnly(format!(
                 "Recognised by its USB ids. {} is detection only: there is not enough reliable protocol information to control it safely, so nothing is sent to it.",
                 def.model
@@ -160,7 +163,8 @@ impl Adapter for RazerChroma {
                 Ok((mut r, fw)) => {
                     firmware = Some(fw.clone());
                     if def.razer().is_some_and(|p| p.battery) {
-                        let _bus = BUS.lock();
+                        let bus = ps_hid::bus(cols.first().map_or("", |c| &c.physical_id));
+                        let _bus = bus.lock();
                         battery = r.battery().ok().map(|(b, _)| b);
                     }
                     Identity::Confirmed(format!("{} answered the firmware query ({fw})", def.model))
@@ -188,12 +192,15 @@ impl Adapter for RazerChroma {
             battery,
             interfaces: cols.len(),
             conflicts,
-            notices: Vec::new(),
+            notices: if def.experimental && def.offered() { vec![ps_devices::EXPERIMENTAL_NOTICE.into()] } else { Vec::new() },
             capabilities: capabilities(def),
             layout: ps_devices::layout(def),
             lighting: lighting_model(def),
             definition: Some(def.id.clone()),
             alternatives,
+            support: Default::default(),
+            serial: None,
+            twin: None,
         }
     }
 }

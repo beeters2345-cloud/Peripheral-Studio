@@ -225,8 +225,8 @@ export function KeyboardCanvas({
             {/* skirt */}
             <rect x={g.x} y={g.y} width={g.w} height={g.h} rx={4} fill={c ? mix(c, "#161618", 0.75) : "#18181a"} stroke={c ? mix(c, "#000000", 0.35) : "#0a0a0b"} strokeWidth={1} />
             {/* top surface */}
-            <rect x={g.x + 3} y={g.y + 2} width={g.w - 6} height={g.h - 7} rx={3} fill="url(#kb-cap)" />
-            {c && tint > 0 && <rect x={g.x + 3} y={g.y + 2} width={g.w - 6} height={g.h - 7} rx={3} fill={c} opacity={tint} />}
+            <rect x={g.x + 3} y={g.y + 2} width={Math.max(1, g.w - 6)} height={g.h - 7} rx={3} fill="url(#kb-cap)" />
+            {c && tint > 0 && <rect x={g.x + 3} y={g.y + 2} width={Math.max(1, g.w - 6)} height={g.h - 7} rx={3} fill={c} opacity={tint} />}
             {labels && label && k.shape !== "led" && (
               <text x={g.x + (g.h < 20 ? 5 : 7)} y={g.y + Math.min(14, g.h * 0.72)} fill={c ? legend(c) : "#8d8d92"}
                 fontSize={Math.min(label.length > 2 ? 8.5 : 11, g.h * 0.62)}
@@ -235,10 +235,9 @@ export function KeyboardCanvas({
               </text>
             )}
             {k.id === "Space" && <rect x={g.x + g.w / 2 - 14} y={g.y + g.h / 2 - 2} width={28} height={1.5} fill={c ? legend(c) : "#55555a"} />}
-            {(isOut || inPreview || isHover) && (
-              <rect x={g.x - 1} y={g.y - 1} width={g.w + 2} height={g.h + 2} rx={5} fill="none"
-                stroke="#ffffff" strokeWidth={isOut ? 2 : 1.5} strokeDasharray={isOut ? undefined : "4 3"} opacity={isOut ? 1 : 0.8} />
-            )}
+            {mode !== "none" || isOut ? (
+              <rect className={`ring${isOut ? " on" : inPreview ? " near" : isHover ? " over" : ""}`} x={g.x - 1} y={g.y - 1} width={g.w + 2} height={g.h + 2} rx={5} />
+            ) : null}
           </g>
         );
       })}
@@ -273,7 +272,7 @@ export function KeyboardCanvas({
       })()}
 
       {rect && (
-        <rect
+        <rect className="marquee"
           x={ox + Math.min(rect.x0, rect.x1) * U}
           y={oy + Math.min(rect.y0, rect.y1) * U}
           width={Math.abs(rect.x1 - rect.x0) * U}

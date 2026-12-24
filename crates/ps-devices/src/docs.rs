@@ -64,11 +64,11 @@ pub fn compatibility_markdown() -> String {
         let _ = writeln!(s, "| {} | {n} |", st.label());
     }
     let _ = writeln!(s, "| **Total researched** | **{}** |\n", all().len());
-    let unlit = all().iter().filter(|d| d.feature("lighting") == Some(FeatureStatus::Unsupported)).count();
+    let unlit = all().into_iter().filter(|d| d.feature("lighting") == Some(FeatureStatus::Unsupported)).count();
     let _ = writeln!(s, "Of these, {unlit} have **no controllable lighting** in hardware (their Lighting column reads \"No (hardware)\"); Peripheral Studio shows them no lighting controls.\n");
 
     for (kind, title) in [(Kind::Keyboard, "Keyboards"), (Kind::Mouse, "Mice"), (Kind::Mousepad, "Mousepads"), (Kind::Accessory, "Accessories")] {
-        let list: Vec<&Definition> = all().iter().filter(|d| d.kind == kind).collect();
+        let list: Vec<&Definition> = all().into_iter().filter(|d| d.kind == kind).collect();
         if list.is_empty() {
             continue;
         }
@@ -116,7 +116,7 @@ pub fn compatibility_markdown() -> String {
 /// definition with its built layout, so every drawing can be checked without hardware.
 pub fn gallery_json() -> String {
     let items: Vec<serde_json::Value> = all()
-        .iter()
+        .into_iter()
         .map(|d| {
             serde_json::json!({
                 "id": d.id,
@@ -124,6 +124,7 @@ pub fn gallery_json() -> String {
                 "model": d.model,
                 "kind": d.kind,
                 "status": d.status,
+                "experimental": d.experimental || d.direct().is_some(),
                 "connections": d.usb.iter().map(|u| u.connection).collect::<Vec<_>>(),
                 "vid": d.usb.first().map(|u| u.vid.clone()),
                 "pid": d.usb.first().map(|u| u.pid.clone()),
@@ -172,6 +173,13 @@ fn protocol_family(d: &Definition) -> String {
         Protocol::AulaLive => "AULA report 6, live per-key frame `0x08` only (126 slots)".into(),
         Protocol::AulaSonix => "AULA SONiX 64-byte feature reports (usage page FF13), live frame `0x20`".into(),
         Protocol::Bloody(b) => format!("A4Tech Bloody report 7 direct colour on {}:{}, {} LEDs", b.usage_page, b.usage, b.leds),
+        Protocol::Direct(p) => format!(
+            "Experimental direct colour, driver `{}` on interface {} ({:04X}:{:04X})",
+            serde_json::to_string(&p.driver).unwrap_or_default().trim_matches('"'),
+            p.control[0],
+            p.control[1],
+            p.control[2]
+        ),
         Protocol::None => "None implemented".into(),
     }
 }

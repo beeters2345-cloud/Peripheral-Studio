@@ -47,6 +47,9 @@ export interface Layout {
   keys: KeyPos[];
   /** Model drawing for definition-driven devices (mm for mice and mousepads, key units for keyboards). */
   art?: Art | null;
+  /** Regional arrangement drawn, and the ones to choose from (absent when there is no choice). */
+  variant?: string;
+  variants?: string[];
 }
 
 export interface ArtPart {
@@ -65,7 +68,7 @@ export interface Art {
   outline: string;
   parts: ArtPart[];
   /** "reference" = checked against dimensions and photos; "approximate" = family outline at the documented size. */
-  accuracy: "reference" | "approximate" | string;
+  accuracy: "reference" | "approximate" | "estimated" | string;
 }
 
 export interface DeviceInfo {
@@ -91,6 +94,10 @@ export interface DeviceInfo {
   definition?: string | null;
   /** Other models the same USB ids match: the device page asks which one it is. */
   alternatives?: string[];
+  /** The same model is present on another connection: one device or two is the owner's answer. */
+  twin?: { connection: "wired" | "receiver" | "bluetooth"; separate: boolean } | null;
+  /** How far support has been proven (crates/ps-core SupportLevel). */
+  support?: "verified" | "community" | "untested" | "known" | "unknown";
 }
 
 export const SUPPORT_LABEL: Record<Support, string> = {
@@ -118,14 +125,33 @@ export const IDENTITY_LABEL: Record<Identity["state"], string> = {
   mismatch: "Unsupported variant (read-only)",
 };
 
-/** Models run by a dedicated, hardware-tested adapter. Every other database model is driven by
- *  a shared protocol and has not been tested on the device. */
-const TESTED_ADAPTERS = ["aula-f75", "razer-naga-pro", "asus-tuf-a14"];
+/** Tested on the device by the project. Every other model is driven by a shared protocol. */
+export const isTested = (d: DeviceInfo) => d.support === "verified";
 
 /** The identity line for a device: a confirmed identity on an untested model is not "Verified". */
 export function identityLabel(d: DeviceInfo): string {
-  if (d.identity.state === "confirmed" && d.adapter && !TESTED_ADAPTERS.includes(d.adapter)) return "Connected · model not yet tested";
+  if (d.identity.state === "confirmed" && d.adapter && !isTested(d)) return d.support === "community" ? "Connected · tested by owners" : "Connected · model not yet tested";
   return IDENTITY_LABEL[d.identity.state];
 }
 
 export const hex4 = (n: number) => n.toString(16).toUpperCase().padStart(4, "0");
+
+const VERIFIED_DRAWINGS = ["aula-f75", "razer-naga-pro", "asus-tuf-a14"];
+
+/** How well the drawing and the light positions of a device are known, in plain words. */
+export function layoutKnowledge(d: DeviceInfo): { drawing: string; lights: string } | null {
+  if (!d.layout) return null;
+  const tested = d.support === "verified";
+  const how = d.layout.art?.accuracy;
+  const drawing = VERIFIED_DRAWINGS.includes(d.adapter ?? "") ? "Checked on the real device"
+    : how === "reference" ? "Follows the model's documented key arrangement; not measured"
+    : how === "estimated" ? `Estimated: worked out from the ANSI drawing for the ${d.layout.variant} arrangement`
+    : how === "device" ? "Positions reported by the device"
+    : "Estimated: standard proportions, not measured on this model";
+  const lights = !d.lighting ? "Not controlled"
+    : tested ? "Confirmed on the real device"
+    : d.support === "community" ? "Confirmed by owners"
+    : how === "device" ? "Reported by the device"
+    : "From documentation; not yet confirmed on this model";
+  return { drawing, lights };
+}

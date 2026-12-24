@@ -5,7 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { Card, Notice } from "../components/Blocks";
 import { Toggle } from "../components/Controls";
 import { hasBackend } from "../backend";
-import { CONNECTION_LABEL, hex4, identityLabel, type DeviceInfo } from "../types";
+import { CONNECTION_LABEL, hex4, identityLabel, isTested, type DeviceInfo } from "../types";
 
 type Decision = {
   id: string; vid: number; pid: number; product: string; manufacturer: string; collections: string[];
@@ -148,7 +148,7 @@ export function Diagnostics() {
                 {r.link?.last_error && <><dt>Last write error</dt><dd>{r.link.last_error}</dd></>}
                 {d.conflicts.length > 0 && <><dt>Conflicting apps</dt><dd>{d.conflicts.join(", ")}</dd></>}
                 {why && why !== d.identity.detail && <><dt>Why it is not controlled</dt><dd>{why}</dd></>}
-                <dt>Tested on hardware</dt><dd>{["aula-f75", "razer-naga-pro", "asus-tuf-a14"].includes(d.adapter ?? "") ? "Yes, by the project" : "Not yet"}</dd>
+                <dt>Tested on hardware</dt><dd>{isTested(d) ? "Yes, by the project" : d.support === "community" ? "Yes, by owners" : "Not yet"}</dd>
               </dl>
             </div>
           );

@@ -6,6 +6,7 @@
 // computer shortly after the last change.
 import { deviceNoun } from "../devices/DeviceCanvas";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { listen } from "@tauri-apps/api/event";
 import { hasBackend } from "../backend";
 import type { DeviceInfo } from "../types";
 import {
@@ -306,6 +307,24 @@ export function LightingProvider({ device, children }: { device: DeviceInfo; chi
     } catch (e) { fail(e); }
   }, [activeId, reloadProfiles, load, edits, fail]);
 
+  // The tray and global shortcuts switch profiles too: an open page follows them.
+  const follow = useRef(async () => {});
+  follow.current = async () => {
+    if (pending.current) await saveRef.current();
+    const { profiles, active } = await api.profiles(adapter);
+    const p = profiles.find((x) => x.id === active);
+    if (!p || active === activeId) return;
+    setProfiles(profiles);
+    setActiveId(active);
+    load(p);
+    setSavedEdits(edits);
+  };
+  useEffect(() => {
+    if (!backend) return;
+    const un = listen<string>("profiles-changed", (e) => { if (e.payload === adapter) follow.current().catch(fail); });
+    return () => { un.then((f) => f()); };
+  }, [backend, adapter, fail]);
+
   const newProfile = useCallback(async (name: string) => {
     try {
       if (pending.current) await saveRef.current();
@@ -441,6 +460,12 @@ export function LightingProvider({ device, children }: { device: DeviceInfo; chi
     setPausedRaw(p);
     if (backend) api.pause(device.id, p).catch(fail);
   }, [backend, device.id, fail]);
+
+  // Pause belongs to the open page: leaving it lets the effect run on, so it can never stay
+  // frozen with no control that says so.
+  const pausedRef = useRef(false);
+  pausedRef.current = paused;
+  useEffect(() => () => { if (pausedRef.current && hasBackend()) api.pause(device.id, false).catch(() => {}); }, [device.id]);
 
   const value: LightingState = {
     device, adapter, backend, effects, software, model, settings, setPermission, setSidePlate, setCapsIndicator,

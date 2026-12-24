@@ -2877,6 +2877,7 @@ dependencies = [
  "ps-core",
  "ps-devices",
  "ps-discovery",
+ "ps-drivers",
  "ps-extensions",
  "ps-hid",
  "ps-profiles",
@@ -3133,11 +3134,29 @@ dependencies = [
  "log",
  "ps-core",
  "ps-devices",
+ "ps-drivers",
  "ps-hid",
  "razer-chroma",
  "razer-naga-pro",
  "serde",
  "windows-sys 0.101.0",
+]
+
+[[package]]
+name = "ps-drivers"
+version = "0.2.1"
+dependencies = [
+ "asus-tuf-a14",
+ "aula-f75",
+ "aula-sonix",
+ "bloody",
+ "ps-core",
+ "ps-devices",
+ "ps-hid",
+ "ps-rgb",
+ "razer-chroma",
+ "razer-naga-pro",
+ "serde_json",
 ]
 
 [[package]]

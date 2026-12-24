@@ -18,6 +18,7 @@
 //! (community device drivers, integrations) are reserved in the format and refused by
 //! [`Manifest::validate`]; new hardware protocols reach users through reviewed changes to the app.
 
+pub mod compat;
 pub mod content;
 pub mod store;
 

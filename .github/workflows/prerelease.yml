@@ -191,9 +191,11 @@ jobs:
           dl="https://github.com/$REPO/releases/download/$TAG"
           {
             if [ "$CHANNEL" = alpha ]; then
-              echo "> **Alpha — experimental.** Newly implemented features and hardware drivers that may be unfinished or unstable. Installing it sets Settings › Updates › Release channel to Alpha, so later alphas (and newer betas and stable releases) arrive automatically. Beta and Stable users are never offered alphas."
+              echo "> **Alpha — experimental.** Newly implemented features and hardware drivers that may be unfinished or unstable. Support for most devices was tested with simulated devices only; it is off until you turn on Sync for a device. Installing this version puts you on the Latest Release channel, so newer versions arrive automatically. Stable users are never offered it."
+              echo ">"
+              echo "> The Windows installer has no Authenticode signature. Windows may show \"Windows protected your PC\": choose More info, then Run anyway."
             else
-              echo "> **Beta — early access.** A preview for testing, not the stable release. Installing it sets Settings › Updates › Release channel to Beta, so later betas (and newer stable releases) arrive automatically. Stable users are never offered them."
+              echo "> **Beta — early access.** A preview for testing, not the stable release. Installing it puts you on the Latest Release channel, so newer versions arrive automatically. Stable users are never offered them."
             fi
             echo
             echo "| | Download |"

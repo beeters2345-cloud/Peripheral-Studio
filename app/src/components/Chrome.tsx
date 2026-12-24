@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { win } from "../backend";
 import type { DeviceInfo } from "../types";
+import { useIndicator } from "./Motion";
 import { ChevronLeft, ChevronRight, Close, Community, Gear, KeyboardIcon, Logo, Maximize, Minimize, MouseIcon, MousepadIcon, Refresh } from "./Icons";
 
 export type Tab = { kind: "home" } | { kind: "community" } | { kind: "settings" } | { kind: "device"; id: string };
@@ -20,8 +21,9 @@ export function TabStrip({ tabs, active, devices, onSelect, beta }: {
   /** Tooltip of the BETA badge; no badge when absent. */
   beta?: string | null;
 }) {
+  const ref = useIndicator<HTMLDivElement>(`${tabKey(active)} ${tabs.map(tabKey).join()}`);
   return (
-    <div className="tabstrip" data-tauri-drag-region>
+    <div className="tabstrip slides" data-tauri-drag-region ref={ref}>
       {tabs.map((t) => {
         const key = tabKey(t);
         const isActive = key === tabKey(active);
@@ -91,8 +93,9 @@ export function Pills<T extends string>({ items, active, onSelect }: {
   active: T;
   onSelect: (id: T) => void;
 }) {
+  const ref = useIndicator<HTMLDivElement>(`${active} ${items.length}`);
   return (
-    <div className="pills" role="tablist">
+    <div className="pills slides" role="tablist" ref={ref}>
       {items.map((i) => (
         <button key={i.id} role="tab" aria-selected={i.id === active} className={`pill${i.id === active ? " active" : ""}`} onClick={() => onSelect(i.id)}>
           {i.label}

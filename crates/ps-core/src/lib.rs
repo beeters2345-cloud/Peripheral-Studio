@@ -171,6 +171,12 @@ pub struct Layout {
     /// devices with a hand-drawn canvas (F75, Naga Pro, ASUS keyboard).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub art: Option<Art>,
+    /// Physical arrangement drawn (`ANSI`, `ISO`, `JIS`…) and the ones the owner can choose from.
+    /// Empty when there is no choice.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub variants: Vec<String>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub variant: String,
 }
 
 /// An original, simplified drawing of a device in the same units as its [`Layout`]
@@ -214,6 +220,23 @@ impl Layout {
     }
 }
 
+/// How far support for a device has been proven. Shown in the app; it never grants hardware access.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SupportLevel {
+    /// Tested on the device by the project.
+    Verified,
+    /// Confirmed by owners whose test reports were accepted.
+    Community,
+    /// A driver exists, but nobody has tested it on this device.
+    Untested,
+    /// The model is recognised; there is no driver.
+    Known,
+    /// Neither a definition nor the name catalogue has it.
+    #[default]
+    Unknown,
+}
+
 /// One physical device, however many HID interfaces it exposes.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DeviceInfo {
@@ -251,6 +274,25 @@ pub struct DeviceInfo {
     /// Other database entries the USB ids also match: the UI offers a model choice.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub alternatives: Vec<String>,
+    /// Set by discovery from the definition.
+    #[serde(default)]
+    pub support: SupportLevel,
+    /// Serial number the device reports over USB, where it is one that tells devices apart.
+    /// Used only to tell identical devices from each other; never shown or exported.
+    #[serde(skip)]
+    pub serial: Option<String>,
+    /// A second connection of the same model is present and nothing tells whether it is this
+    /// device or another one like it. Its id, so the owner can have both listed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub twin: Option<Twin>,
+}
+
+/// See [`DeviceInfo::twin`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Twin {
+    pub connection: Connection,
+    /// Whether the owner said they are two devices (both are listed then).
+    pub separate: bool,
 }
 
 /// What a device's lighting hardware can physically show. The UI and the output path adapt to it:
@@ -267,7 +309,7 @@ pub enum LightingModel {
 }
 
 /// One HID top-level collection as enumerated by the transport.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct Collection {
     pub path: String,
     pub vid: u16,
@@ -294,6 +336,8 @@ pub struct ProbeContext {
     /// devices: Naga Pro lighting, ASUS keyboard). Without it they are recognised but never
     /// sent anything, not even a read-only probe.
     pub permitted: Vec<String>,
+    /// Models of which the owner has several units, on different connections (definition ids).
+    pub separate: Vec<String>,
     /// Models the owner chose for devices whose USB ids several products share:
     /// (`VVVV:PPPP`, definition id).
     pub chosen: Vec<(String, String)>,
