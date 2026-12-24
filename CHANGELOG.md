@@ -110,6 +110,142 @@ Everything in this section is experimental: it was tested with simulated devices
 
 None of the newly added models has been tested on real hardware yet: they are marked unverified, and nothing is sent to one until you turn on Sync for it.
 
+## [0.4.0-alpha.5] - 2026-12-24
+
+**Alpha 0.4.0-alpha.5** — an experimental build: new features and hardware drivers that may be unfinished or unstable. Changes since v0.4.0-alpha.4. Installed copies on the Latest Release channel update to it automatically; Stable users are not offered it.
+
+### Newly supported hardware
+- Add experimental support for over 200 more devices, a motion system and shortcuts (58abb72)
+
+### Details (CHANGELOG, unreleased)
+#### Added (interface)
+- Settings › **Appearance**: turn interface animations on or off, choose Minimal, Standard or Enhanced, and follow the Windows animation setting. Changes apply at once and never affect the lighting of your devices.
+- One motion system for the whole app: pages, tabs, menus, dialogs, panels and selections move with the same timing, can be interrupted at any point, and stand still when nothing changes.
+- Studio › **Global shortcuts**: key combinations for next profile, previous profile, pause lighting and open Peripheral Studio (Windows). None is assigned until you choose one, and a combination another program already uses is reported.
+- Drop-down lists use the app's own design and work fully from the keyboard.
+- "Test this device" can open a public report form on GitHub with your report on the clipboard. You read it, paste it and submit it yourself; the app uploads nothing.
+
+#### Changed (interface)
+- Layers in Chroma Studio show where they will land while you drag them. Scrollbars are dark and slim everywhere. Secondary text is easier to read.
+- After five minutes hidden in the tray, the window gives its memory back. Lighting carries on; opening the window again takes about a second.
+- Corsair, Logitech and other keyboards with long updates animate more smoothly: the frame time now counts from the start of an update instead of its end.
+
+#### Fixed (interface)
+- AULA F75: a keyboard that an earlier version had left in empty per-key mode gets the effect saved in your profile back when Sync is turned off, instead of going dark.
+- The "has been updated" message no longer describes an older version when it was not opened in time.
+- Switching a profile from the tray menu now also changes the open page; before, the page kept showing the old profile and could save over the new one.
+- Pausing an effect and then leaving the page no longer leaves the effect frozen.
+- The desk's side panel no longer scrolls sideways in small windows.
+
+#### Added (hardware support, Latest Release only)
+Everything in this section is experimental: it was tested with simulated devices only, is off by default and sends nothing until you turn on Sync for the device. The Stable version recognises these models but does not control them.
+- Lighting for 160 more models from ASUS, Corsair, Logitech, SteelSeries, HyperX, Roccat, EVGA and Cooler Master, with the same effects, Chroma Studio, calibration and desk as the devices already supported.
+- 55 more Razer products, including 36 Blade laptops.
+- Devices with the standard lighting interface (HID LampArray, the one behind Windows Dynamic Lighting), including built-in laptop lighting. The device describes its own lights and Peripheral Studio draws them where it says they are.
+- Laptop lighting controllers: per-key lighting on Lenovo Legion laptops with Spectrum lighting, MSI laptops with the SteelSeries per-key keyboard (1038:113A), and the four zones of the Dell G5 SE 5505 and G15 5511, 5520 and 5530. The laptop is asked what it has before anything is lit; commands that store something are blocked.
+- Settings › Hardware tests: Peripheral Studio can ask a Logitech, ASUS or Corsair wireless receiver which devices are paired with it. The question is read-only and is sent only if you allow it. Lighting over these receivers is not available yet.
+- "Test this device" on the Lighting page of untested models: lights one light at a time, asks what you see, and writes a report you can read, save and share. Nothing is uploaded, and the report holds no serial number, name or folder.
+
+#### Changed (hardware support)
+- Keyboard layout: about 95 keyboard models can be drawn as ISO, and many also as ABNT2 (Brazilian) or JIS (Japanese), with the lights of the extra keys.
+- The Overview page says how a device's drawing and light positions are known: checked on the device, reported by it, from documentation, or estimated.
+- Devices show how far their support has been proven: tested, tested by owners, not yet tested, or recognised only.
+- About 850 more USB devices are shown by name when they do not report one themselves.
+- A device connected by cable and by its receiver or Bluetooth at the same time is listed once. If you own two of the same model, "I have two" on the device's page lists both; serial numbers and the number of connections are used where they tell them apart.
+- The device database is read one entry at a time when a device is found, instead of all at once.
+
+#### Fixed (lighting output)
+- AULA F75: turning Sync off now gives the keyboard its own effect back; before, it kept the per-key mode Peripheral Studio had switched on.
+- AULA F75: an interrupted start of live lighting could lose track of the keyboard's own effect, so it was not restored later.
+- A Razer or Bloody device that stopped answering slowed down the other devices of its brand.
+- Choosing another model for a device kept driving it with the old model's lights until it was reconnected.
+- Closing the app waits until every device has been given back (up to 2.5 s) instead of always 0.8 s.
+- Settings are saved in one step, and a damaged settings file is kept as `settings.damaged.json` instead of being overwritten.
+- The Backslash key of the Corsair K100 is lit.
+
+#### Fixed (privacy)
+- The list of community packages is downloaded only after you open the Community tab or have a package installed; before, it was downloaded each time the window opened. Settings › General now names both uses of the internet.
+
+#### Fixed (hardware support)
+- The Calibration tab of keyboards, mice and mousepads now has the calibration controls; before, they were only on the Lighting tab.
+- Light layout of six Razer models: Basilisk V3 35K, Basilisk V3 Pro 35K Phantom Green Edition, Huntsman V3 Pro TKL White, Mamba Wireless, Mouse Dock Pro and Naga V2 Pro.
+- The "Identify lighting zones" dialog was narrower than its content.
+
+#### Added (community ecosystem)
+- A **Community** tab: browse community device support, layouts, RGB effects and lighting profiles from the community registry, with search, filters, verification levels, package pages, live effect previews (no device is touched), version history and rollback.
+- Community packages install, update, roll back, disable and uninstall without restarting. Every file is checked against the registry's size and SHA-256 before install; new permissions always need your approval, and automatic package updates (off by default) never approve them for you. Removing a package never changes your own profiles, desks or calibration.
+- **PSFX community effects**: a small sandboxed effect language. Effects adapt to any keyboard layout, mouse, mousepad and the shared desk, and their settings (numbers, colours, palettes, choices, toggles) appear as normal controls in Chroma Studio and on the desk.
+- Connected devices without lighting control are matched to community packages by USB id, with "Create support for this device" when there is none.
+- **Community › Create**: an AI prompt generator ("What would you like to create?") with seven prompts (device support, RGB effect, layout, lighting profile, device improvement, integration, core feature). It fills in a connected device's details, strips serial numbers and personal paths, and works offline.
+- Developer tools: import and validate a local package (labelled Development), an effect playground, and Submit, which exports a package for upload to the community repository from your own GitHub account (the app never asks for a password or token).
+- The community kit (`community-kit/`), the community repository with automatic validation and a registry rebuilt after every merge, and a Community page on the website.
+
+#### Not yet available
+- Integrations: shown as planned only. Community packages cannot run code, so integrations wait for a sandbox.
+
+#### Changed (release channels)
+- Settings › Updates › Release channel now offers two choices: **Stable** (fully tested releases only) and **Latest Release** (the newest version published, whether alpha, beta or stable, chosen by semantic version). GitHub still publishes stable, beta and alpha releases; the installed version shows its Alpha or Beta badge.
+- Existing preferences move over automatically: Stable stays Stable, Alpha becomes Latest Release, and Beta becomes Latest Release after a one-time notice that alphas are now included, with the option to choose Stable (until you answer, only betas and stable releases are offered). Settings, profiles and calibration are unchanged.
+- Choosing Latest Release asks for confirmation. Choosing Stable on a beta or alpha offers to install the latest Stable version, even when that is older; it is never installed without your confirmation, and your settings are backed up first.
+- The downloads page reads every page of GitHub's release list, so older stable releases stay listed after many pre-releases.
+
+#### Fixed (RGB performance)
+- AULA F75 Max: animations were slow, jerky and uneven. A frame offered while the keyboard was still within its frame time was treated as sent and thrown away, and the frame time was counted from the end of the previous write instead of its start, so the keyboard showed about one frame every 150 ms. Frames are now kept until the keyboard is ready and paced start to start: about 14 frames per second at even steps (measured on a simulated link with the reference driver's timings; the keyboard itself still needs a re-test).
+- Lower background CPU use: a device's output thread now sleeps until a new frame is ready instead of checking every millisecond (the Naga Pro's output thread used 1.6 % of a CPU core in the tray on 0.4.0-alpha.1).
+- Devices whose writes take longer than their protocol's frame time are now rendered at the pace they take frames, so each frame moves the animation the same amount (no 50-50-100 ms steps).
+
+#### Added
+- Settings › Diagnostics › each device: a "Lighting link" line with frames per second, write time, frames replaced by newer ones, failed writes and the last write error.
+- An Alpha release channel (Settings › Updates): experimental builds, offered together with newer betas and stable releases. Beta users are never offered alphas; Stable users only stable releases.
+- Installing a beta or alpha from GitHub keeps that copy on its channel, so the next one arrives automatically.
+- A note in Settings › Updates when the installed build is newer than anything on the chosen channel (no automatic downgrade; how to go back).
+- A downloads page with Stable, Beta and Alpha side by side.
+
+
+#### Added (second pass)
+- Live per-key lighting for the AULA F87, F87 Pro, F99, F99 Pro, F108 and H108 over the cable (live frames only; nothing written to the keyboard's stored settings).
+- AULA F75 Max live per-key lighting over the cable (new SONiX driver).
+- A4Tech Bloody W60 Pro, W70 Max, W90 Max, W90 Pro, W95 Max and the MP-50RS mousepad (direct colour; volatile).
+- Quick key selections (WASD, arrows, function row and more) on every keyboard, not only the F75.
+- Note: none of these has been tested on the device yet.
+
+#### Added
+- Razer keyboards and keypads: 53 models, including the BlackWidow, Huntsman, Ornata, Cynosa and DeathStalker ranges and the Tartarus V2 and Pro, each with a drawing in which every key lights its own LED. They get the full lighting page, Chroma Studio, Ambient, audio and calibration, like the Naga Pro.
+- Lighting for more Razer mice: DeathAdder V2, DeathAdder V2 Lite, Naga X, and older models lit LED by LED (DeathAdder Chroma, Naga Epic Chroma, Mamba 2012).
+- Razer Mouse Dock, Mouse Dock Pro, Mouse Dock V2 Pro and Mouse Bungee V3 Chroma.
+- AULA F87, F87 Pro, F108, H108, S75 Pro, F108 Pro and F98 Pro are drawn from the official apps' key positions.
+- `docs/device-support.md`: what each support class means, and why some devices still have no controls.
+
+#### Changed
+- Razer mice without any controllable LED (such as the Viper V2 Pro and DeathAdder V3) now say so instead of showing "partial support".
+
+None of the newly added models has been tested on real hardware yet: they are marked unverified, and nothing is sent to one until you turn on Sync for it.
+
+### Hardware verification status
+- Tested on the physical device: F75 (AULA F75 (dedicated)); Naga Pro (Razer Naga Pro (dedicated)); FA401 (ASUS TUF A14 backlight).
+- Not yet tested on the device: 63+ mice, keyboards, keypads, mousepads, docks (Razer shared protocol): Implemented, unverified.
+- Not yet tested on the device: F87, F87 Pro, F99, F99 Pro, F108, H108 (AULA live frame): Implemented, unverified (live only).
+- Not yet tested on the device: F75 Max (AULA SONiX): Partial: lights respond on the device, but frames were slow and uneven (tested 2026-12-19); pacing fixed in 0.4.0-alpha, re-test pending.
+- Not yet tested on the device: W60 Pro, W70 Max, W90 Max, W90 Pro, W95 Max, MP-50RS (Bloody direct colour): Implemented, unverified.
+- Not yet tested on the device: 160 models: Corsair 56, ASUS 32, Logitech 26, SteelSeries 20, HyperX 17, Roccat 6, EVGA 2, Cooler Master 1 (Shared direct-colour drivers): Implemented, simulated only, Latest Release only.
+- Not yet tested on the device: 55 models, 36 of them Blade laptops (Razer additions): Implemented, simulated only, Latest Release only.
+- Not yet tested on the device: Any device with the standard lighting interface (HID LampArray): Implemented, simulated only, Latest Release only.
+- Not yet tested on the device: Lenovo Legion Spectrum (048D:C1xx-CFxx), MSI per-key (1038:113A), Dell G5 SE 5505, G15 5511, 5520, 5530 (Laptop controllers): Implemented, simulated only, Latest Release only.
+- Not yet tested on the device: Logitech Unifying, Lightspeed and Bolt; ASUS OMNI; Corsair Slipstream (Receiver queries): Names paired devices, no lighting; simulated only.
+
+### Known issues and remaining limitations
+- Alpha builds are experimental: report problems with Settings › Diagnostics › Copy report.
+- Lighting over shared receivers: waits until one real receiver of the brand has answered the query
+- Acer, HP OMEN, Lenovo four-zone, other MSI and other Alienware laptops without a LampArray interface: it is not established whether the command is stored, or only one source describes it. Each needs one owner's laptop
+- Ten Razer grid sizes: the sources disagree (`research/readiness/definition-corrections.md` in the research folder)
+- Bloody J90S, W60 Max (09DA:7966 / 09DA:704E): no public protocol or LED map
+- Bloody single-colour generation (A70 class): documented only under a non-commercial licence
+- EPOMAKER keyboards: no public protocol
+- AULA F108 Pro, F98 Pro, S75 Pro: no live frame or LED map published
+- AULA wireless (3554:FA09 receiver) control: not documented
+- Wooting 80HE (31E3:1400): the official SDK (MPL-2.0) documents the protocol; not implemented yet
+- HERO 68 HE (372E:103E): unknown vendor, nothing published
+
 ## [0.2.1] - 2026-12-18
 
 ### Fixed
