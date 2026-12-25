@@ -173022,8 +173022,8 @@
         "status": "not_implemented"
       },
       "side_plate_detection": {
-        "note": "The mouse reports no verified way to tell which plate is fitted: choose it on the Lighting page.",
-        "status": "unsupported"
+        "note": "Another owner's Naga Pro reports its plate with 00/B9. Not confirmed on firmware 2.02, so the plate can always be chosen by hand.",
+        "status": "unverified"
       },
       "zones": {
         "note": "Scroll wheel, logo and side panel (12-button plate).",

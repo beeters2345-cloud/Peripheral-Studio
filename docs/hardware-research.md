@@ -7841,7 +7841,7 @@ Sources:
 | Kind | Mouse |
 | USB ids | `1532:008F` Wired; `1532:0090` Receiver |
 | Protocol | Dedicated adapter `razer-naga-pro` |
-| Capabilities | battery: implemented, unverified; calibration: implemented, unverified; dpi: not implemented; lighting: verified; polling: not implemented; receiver: implemented, unverified; remap: not implemented; side_plate_detection: hardware cannot; zones: verified |
+| Capabilities | battery: implemented, unverified; calibration: implemented, unverified; dpi: not implemented; lighting: verified; polling: not implemented; receiver: implemented, unverified; remap: not implemented; side_plate_detection: implemented, unverified; zones: verified |
 | Drawing | Checked against references |
 | Verification | Verified |
 
