@@ -386,6 +386,9 @@ pub enum Error {
     Reply(String),
     #[error("not supported: {0}")]
     Unsupported(String),
+    /// The connection is there but the device behind it is not: a receiver whose mouse is off.
+    #[error("not responding: {0}")]
+    NotResponding(String),
 }
 
 pub type Result<T> = std::result::Result<T, Error>;

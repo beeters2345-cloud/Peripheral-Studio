@@ -12,6 +12,8 @@ members = [
     "crates/ps-devices",
     "crates/ps-payload",
     "crates/ps-drivers",
+    "crates/ps-remap",
+    "crates/ps-identity",
     "crates/adapters/razer-chroma",
     "crates/adapters/aula-f75",
     "crates/adapters/aula-sonix",
@@ -42,6 +44,8 @@ ps-fx = { path = "crates/ps-fx" }
 ps-devices = { path = "crates/ps-devices" }
 ps-payload = { path = "crates/ps-payload" }
 ps-drivers = { path = "crates/ps-drivers" }
+ps-remap = { path = "crates/ps-remap" }
+ps-identity = { path = "crates/ps-identity" }
 razer-chroma = { path = "crates/adapters/razer-chroma" }
 aula-sonix = { path = "crates/adapters/aula-sonix" }
 bloody = { path = "crates/adapters/bloody" }

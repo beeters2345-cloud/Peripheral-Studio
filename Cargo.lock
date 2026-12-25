@@ -3190,6 +3190,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "ps-identity"
+version = "0.2.1"
+dependencies = [
+ "ps-core",
+ "ps-profiles",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+]
+
+[[package]]
 name = "ps-payload"
 version = "0.2.1"
 dependencies = [
@@ -3205,6 +3216,18 @@ version = "0.2.1"
 dependencies = [
  "ps-core",
  "ps-rgb",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "ps-remap"
+version = "0.2.1"
+dependencies = [
+ "ps-core",
+ "ps-devices",
+ "ps-profiles",
+ "razer-chroma",
  "serde",
  "serde_json",
 ]

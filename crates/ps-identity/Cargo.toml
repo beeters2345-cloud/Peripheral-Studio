@@ -1,0 +1,15 @@
+[package]
+name = "ps-identity"
+description = "One lasting identity per physical device, whatever it is connected through"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+ps-core.workspace = true
+ps-profiles.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.10"

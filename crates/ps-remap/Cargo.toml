@@ -1,0 +1,18 @@
+[package]
+name = "ps-remap"
+description = "Button assignments, on-board settings and side plates of programmable mice: capability registry, protocol, verified writes and saved profiles"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+ps-core.workspace = true
+ps-profiles.workspace = true
+razer-chroma.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+ps-devices.workspace = true
