@@ -60,7 +60,9 @@ export function CustomizePage({ device }: { device: DeviceInfo }) {
   const mine = (c: Control) => profile?.layers[layer]?.[c.id] ?? null;
   const base = (c: Control) => st.base[layer]?.[c.id] ?? c.factory;
   const does = (c: Control) => { const a = mine(c); return a?.type === "default" ? c.factory : a ?? base(c); };
-  const text = (c: Control) => actionText(does(c));
+  // An assignment this app has no name for can still be the factory one (wheel tilt on some mice).
+  const own = (c: Control) => { const a = does(c); return a?.type === "raw" && sameAction(a, c.factory) ? ({ type: "default" } as Action) : a; };
+  const text = (c: Control) => actionText(own(c));
   const changed = new Set(controls.filter((c) => mine(c)).map((c) => c.id));
 
   const assign = (c: Control, a: Action | null) => {
@@ -110,16 +112,16 @@ export function CustomizePage({ device }: { device: DeviceInfo }) {
           </div>
           <MouseMap device={device} controls={controls} panel={panel} selected={selected} hovered={hovered} changed={changed} text={text} onSelect={setSelected} onHover={setHovered} />
           {st.panels && (
-            <Field label="Side plate" hint={st.panel_chosen ? (st.panel_detected && st.panel_detected !== st.panel_chosen ? `The mouse reports the ${PANELS.find((p) => p.id === st.panel_detected)?.label.replace(" buttons", "-button")} plate.` : "Chosen by you.") : st.panel_detected ? "Reported by the mouse." : "The mouse did not report its plate. Choose the one you use."}>
+            <Field label="Side plate buttons" hint={st.panel_chosen ? (st.panel_detected && st.panel_detected !== st.panel_chosen ? `The mouse reports the ${PANELS.find((p) => p.id === st.panel_detected)?.label.replace(" buttons", "-button")} plate.` : "Chosen by you.") : st.panel_detected ? "Reported by the mouse." : "The mouse did not report its plate. Choose the one you use."}>
               <PillSwitch value={st.panel_chosen ?? "auto"} onChange={(v) => void run("Saving", () => buttons.panel(device.id, v === "auto" ? null : v))}
-                items={[{ id: "auto" as const, label: st.panel_detected ? `Automatic (${PANELS.find((p) => p.id === st.panel_detected)?.label.split(" ")[0]})` : "Automatic" }, ...PANELS]} />
+                items={[{ id: "auto" as const, label: st.panel_detected ? `Automatic (${PANELS.find((p) => p.id === st.panel_detected)?.label.split(" ")[0]})` : "Automatic" }, ...PANELS.map((p) => ({ id: p.id, label: p.label.split(" ")[0], title: p.label }))]} />
             </Field>
           )}
         </Card>
 
         <Card className="mm-card">
           {control ? (
-            <Editor key={`${control.id}/${layer}`} control={control} controls={st.controls} maxDpi={st.max_dpi} current={does(control)} own={mine(control)} base={base(control)} baseRead={st.base_read} onAssign={(a) => assign(control, a)} onClose={() => setSelected(null)} />
+            <Editor key={`${control.id}/${layer}`} control={control} controls={st.controls} maxDpi={st.max_dpi} current={own(control)} own={mine(control)} base={base(control)} baseRead={st.base_read} onAssign={(a) => assign(control, a)} onClose={() => setSelected(null)} />
           ) : (
             <>
               <h3 className="card-title">Buttons</h3>
@@ -129,7 +131,7 @@ export function CustomizePage({ device }: { device: DeviceInfo }) {
                     <button className={`mm-row${hovered === c.id ? " over" : ""}`} onClick={() => setSelected(c.id)} onPointerEnter={() => setHovered(c.id)} onPointerLeave={() => setHovered(null)}>
                       <span>{c.label}</span>
                       <span className={mine(c) ? "mm-set" : "muted"}>{text(c)}</span>
-                      <Kind a={does(c)} />
+                      <Kind a={own(c)} />
                     </button>
                   </li>
                 ))}
@@ -346,7 +348,7 @@ function TrialDialog({ seconds, onKeep, onBack }: { seconds: number; onKeep: () 
         <h3 className="card-title">Keep the new left click?</h3>
         <p className="card-desc">The left button no longer clicks. If you can press a button here, everything works. Otherwise the previous assignments return in {left} s. The keyboard works too: Tab and Enter.</p>
         <div className="modal-actions">
-          <Button onClick={onBack}>Go back</Button>
+          <button className="btn" autoFocus onClick={onBack}>Go back</button>
           <Button primary onClick={onKeep}>Keep</Button>
         </div>
       </div>

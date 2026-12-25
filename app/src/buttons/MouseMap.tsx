@@ -20,7 +20,7 @@ function drawing(d: DeviceInfo): Drawing | null {
   let g: Omit<Drawing, "at" | "unit"> & { parts: Record<string, Box> };
   if (d.adapter === "razer-naga-pro") {
     g = { w: 150, h: 230, pad: 10, outline: NAGA_OUTLINE, lines: ["M75 8v76M20 84h110"], wheel: { x: 66, y: 28, w: 18, h: 40 },
-      parts: { dpi_up: { x: 68, y: 71, w: 14, h: 11 }, dpi_down: { x: 68, y: 84, w: 14, h: 11 } } };
+      parts: { dpi_up: { x: 68, y: 79, w: 14, h: 11 }, dpi_down: { x: 68, y: 92, w: 14, h: 11 } } };
   } else {
     const l = d.layout, art = l?.art;
     const wheel = art?.parts.find((p) => p.kind === "wheel");
@@ -33,12 +33,15 @@ function drawing(d: DeviceInfo): Drawing | null {
     g = { w: l.width, h: l.height, pad: 6, outline: art.outline, lines: art.parts.filter((p) => p.kind === "line" && p.path).map((p) => p.path!), wheel, parts };
   }
   const u = g.w / 75, w = g.wheel, cx = w.x + w.w / 2, split = Math.max(w.y + w.h + 2 * u, g.h * 0.36);
+  // The scroll-down mark fits between the wheel and the first button behind it.
+  const next = Math.min(...Object.values(g.parts).filter((p) => p.y > w.y + w.h && p.x < w.x + w.w && p.x + p.w > w.x).map((p) => p.y), Infinity);
+  const room = Math.max(2.4 * u, Math.min(5 * u, next - w.y - w.h - 1.2 * u));
   const at: Record<string, Box> = {
     left: { x: -g.pad, y: -g.pad, w: cx + g.pad, h: split + g.pad, clip: true },
     right: { x: cx, y: -g.pad, w: g.w - cx + g.pad, h: split + g.pad, clip: true },
     middle: w,
     scroll_up: { x: w.x, y: w.y - 6 * u, w: w.w, h: 5 * u, shape: "chevron-up" },
-    scroll_down: { x: w.x, y: w.y + w.h + u * 0.6, w: w.w, h: Math.min(5 * u, 4.2 * u), shape: "chevron-down" },
+    scroll_down: { x: w.x, y: w.y + w.h + u * 0.6, w: w.w, h: room, shape: "chevron-down" },
     tilt_left: { x: w.x - 7 * u, y: w.y + w.h / 2 - 5 * u, w: 6 * u, h: 10 * u, shape: "chevron-left" },
     tilt_right: { x: w.x + w.w + u, y: w.y + w.h / 2 - 5 * u, w: 6 * u, h: 10 * u, shape: "chevron-right" },
     ...g.parts,

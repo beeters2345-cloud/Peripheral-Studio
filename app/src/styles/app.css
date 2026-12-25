@@ -1146,10 +1146,11 @@ textarea.text:focus { outline: none; border-color: var(--accent); }
 .mm-busy .progress { width: 90px; }
 .mmpage .notice .btn { margin-left: 14px; flex: none; }
 .mm-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(320px, 1fr); gap: 14px; margin-bottom: 14px; }
+.mm-card .pillswitch button { white-space: nowrap; }
 .mm-grid > .card { margin: 0; min-width: 0; }
 .mm { display: flex; justify-content: center; align-items: center; gap: 18px; margin: 18px 0; }
 .mm-view { margin: 0; flex: 0 1 230px; min-width: 0; text-align: center; }
-.mm-view.side { flex: 1 1 300px; }
+.mm-view.side { flex: 1 1 300px; max-width: 360px; }
 .mm-view svg { display: block; width: 100%; height: auto; max-height: 420px; }
 .mm-view figcaption { margin-top: 6px; color: var(--text-3); font-size: var(--fs-xs); }
 .mm-body { fill: #19191b; stroke: #3c3c40; }

@@ -40,7 +40,8 @@ export function SettingsCards({ device, page }: { device: DeviceInfo; page: "per
 
   return (
     <>
-      {waiting.length > 0 && <Notice><span>The {waiting.map((s) => NAMES[s]).join(", ")} cannot be set over {CONNECTION_LABEL[conn]}. Your choice is kept and applied over the cable or receiver.</span></Notice>}
+      {waiting.length > 0 && st.evidence === "experimental" && !st.experimental ? <Notice><span>These commands are not confirmed on this model. Your choice is kept; allow the model on the Customize page to send it.</span></Notice>
+        : waiting.length > 0 && <Notice><span>The {waiting.map((s) => NAMES[s]).join(", ")} cannot be set over {CONNECTION_LABEL[conn]}. Your choice is kept and applied over the cable or receiver.</span></Notice>}
       {(failed ?? st.settings_error) && <Notice tone="warn"><span>{failed ?? st.settings_error}</span></Notice>}
       <Card title={page === "performance" ? "Sensitivity and polling" : "Power"} help={EVIDENCE.protocol_verified.text}>
         <Field label="Applies to" hint={scope === "here" ? `Only while connected with ${CONNECTION_LABEL[conn]}.` : "Every connection of this mouse, unless one has its own value."}>

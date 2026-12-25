@@ -220,6 +220,12 @@ impl Discovery {
         self
     }
 
+    /// Uses these answers instead of the installed identity registry (tests).
+    pub fn identified_by(mut self, f: Identify) -> Self {
+        self.identify = Some(f);
+        self
+    }
+
     /// Like `for_tests`, with these adapters (for example one that fails on purpose).
     pub fn for_tests_with(adapters: Vec<Arc<dyn Adapter>>) -> Self {
         Self { platform: false, model: Some(Default::default()), ..Self::new(adapters) }

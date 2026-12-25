@@ -212,3 +212,16 @@ fn a_damaged_registry_is_set_aside() {
     r.observe(&[naga(Wired, "usb1", None)], &[]);
     assert_eq!(std::fs::read_to_string(d.0.join("devices/identity.damaged.json")).unwrap(), "{ half");
 }
+
+#[test]
+fn an_earlier_versions_answer_of_two_devices_is_kept() {
+    let d = dir();
+    let mut r = Registry::open(&d.0);
+    // Version 0.4 stored "I have several of these" per model; it is not asked again.
+    let two = ["razer-naga-pro".to_string()];
+    let o = r.observe(&[naga(Wired, "usb1", None), naga(Receiver, "usb2", None)], &two);
+    assert_ne!(o.uuid["usb1"], o.uuid["usb2"]);
+    assert!(o.questions.is_empty());
+    let mut r = Registry::open(&d.0);
+    assert!(r.observe(&[naga(Wired, "usb1", None), naga(Receiver, "usb2", None)], &[]).questions.is_empty());
+}

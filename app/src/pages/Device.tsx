@@ -26,7 +26,8 @@ const GROUPS: Record<string, { title: string; prefix: string[] }[]> = {
 export function DeviceSubnav({ device, page, onPage }: { device: DeviceInfo; page: string; onPage: (p: string) => void }) {
   return (
     <div className="subnav">
-      {device.layout ? <ProfileBar /> : <StaticProfile />}
+      {/* CUSTOMIZE has button profiles of its own; the lighting profile would only confuse there. */}
+      {page === "customize" && device.physical ? null : device.layout ? <ProfileBar /> : <StaticProfile />}
       <div className="spacer" />
       <Pills items={device.capabilities.pages} active={page} onSelect={onPage} />
       <div className="spacer" />
