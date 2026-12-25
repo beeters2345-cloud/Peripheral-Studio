@@ -1,3 +1,4 @@
+import { LinkDialog } from "./identity/LinkDialog";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { appInfo, hasBackend, listDevices, onDevices } from "./backend";
 import { StartupScreen, useBoot, type BootTask } from "./components/Startup";
@@ -192,6 +193,7 @@ export default function App() {
         indicator={<UpdateIndicator onOpen={() => go({ tab: { kind: "settings" }, sub: "updates" })} />}
       />
       {activeDevice?.layout ? <LightingProvider key={activeDevice.id} device={activeDevice}>{main}</LightingProvider> : main}
+      {backend && boot.done && !boot.failed && !guide && <LinkDialog devices={devices} />}
       {guide && <Onboarding devices={devices} onDone={() => setGuide(false)} onOpenHardwareTests={() => go({ tab: { kind: "settings" }, sub: "hardware" })} />}
     </div>
     </CommunityProvider>

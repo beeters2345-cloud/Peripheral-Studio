@@ -9,6 +9,9 @@ import { isMouse } from "../devices/DeviceCanvas";
 import { LightingPage, MessageLine } from "./LightingPage";
 import { StudioPage } from "./StudioPage";
 import { ArrangementChooser, ModelChooser, PerformanceCard, TwinChooser } from "../devices/PerformanceCard";
+import { CustomizePage } from "../buttons/CustomizePage";
+import { SettingsCards } from "../buttons/SettingsCards";
+import { ConnectionsPage } from "../identity/ConnectionsPage";
 import { CONNECTION_LABEL, hex4, layoutKnowledge, type DeviceInfo } from "../types";
 
 /** Groups shown as cards on each page, in Synapse's order. Features not listed fall into "Other". */
@@ -59,7 +62,10 @@ export function DevicePage({ device, page, onPage }: { device: DeviceInfo; page:
   const editor = device.layout && page === "lighting";
   const features = device.capabilities.features.filter((f) => f.page === page);
   const groups = GROUPS[page] ?? [{ title: page, prefix: [""] }];
-  const showArt = !editor && (page === "customize" || page === "lighting" || page === "about");
+  // Mice whose button commands are known have an editor instead of the list of what is missing.
+  const remap = page === "customize" && !!device.physical && features.some((f) => f.id === "keys.remap");
+  const stages = features.some((f) => f.id === "performance.dpi_stages");
+  const showArt = !editor && !remap && (page === "customize" || page === "lighting" || page === "about");
   // Database-driven Razer mice read and set DPI and polling here (the Naga Pro and F75 have their
   // own adapters, whose performance controls are not built yet).
   const dbMouse = !!device.definition && device.definition === device.adapter && device.vendor === "Razer" && device.adapter !== "razer-naga-pro";
@@ -82,7 +88,10 @@ export function DevicePage({ device, page, onPage }: { device: DeviceInfo; page:
       {(device.alternatives?.length ?? 0) > 0 && <div className="stack"><ModelChooser device={device} /></div>}
       {(device.layout?.variants?.length ?? 0) > 1 && (editor || page === "about") && <div className="stack"><ArrangementChooser device={device} /></div>}
       {device.twin && <div className="stack"><TwinChooser device={device} /></div>}
-      {page === "performance" && dbMouse && device.identity.state === "confirmed" && <div className="stack"><PerformanceCard device={device} /></div>}
+      {remap && <CustomizePage key={device.physical} device={device} />}
+      {page === "connections" && <ConnectionsPage key={device.physical} device={device} />}
+      {(page === "performance" || page === "power") && device.physical && features.some((f) => /^(performance\.(dpi_stages|polling)|power\.(sleep|low_battery))$/.test(f.id)) && <div className="stack"><SettingsCards key={`${device.physical}/${page}`} device={device} page={page} /></div>}
+      {page === "performance" && dbMouse && !stages && device.identity.state === "confirmed" && <div className="stack"><PerformanceCard device={device} /></div>}
       {showArt && (
         <div className="illustration"><DeviceArt device={device} size="page" /></div>
       )}

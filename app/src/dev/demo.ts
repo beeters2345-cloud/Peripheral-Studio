@@ -8,6 +8,7 @@ import type { DeviceInfo, KeyPos, Layout } from "../types";
 import asusLayout from "./asus-layout.json";
 import { layoutProbe } from "./layoutProbe";
 import generated from "./devices.generated.json";
+import { installPeripherals } from "./demoPeripherals";
 
 type Row = [string, string, number, number, number][];
 const ROWS: Row[] = [
@@ -137,6 +138,7 @@ export function installDemo() {
   const devices = pickDevices();
   const target: Record<string, Any> = {};
   const preview: Record<string, Any> = {};
+  const peripherals = installPeripherals(devices);
   let paused = false;
   const calibration: Record<string, Any> = {};
   let settings: Any = { hardware_output: { "aula-f75": true }, permitted: [], naga_side_plate: "twelve", caps_indicator: { enabled: true, color: "#ffffff", brightness: 1 } };
@@ -417,6 +419,7 @@ export function installDemo() {
           ],
         };
       }
+      case "connection_brightness_set": settings = { ...settings, connection_brightness: { ...settings.connection_brightness, [args.adapter]: { ...settings.connection_brightness?.[args.adapter], [args.connection]: args.limit } } }; return settings;
       case "naga_side_plate_set": settings = { ...settings, naga_side_plate: args.plate }; return settings;
       case "device_model_set": settings = { ...settings, chosen_models: { ...(settings.chosen_models ?? {}), [`${args.vid}:${args.pid}`]: args.definition } }; return settings;
       case "device_separate_set": devices.forEach((d) => { if (d.twin && (d.definition ?? d.adapter) === args.definition) d.twin = { ...d.twin, separate: args.on }; }); return settings;
@@ -524,7 +527,7 @@ export function installDemo() {
       case "desk_list": return desks;
       case "desk_save": { const d = { ...args.desk, id: args.desk.id || `d${Date.now().toString(36)}` }; desks = [...desks.filter((x) => x.id !== d.id), d]; return d; }
       case "desk_delete": desks = desks.filter((x) => x.id !== args.id); return null;
-      default: return null;
+      default: return peripherals(cmd, args);
     }
   }, { shouldMockEvents: true });
 }

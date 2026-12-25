@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { hasBackend } from "../backend";
 import { shortcuts, type Shortcut, type Shortcuts } from "../shell";
 import { Card, Notice, Section } from "../components/Blocks";
-import { Cable, Close, Lock, Wireless } from "../components/Icons";
+import { Close, Lock } from "../components/Icons";
+import { ConnectionIcon } from "../identity/LinkDialog";
 import { DeviceArt } from "../devices/Illustrations";
 import { CONNECTION_LABEL, hex4, identityLabel, type DeviceInfo } from "../types";
 
@@ -13,10 +14,6 @@ export const HOME_TABS: { id: HomeTab; label: string }[] = [
   { id: "desk", label: "Chroma Studio" },
   { id: "shortcuts", label: "Global Shortcuts" },
 ];
-
-function ConnIcon({ d }: { d: DeviceInfo }) {
-  return d.connection === "wired" ? <Cable size={15} /> : <Wireless size={15} />;
-}
 
 /** Charge as a number and a small bar that moves to a new level when one is read. */
 function BatteryLevel({ level }: { level: number }) {
@@ -35,7 +32,8 @@ function Tile({ d, onOpen }: { d: DeviceInfo; onOpen: () => void }) {
       <span className="corner">
         {d.battery !== null && <BatteryLevel level={d.battery} />}
         {!writable && <span className="tooltip" data-tip={d.identity.detail}><Lock size={15} /></span>}
-        <span className="tooltip" data-tip={CONNECTION_LABEL[d.connection]}><ConnIcon d={d} /></span>
+        <span className="tooltip" data-tip={CONNECTION_LABEL[d.connection]}><ConnectionIcon c={d.connection} /></span>
+        {d.standby?.map((c) => <span key={c} className="tooltip standby" data-tip={`${CONNECTION_LABEL[c]}: also connected, not in use`}><ConnectionIcon c={c} /></span>)}
       </span>
       <span className="art"><DeviceArt device={d} /></span>
       <span className="name">{d.name}</span>

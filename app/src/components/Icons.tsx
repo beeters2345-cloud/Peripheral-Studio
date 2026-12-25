@@ -49,6 +49,7 @@ export const Cable = ({ size, ...p }: P) => <svg {...base(size)} {...p}><path d=
 export const Wireless = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}><path d="M4 9a11 11 0 0 1 16 0M7 12.5a7 7 0 0 1 10 0M10 16a3 3 0 0 1 4 0" /><circle cx="12" cy="19" r="0.8" fill="currentColor" /></svg>
 );
+export const Bluetooth = ({ size, ...p }: P) => <svg {...base(size)} {...p}><path d="M7 7.5l10 9L12 21V3l5 4.5-10 9" /></svg>;
 export const Lock = ({ size, ...p }: P) => <svg {...base(size)} {...p}><rect x="5" y="11" width="14" height="10" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>;
 
 // ---- Chroma Studio: tools and layer actions ----

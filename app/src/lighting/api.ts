@@ -363,6 +363,8 @@ export interface Settings {
   permitted?: string[];
   naga_side_plate?: SidePlate;
   caps_indicator?: CapsIndicator;
+  /** Brightness limit in percent: model → connection. */
+  connection_brightness?: Record<string, Record<string, number>>;
 }
 
 /** Software Caps Lock indicator on the F75's Caps Lock key, drawn while lighting is streamed. */
@@ -398,6 +400,7 @@ export const api = {
   setPermission: (adapter: string, on: boolean) => call<Settings>("hardware_permission_set", { adapter, on }),
   diagnostics: (device: string) => call<Diagnostics>("device_diagnostics", { device }),
   setSidePlate: (plate: SidePlate) => call<Settings>("naga_side_plate_set", { plate }),
+  setConnectionBrightness: (adapter: string, connection: string, limit: number) => call<Settings>("connection_brightness_set", { adapter, connection, limit }),
   setCapsIndicator: (caps: CapsIndicator) => call<Settings>("caps_indicator_set", { caps }),
   capsLock: () => call<boolean>("caps_lock_state"),
   desks: () => call<Desk[]>("desk_list"),

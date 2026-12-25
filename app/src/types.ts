@@ -96,6 +96,10 @@ export interface DeviceInfo {
   alternatives?: string[];
   /** The same model is present on another connection: one device or two is the owner's answer. */
   twin?: { connection: "wired" | "receiver" | "bluetooth"; separate: boolean } | null;
+  /** The physical device behind this connection (crates/ps-identity). */
+  physical?: string;
+  /** Its other connections that are present now. */
+  standby?: ("wired" | "receiver" | "bluetooth")[];
   /** How far support has been proven (crates/ps-core SupportLevel). */
   support?: "verified" | "community" | "untested" | "known" | "unknown";
 }

@@ -267,8 +267,13 @@ impl Peripherals {
                 unit: d.unit.clone(),
             })
             .collect();
-        let o = grab(&self.registry).observe(&seen, &(self.ports.separate)());
-        let mut out = ps_discovery::Identified { physical: o.uuid.clone(), ..Default::default() };
+        let (o, names) = {
+            let mut r = grab(&self.registry);
+            let o = r.observe(&seen, &(self.ports.separate)());
+            let names = o.uuid.iter().filter_map(|(id, u)| Some((id.clone(), r.device(u)?.name.clone()?))).collect();
+            (o, names)
+        };
+        let mut out = ps_discovery::Identified { physical: o.uuid.clone(), names, ..Default::default() };
         for q in &o.questions {
             // The device it may be is here on a better connection: one card until the answer.
             let shown = q.candidates.iter().filter(|c| c.present).find_map(|c| o.uuid.iter().find(|(id, u)| **u == c.uuid && **id != q.id));

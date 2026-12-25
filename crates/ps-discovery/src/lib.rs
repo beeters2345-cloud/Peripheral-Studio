@@ -69,6 +69,8 @@ pub struct Identified {
     /// Connections waiting for the owner's answer whose possible device is present: not listed
     /// and not used meanwhile. Connection id → id of that device's connection.
     pub waiting: BTreeMap<String, String>,
+    /// Connection id → the owner's name for its device.
+    pub names: BTreeMap<String, String>,
 }
 
 /// Tells connections of one physical device apart from those of two (`ps-identity`).
@@ -415,6 +417,9 @@ impl Discovery {
             .filter(|d| !same.hidden.contains_key(&d.id))
             .map(|d| {
                 let mut d = DeviceInfo { twin: same.twins.get(&d.id).cloned(), physical: same.physical.get(&d.id).cloned(), standby: same.standby.get(&d.id).cloned().unwrap_or_default(), ..d.clone() };
+                if let Some(n) = same.names.get(&d.id) {
+                    d.name = n.clone();
+                }
                 pages::complete(&mut d);
                 d
             })
@@ -452,6 +457,8 @@ struct Same {
     twins: HashMap<String, ps_core::Twin>,
     /// Listed device id → physical device.
     physical: HashMap<String, String>,
+    /// Listed device id → the owner's name for it.
+    names: BTreeMap<String, String>,
     /// Listed device id → its other connections present now.
     standby: HashMap<String, Vec<ps_core::Connection>>,
 }
@@ -461,7 +468,7 @@ struct Same {
 /// is never sent two sets of settings.
 fn by_identity(list: &[&DeviceInfo], ids: Identified) -> Same {
     use ps_core::Connection::*;
-    let mut out = Same::default();
+    let mut out = Same { names: ids.names.clone(), ..Default::default() };
     let mut groups: BTreeMap<&String, Vec<&DeviceInfo>> = BTreeMap::new();
     for d in list {
         if ids.waiting.contains_key(&d.id) {
