@@ -7,6 +7,17 @@ into its GitHub release notes and into the in-app "What's new" notice.
 
 ## [Unreleased]
 
+### Added (mouse buttons and connections)
+Not tested on a real mouse yet. Nothing is sent to a mouse until you assign something and press Apply.
+- **Customize** for 43 Razer mice: click a button on the drawing and choose a key or combination, mouse button, wheel tilt, media, sensitivity, on-board profile, second layer, program or nothing. Assignments run in the mouse itself. 12 models use commands confirmed on that model; 31 are experimental and stay off until you allow them.
+- Button profiles: several per mouse, duplicate, rename, import, export, and automatic use while a chosen program is in front.
+- Razer Naga Pro: separate assignments for the 2, 6 and 12 button side plates. The fitted plate is read when the mouse reports it, and can always be chosen by hand.
+- Moving the left click asks for confirmation and undoes itself after 15 seconds without one. **Restore mouse buttons** is in the tray menu and can have a global shortcut.
+- One card per device, whether it is connected by cable, receiver or Bluetooth. When nothing proves that a new connection is a mouse you already have, the app asks once.
+- **Connections** page: rename, link, unlink, merge, forget, and undo with both configurations restored.
+- Sensitivity stages, polling rate, sleep timer and low battery level where the commands are known, for all connections or one. What a connection cannot set is kept and applied over one that can.
+- A lighting brightness limit per connection.
+
 ### Added (interface)
 - Settings › **Appearance**: turn interface animations on or off, choose Minimal, Standard or Enhanced, and follow the Windows animation setting. Changes apply at once and never affect the lighting of your devices.
 - One motion system for the whole app: pages, tabs, menus, dialogs, panels and selections move with the same timing, can be interrupted at any point, and stand still when nothing changes.

@@ -56,8 +56,8 @@ Nothing below is implemented yet, so every row is also TODO. The class column de
 
 | Tab | Features | Class |
 |---|---|---|
-| Customize | Button remap, Hypershift, side-plate layouts (2/6/12) and auto-detect | Unverified: needs Synapse captures |
-| Performance | 5 DPI stages 100-20000, polling 125/500/1000 | HW (OpenRazer documents it): Unverified here |
+| Customize | Button remap, Hypershift, side-plate layouts (2/6/12) and auto-detect | Implemented, protocol verified; plate detection unconfirmed on firmware 2.02; no test on the real mouse yet |
+| Performance | 5 DPI stages 100-20000, polling 125/500/1000 | Implemented (HW), protocol verified; no test on the real mouse yet |
 | Lighting | 3 zones (logo, scroll, thumb grid), brightness, effects, off when display off/idle | HW + SW. LampArray path possible |
 | Power | Sleep 1-15 min, low-power threshold 5-100 %, battery and charging | HW (OpenRazer) |
 | Calibration | Surface profiles, lift-off distance 1-10, asymmetric cut-off | Unverified: needs captures |

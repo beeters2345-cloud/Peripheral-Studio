@@ -138,7 +138,7 @@ Settings › Updates shows the version, the channel (Stable or Latest Release), 
 ## Known limitations
 
 - Linux is a beta. Ambient Awareness, audio-reactive effects and reactive key effects are not available there yet.
-- Key remapping, macros and power settings are not implemented yet. Sensitivity and polling rate can be set on some mice only.
+- Buttons can be assigned on 43 Razer mice (12 with confirmed commands, 31 experimental); none has been tested on a real mouse yet. Keyboard remapping and macros are not implemented. Sensitivity, polling rate and power settings work on some mice only.
 - Most drawings of experimental devices are estimates, and so are their light positions.
 - The Windows installer has no Authenticode signature yet (SmartScreen warning), and the macOS app is not notarised yet.
 - macOS is a beta that has not been tested with any peripheral.
@@ -157,7 +157,7 @@ Settings › Updates shows the version, the channel (Stable or Latest Release), 
 ## Roadmap
 
 - Linux: screen capture through the desktop portal (Wayland) and X11, PipeWire audio, and hardware verification.
-- Key remapping, macros, DPI and power settings for the supported devices.
+- Keyboard remapping and macros; buttons, DPI and power settings for more devices.
 - A community extension registry: device definitions, layouts, effects and presets. The [manifest format](docs/extensions/README.md) is already defined.
 - Code-signed Windows installer.
 

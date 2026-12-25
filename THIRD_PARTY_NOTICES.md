@@ -30,7 +30,8 @@ Dependencies (Rust crates, npm packages) are checked with `cargo-deny` and `carg
 No code, picture or text from these projects is included. Device ids, interface numbers and command bytes
 that they document were used to write independent drivers and definitions: OpenRGB (GPL-2.0-or-later), openrazer (GPL-2.0-or-later),
 Solaar (GPL-2.0-or-later), ckb-next (GPL-2.0), G-Helper (GPL-3.0), libratbag (MIT), rivalcfg (WTFPL), RGB.NET (LGPL-2.1),
-and HeadsetControl (GPL-3.0). See `docs/licensing-audit.md` and `docs/licensing-decisions.md`.
+and HeadsetControl (GPL-3.0). Mouse buttons: the projects listed in
+`research/devices/razer-remapping.md`. See `docs/licensing-audit.md` and `docs/licensing-decisions.md`.
 
 ## Data copied with its licence
 

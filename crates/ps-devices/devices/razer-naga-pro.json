@@ -19,7 +19,7 @@
     "dpi": { "status": "not_implemented", "note": "Captured from Synapse; not exposed yet." },
     "polling": { "status": "not_implemented" },
     "remap": { "status": "not_implemented" },
-    "side_plate_detection": { "status": "unsupported", "note": "The mouse reports no verified way to tell which plate is fitted: choose it on the Lighting page." }
+    "side_plate_detection": { "status": "unverified", "note": "Another owner's Naga Pro reports its plate with 00/B9. Not confirmed on firmware 2.02, so the plate can always be chosen by hand." }
   },
   "limitations": [
     "Only the 12-button side plate is lit; the 2- and 6-button plates have no lighting.",

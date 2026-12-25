@@ -35,6 +35,16 @@ Regression test of these three on the 0.4.0 build, 2026-12-24: passed by read-ba
 | Laptop controllers | Lenovo Legion Spectrum (048D:C1xx-CFxx), MSI per-key (1038:113A), Dell G5 SE 5505, G15 5511, 5520, 5530 | Implemented, simulated only, Latest Release only | No |
 | Receiver queries | Logitech Unifying, Lightspeed and Bolt; ASUS OMNI; Corsair Slipstream | Names paired devices, no lighting; simulated only | No |
 
+## Buttons, settings and identity (2026-12-25, `docs/remapping-progress.md`)
+| Part | State | Physical test |
+|---|---|---|
+| Razer button assignment, 12 models | Protocol verified, on after the owner assigns something | No |
+| Razer button assignment, 31 models | Experimental, off until allowed per model | No |
+| Stages, polling, sleep, low battery | Per model, see `research/devices/razer-remapping.md` | No |
+| Naga Pro side plate `00/B9` | Confirmed by another owner on firmware 1.0 only | No |
+| Serial number `00/82` across cable and receiver | Simulated only | No |
+| One card per device, linking, merging, undo | Tested with simulated devices | No |
+
 ## Blocked
 - Lighting over shared receivers: waits until one real receiver of the brand has answered the query
 - Acer, HP OMEN, Lenovo four-zone, other MSI and other Alienware laptops without a LampArray interface: it is not established whether the command is stored, or only one source describes it. Each needs one owner's laptop
@@ -48,6 +58,7 @@ Regression test of these three on the 0.4.0 build, 2026-12-24: passed by read-ba
 - HERO 68 HE (372E:103E): unknown vendor, nothing published
 
 ## Next physical tests (when the owner is not using the laptop)
+0. Naga Pro buttons and connections: the steps in `docs/remapping-progress.md`.
 1. F75 Max (only if one is available; keys only, never the screen): re-test animation smoothness with the 2026-12-19 pacing fix (Settings › Diagnostics shows frames/s and write time); every key position; then try shorter pauses between pages (the reference driver's 7/3/6 ms) one at a time, watching for dropped pages.
 2. F75 and Naga Pro regression after installing the new build.
 3. A4Tech devices: read the report descriptors (read-only) to identify 09DA:7966 and 09DA:704E.

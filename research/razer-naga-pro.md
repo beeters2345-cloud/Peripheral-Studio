@@ -58,7 +58,7 @@ Behaviour learned:
 - Changes apply at once (no Save button). Polling rate and power settings are single reports.
 - **Binding Save rewrites the whole button table** (about 14 reports for the visible plate and both layers).
   - Button `0x0E` = "Cycle Up Profile". Default `07 01 04`. Remapped to K = `02 02 00 0E` (keyboard: length 2, modifiers, HID usage).
-  - Other types seen: `0C 01 01` on button `0x53` (sensitivity cycle up) and `06 01 06` on button `0x0C`. Button ids 0x50-0x55 hold keyboard keys (2-button plate plus top buttons).
+  - Other types seen: `0C 01 01` on button `0x53` (sensitivity cycle up) and `06 01 06` on button `0x0C`. Button ids 0x50-0x55 hold keyboard keys (the six-button plate, corrected 2026-12-25).
   - Full type map: to finish in Stage 6 with more captures (macro, mouse function, Hypershift), always restoring through Synapse.
 - Not captured: calibration (lift-off, surface), macros, Hypershift edits, profile switching, side plates 6/12. Listed for Stage 6.
 
@@ -93,7 +93,7 @@ The lighting adapter is in `crates/adapters/razer-naga-pro` and has only been te
 - Identical frames are skipped, with a 1 s keep-alive.
 - LEDs: 0 is the wheel, 1 the logo, 2 the side panel.
 
-**Side plates.** There is no verified way to read which plate is fitted. The owner chooses it on the Lighting page, and the side zone is forced to black unless the 12-button plate is chosen.
+**Side plates.** Update 2026-12-25: `00/B9` reports the plate on another owner's unit, see [devices/razer-remapping.md](devices/razer-remapping.md); unconfirmed on this one. Before that: there is no verified way to read which plate is fitted. The owner chooses it on the Lighting page, and the side zone is forced to black unless the 12-button plate is chosen.
 
 **Connections.** Bluetooth is not supported. Wired and HyperSpeed receiver are allowed after the identity check (the firmware read).
 

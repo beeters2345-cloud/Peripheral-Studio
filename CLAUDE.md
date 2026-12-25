@@ -31,7 +31,7 @@ integration or optimisation:
 
 1. **Test** what the change touches, at low priority (`CARGO_BUILD_JOBS=2 nice -n 19`): `cargo test
    -p <crate>` for touched crates, `cargo test --workspace` before pushing Rust changes; in `app/`,
-   `npx tsc --noEmit` and `node --test tests/layout.test.mjs` for interface changes. Do not push
+   `npx tsc --noEmit` and `node --test tests/layout.test.mjs tests/buttons.test.mjs` for interface changes. Do not push
    failing tests.
 2. **Check before every push** (`git diff origin/<branch>..HEAD`):
    no API keys, tokens, signing keys (`.key`, `.pfx`, minisign secrets), passwords; no personal
