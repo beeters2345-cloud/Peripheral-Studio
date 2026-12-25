@@ -167,6 +167,9 @@ fn info(id: &str, adapter: &str, layout: ps_core::Layout, kind: DeviceKind, ligh
         support: Default::default(),
         serial: None,
         twin: None,
+        unit: None,
+        physical: None,
+        standby: Vec::new(),
     }
 }
 

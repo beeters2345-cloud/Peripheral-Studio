@@ -11,11 +11,12 @@ use std::sync::Mutex;
 use serde::Serialize;
 use tauri::AppHandle;
 
-pub const ACTIONS: [(&str, &str); 4] = [
+pub const ACTIONS: [(&str, &str); 5] = [
     ("next_profile", "Next profile"),
     ("previous_profile", "Previous profile"),
     ("pause", "Pause or resume lighting"),
     ("open", "Open Peripheral Studio"),
+    ("restore_buttons", "Give mouse buttons back their own assignments"),
 ];
 
 /// Modifier bits of `RegisterHotKey`.
@@ -161,6 +162,7 @@ fn run(app: &AppHandle, action: &str) {
     match action {
         "pause" => crate::shell::on_menu(app, "pause"),
         "open" => crate::shell::show_main(app),
+        "restore_buttons" => crate::shell::on_menu(app, "restore-buttons"),
         "next_profile" => crate::shell::step_profiles(app, 1),
         "previous_profile" => crate::shell::step_profiles(app, -1),
         _ => {}

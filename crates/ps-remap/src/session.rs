@@ -2,6 +2,7 @@
 //! anything goes wrong.
 
 use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use ps_core::{Error, Result};
@@ -45,12 +46,19 @@ pub struct Remapper<IO: Io> {
     tid: u8,
     wait: Duration,
     buttons: Option<Vec<u8>>,
+    bus: Option<Arc<Mutex<()>>>,
     pub sent: u64,
 }
 
 impl<IO: Io> Remapper<IO> {
     pub fn new(io: IO, model: &'static Model, tid: u8, wait: Duration) -> Self {
-        Self { io, model, tid, wait, buttons: None, sent: 0 }
+        Self { io, model, tid, wait, buttons: None, bus: None, sent: 0 }
+    }
+
+    /// Takes turns with the lighting on the same mouse, one command and its reply at a time.
+    pub fn sharing(mut self, bus: Arc<Mutex<()>>) -> Self {
+        self.bus = Some(bus);
+        self
     }
 
     pub fn into_io(self) -> IO {
@@ -61,6 +69,8 @@ impl<IO: Io> Remapper<IO> {
         if !p::allowed(c) {
             return Err(Error::NotAllowed(c.id));
         }
+        let bus = self.bus.clone();
+        let _turn = bus.as_ref().map(|b| b.lock().unwrap_or_else(|e| e.into_inner()));
         let mut out = vec![0u8];
         out.extend_from_slice(&c.encode(self.tid));
         self.io.set_feature(&out)?;

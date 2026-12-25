@@ -164,6 +164,9 @@ pub struct Settings {
     /// Regional arrangement per keyboard model (`ISO`, `JIS`…), where the owner chose one.
     #[serde(default)]
     pub keyboard_arrangements: std::collections::BTreeMap<String, String>,
+    /// Brightness limit (percent) of a model on one connection: model → connection → limit.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub connection_brightness: std::collections::BTreeMap<String, std::collections::BTreeMap<String, u8>>,
 }
 
 /// Sensitivity, polling and battery of a database-driven mouse (read from the device).
@@ -731,6 +734,32 @@ impl Lighting {
         self.performance(device)
     }
 
+    /// Limits a model's brightness on one connection (`None` or 100: no limit).
+    pub fn set_connection_brightness(&self, adapter: &str, connection: ps_core::Connection, limit: Option<u8>) -> Result<Settings, String> {
+        ps_devices::get(adapter).ok_or("Unknown model.")?;
+        let c = serde_json::to_value(connection).ok().and_then(|v| v.as_str().map(str::to_string)).unwrap_or_default();
+        self.update_settings(|s| {
+            let m = s.connection_brightness.entry(adapter.to_string()).or_default();
+            match limit.map(|l| l.clamp(5, 100)).filter(|l| *l < 100) {
+                Some(l) => drop(m.insert(c, l)),
+                None => drop(m.remove(&c)),
+            }
+            s.connection_brightness.retain(|_, m| !m.is_empty());
+        })
+    }
+
+    fn connection_limit(&self, adapter: &str, device: &str) -> Option<u8> {
+        let s = self.settings.lock().ok()?;
+        let m = s.connection_brightness.get(adapter)?;
+        let c = self.devices.lock().ok()?.iter().find(|d| d.id == device)?.connection;
+        m.get(match c {
+            ps_core::Connection::Wired => "wired",
+            ps_core::Connection::Receiver => "receiver",
+            ps_core::Connection::Bluetooth => "bluetooth",
+        })
+        .copied()
+    }
+
     pub fn set_side_plate(&self, plate: razer_naga_pro::SidePlate) -> Result<Settings, String> {
         let s = self.update_settings(|s| s.naga_side_plate = plate)?;
         self.recheck_all();
@@ -762,7 +791,7 @@ impl Lighting {
     }
 
     /// Gate shared by every read or write on the device.
-    fn check_access(&self, d: &DeviceInfo, writing: bool) -> Result<(), String> {
+    pub fn check_access(&self, d: &DeviceInfo, writing: bool) -> Result<(), String> {
         let adapter = d.adapter.as_deref().unwrap_or("");
         let what = match d.kind {
             ps_core::DeviceKind::Mouse => "mouse",
@@ -1352,6 +1381,10 @@ impl Lighting {
             // Battery rule: brightness cap while the computer runs on battery (streamed scenes).
             if power.switch_off.battery && on_battery {
                 scene.brightness *= f32::from(power.switch_off.battery_brightness.min(100)) / 100.0;
+            }
+            // The owner's limit for this connection, e.g. to save the battery when wireless.
+            if let Some(limit) = self.connection_limit(&adapter, &device) {
+                scene.brightness *= f32::from(limit) / 100.0;
             }
             // Desk scenes share one clock so every device animates in step.
             let t = if scene.placement.is_some() { self.epoch.elapsed().as_secs_f32() } else { t };

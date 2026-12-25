@@ -107,6 +107,7 @@ impl<IO: Io> Naga<IO> {
                 }
                 Status::Ok if r.class == c.class && r.id == c.id => return Ok(r.args),
                 Status::Ok => return Err(Error::Reply(format!("reply for {:02X}/{:02X}, expected {:02X}/{:02X}", r.class, r.id, c.class, c.id))),
+                Status::Timeout => return Err(Error::NotResponding(format!("the mouse {}", ps_core::OFFLINE))),
                 s => return Err(Error::Reply(format!("mouse answered {s:?} to {:02X}/{:02X}", c.class, c.id))),
             }
         }
@@ -117,6 +118,11 @@ impl<IO: Io> Naga<IO> {
     pub fn firmware(&mut self) -> Result<String> {
         let a = self.transact(&p::get_firmware())?;
         Ok(format!("v{}.{:02}", a[0], a[1]))
+    }
+
+    /// The unit's serial number, where it has one.
+    pub fn serial(&mut self) -> Option<String> {
+        p::parse_serial(&self.transact(&p::get_serial()).ok()?)
     }
 
     /// Stored brightness 0–255 (read-only).

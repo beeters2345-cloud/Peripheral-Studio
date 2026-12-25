@@ -26,11 +26,14 @@ pub use device::{FrameResult, Io, Naga, Timing};
 pub const VID: u16 = 0x1532;
 pub const PID_WIRED: u16 = 0x008F;
 pub const PID_WIRELESS: u16 = 0x0090;
+/// Over Bluetooth the mouse uses another vendor id, which other Bluetooth devices share, so its
+/// product name has to match too. Listed from a public device table, not seen on this mouse yet.
+pub const BLUETOOTH: (u16, u16) = (0x068E, 0x0092);
 pub const ADAPTER: &str = "razer-naga-pro";
 
 /// Interchangeable side plates. Only the 12-button plate has lighting (the 2- and 6-button
-/// plates are unlit), and the mouse reports no verified way to tell which plate is fitted, so the
-/// owner picks it.
+/// plates are unlit). The mouse reports the plate it carries (`ps-remap`); the owner's choice is
+/// used when it does not.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SidePlate {
@@ -118,15 +121,27 @@ impl Adapter for NagaPro {
         vid == VID && matches!(pid, PID_WIRED | PID_WIRELESS)
     }
 
+    fn claims_collection(&self, c: &Collection) -> bool {
+        let name = c.product.to_ascii_lowercase();
+        self.claims(c.vid, c.pid) || ((c.vid, c.pid) == BLUETOOTH && name.contains("naga pro") && !name.contains("v2") && !name.contains("v3"))
+    }
+
     fn describe(&self, physical_id: &str, cols: &[Collection], ctx: &ProbeContext) -> DeviceInfo {
         let first = &cols[0];
-        let connection = if first.pid == PID_WIRED { Connection::Wired } else { Connection::Receiver };
+        let connection = match (first.vid, first.pid) {
+            BLUETOOTH => Connection::Bluetooth,
+            (_, PID_WIRED) => Connection::Wired,
+            _ => Connection::Receiver,
+        };
         let mut conflicts = Vec::new();
         if ctx.running("razerappengine.exe") {
             conflicts.push("Razer Synapse".to_string());
         }
         let mut firmware = None;
-        let identity = if !conflicts.is_empty() {
+        let mut unit = None;
+        let identity = if connection == Connection::Bluetooth {
+            Identity::IdsOnly("Recognised over Bluetooth. Settings and lighting need the cable or the HyperSpeed receiver, so nothing is sent to it here.".into())
+        } else if !conflicts.is_empty() {
             Identity::Deferred("Razer Synapse is running and drives this mouse's lighting. Quit Synapse to let Peripheral Studio check the mouse.".into())
         } else if !ctx.permitted(ADAPTER) {
             Identity::IdsOnly(
@@ -134,10 +149,14 @@ impl Adapter for NagaPro {
             )
         } else {
             match open_verified(cols) {
-                Ok((_, fw)) => {
+                Ok((mut n, fw)) => {
+                    let bus = ps_hid::bus(physical_id);
+                    let _bus = bus.lock();
+                    unit = n.serial();
                     firmware = Some(fw.clone());
                     Identity::Confirmed(format!("Razer Naga Pro answered the firmware query ({fw})"))
                 }
+                Err(Error::NotResponding(m)) => Identity::Deferred(m),
                 Err(Error::Reply(m)) => Identity::Mismatch(format!("{m}: treated as unsupported, read-only")),
                 Err(e) => Identity::Deferred(format!("Identity check could not run: {e}")),
             }
@@ -147,6 +166,7 @@ impl Adapter for NagaPro {
             adapter: Some(self.id().into()),
             name: match connection {
                 Connection::Receiver => "Razer Naga Pro (HyperSpeed)".into(),
+                Connection::Bluetooth => "Razer Naga Pro (Bluetooth)".into(),
                 _ => "Razer Naga Pro".into(),
             },
             vendor: "Razer".into(),
@@ -168,6 +188,9 @@ impl Adapter for NagaPro {
             support: Default::default(),
             serial: None,
             twin: None,
+            unit,
+            physical: None,
+            standby: Vec::new(),
         }
     }
 }
@@ -192,8 +215,8 @@ pub fn capabilities(connection: Connection) -> Capabilities {
         features: vec![
             feature("keys.remap", "customize", "Button assignment", NotImplemented, captured),
             feature("keys.hypershift", "customize", "Hypershift layer", NotImplemented, later),
-            feature("keys.side_plate", "customize", "Side plate layouts (2, 6, 12 buttons)", NotImplemented,
-                Some("No verified detection command exists: choose the fitted plate on the Lighting page.")),
+            feature("keys.side_plate", "customize", "Side plate layouts (2, 6, 12 buttons)", NotVerified,
+                Some("The mouse reports its plate. Other owners confirmed this on the same model; it is not tested on yours yet. You can also choose the plate yourself.")),
             feature("keys.macro", "customize", "Macros", NotImplemented, later),
             feature("lighting.live", "lighting", "Lighting effects (software-rendered, volatile)", NotVerified, live),
             feature("lighting.brightness", "lighting", "Brightness", Software,

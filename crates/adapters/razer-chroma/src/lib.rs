@@ -141,6 +141,7 @@ impl Adapter for RazerChroma {
         let alternatives: Vec<String> = ps_devices::lookup(first.vid, first.pid).iter().filter(|d| d.id != def.id).map(|d| d.id.clone()).collect();
         let mut firmware = None;
         let mut battery = None;
+        let mut unit = None;
         let identity = if def.controllable() && !def.offered() {
             Identity::IdsOnly(format!(
                 "Recognised as the {} {}. Its experimental lighting driver is part of the Latest Release version only. Nothing is sent to it.",
@@ -162,13 +163,15 @@ impl Adapter for RazerChroma {
             match open_verified(def, connection, cols) {
                 Ok((mut r, fw)) => {
                     firmware = Some(fw.clone());
+                    let bus = ps_hid::bus(cols.first().map_or("", |c| &c.physical_id));
+                    let _bus = bus.lock();
+                    unit = r.serial();
                     if def.razer().is_some_and(|p| p.battery) {
-                        let bus = ps_hid::bus(cols.first().map_or("", |c| &c.physical_id));
-                        let _bus = bus.lock();
                         battery = r.battery().ok().map(|(b, _)| b);
                     }
                     Identity::Confirmed(format!("{} answered the firmware query ({fw})", def.model))
                 }
+                Err(Error::NotResponding(m)) => Identity::Deferred(m),
                 Err(Error::Reply(m)) => Identity::Mismatch(format!("{m}: treated as unsupported, read-only")),
                 Err(e) => Identity::Deferred(format!("Identity check could not run: {e}")),
             }
@@ -201,6 +204,9 @@ impl Adapter for RazerChroma {
             support: Default::default(),
             serial: None,
             twin: None,
+            unit,
+            physical: None,
+            standby: Vec::new(),
         }
     }
 }

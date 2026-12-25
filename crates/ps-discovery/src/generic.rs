@@ -209,6 +209,9 @@ pub fn describe(physical_id: &str, cols: &[Collection], kind: DeviceKind, reason
         support: Default::default(),
         serial: None,
         twin: None,
+        unit: None,
+        physical: None,
+        standby: Vec::new(),
     }
 }
 

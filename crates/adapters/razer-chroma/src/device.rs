@@ -15,6 +15,15 @@ pub trait Io: Send {
     fn get_feature(&mut self, buf: &mut [u8]) -> Result<usize>;
 }
 
+impl Io for Box<dyn Io> {
+    fn set_feature(&mut self, report: &[u8]) -> Result<()> {
+        (**self).set_feature(report)
+    }
+    fn get_feature(&mut self, buf: &mut [u8]) -> Result<usize> {
+        (**self).get_feature(buf)
+    }
+}
+
 impl Io for ps_hid::FeatureChannel {
     fn set_feature(&mut self, report: &[u8]) -> Result<()> {
         ps_hid::FeatureChannel::set_feature(self, report)
@@ -113,6 +122,7 @@ impl<IO: Io> Razer<IO> {
                 }
                 Status::Ok if r.class == c.class && r.id == c.id => return Ok(r.args),
                 Status::Ok => return Err(Error::Reply(format!("reply for {:02X}/{:02X}, expected {:02X}/{:02X}", r.class, r.id, c.class, c.id))),
+                Status::Timeout => return Err(Error::NotResponding(format!("the device {}", ps_core::OFFLINE))),
                 s => return Err(Error::Reply(format!("device answered {s:?} to {:02X}/{:02X}", c.class, c.id))),
             }
         }
@@ -137,6 +147,11 @@ impl<IO: Io> Razer<IO> {
                 }
             }
         }
+    }
+
+    /// The unit's serial number, where it has one.
+    pub fn serial(&mut self) -> Option<String> {
+        p::parse_serial(&self.transact(&p::get_serial()).ok()?)
     }
 
     /// The transaction id in use (after the identity check).

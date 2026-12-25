@@ -115,7 +115,7 @@ impl Command {
         let a0 = self.args.first().copied();
         match (self.class, self.id) {
             // Reads
-            (0x00, 0x81) | (0x07, 0x80) | (0x07, 0x84) | (0x04, 0x85) | (0x00, 0x85) | (0x00, 0xC0) => true,
+            (0x00, 0x81) | (0x00, 0x82) | (0x07, 0x80) | (0x07, 0x84) | (0x04, 0x85) | (0x00, 0x85) | (0x00, 0xC0) => true,
             // Volatile frames
             (0x0F, 0x03) | (0x03, 0x0B) | (0x03, 0x0C) => true,
             // Per-LED state, colour and effect (older mice): only NOSTORE, only "on" and "static".
@@ -139,6 +139,17 @@ pub fn crc(r: &[u8; REPORT_LEN]) -> u8 {
 
 pub fn get_firmware() -> Command {
     Command { class: 0x00, id: 0x81, size: 2, args: vec![0, 0], group: Group::Firmware }
+}
+
+/// The unit's serial number (`00/82`, documented by OpenRazer): up to 22 ASCII characters. Read
+/// only to recognise one device on several connections.
+pub fn get_serial() -> Command {
+    Command { class: 0x00, id: 0x82, size: 0x16, args: Vec::new(), group: Group::Firmware }
+}
+
+pub fn parse_serial(args: &[u8]) -> Option<String> {
+    let s: String = args.iter().take(22).take_while(|b| **b != 0).map(|b| char::from(*b)).collect();
+    (!s.is_empty() && s.chars().all(|c| c.is_ascii_graphic())).then_some(s)
 }
 
 pub fn get_battery() -> Command {

@@ -285,6 +285,26 @@ pub struct DeviceInfo {
     /// device or another one like it. Its id, so the owner can have both listed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub twin: Option<Twin>,
+    /// The unit's own serial number, read from the device. Used only to recognise one device on
+    /// several connections; never shown, logged or exported.
+    #[serde(skip)]
+    pub unit: Option<String>,
+    /// The physical device this connection belongs to (`ps-identity`), once known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub physical: Option<String>,
+    /// Its other connections that are present now and not listed on their own.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub standby: Vec<Connection>,
+}
+
+/// Part of the reason of a [`Identity::Deferred`] receiver whose device is off or asleep.
+pub const OFFLINE: &str = "did not answer: it is switched off, asleep or out of range";
+
+impl DeviceInfo {
+    /// The receiver is there, the device behind it is not.
+    pub fn offline(&self) -> bool {
+        matches!(&self.identity, Identity::Deferred(t) if t.contains(OFFLINE))
+    }
 }
 
 /// See [`DeviceInfo::twin`].

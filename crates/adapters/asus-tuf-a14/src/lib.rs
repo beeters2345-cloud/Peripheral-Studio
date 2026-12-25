@@ -103,6 +103,9 @@ pub fn describe(model: &SystemModel, ctx: &ProbeContext, probe: impl FnOnce() ->
         support: ps_core::SupportLevel::Verified,
         serial: None,
         twin: None,
+        unit: None,
+        physical: None,
+        standby: Vec::new(),
     })
 }
 

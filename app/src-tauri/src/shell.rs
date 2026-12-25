@@ -478,6 +478,9 @@ fn build_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     }
     let pause_label = if paused() { "Resume lighting effects" } else { "Pause lighting effects" };
     menu.append(&MenuItem::with_id(app, "pause", pause_label, any || paused(), None::<&str>)?)?;
+    if app.try_state::<Arc<crate::peripherals::Peripherals>>().is_some_and(|p| p.any_changed()) {
+        menu.append(&MenuItem::with_id(app, "restore-buttons", "Restore mouse buttons", true, None::<&str>)?)?;
+    }
     menu.append(&PredefinedMenuItem::separator(app)?)?;
 
     let ready = app
@@ -560,6 +563,17 @@ pub fn on_menu(app: &AppHandle, id: &str) {
                 if paused() { svc.resume_all() } else { svc.pause_all() }
             }
             refresh_tray(app);
+        }
+        "restore-buttons" => {
+            if let Some(p) = app.try_state::<Arc<crate::peripherals::Peripherals>>() {
+                let (p, app) = (p.inner().clone(), app.clone());
+                std::thread::spawn(move || {
+                    for e in p.restore_all() {
+                        log::warn!("restoring the mouse buttons: {e}");
+                    }
+                    refresh_tray(&app);
+                });
+            }
         }
         "check" => {
             if let Some(u) = app.try_state::<Arc<Updates>>() {

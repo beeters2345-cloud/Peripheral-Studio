@@ -102,6 +102,7 @@ impl Command {
                 | (0x0F, 0x03) // live frame (volatile)
                 | (0x0F, 0x84) // read brightness
                 | (0x00, 0x81) // read firmware version
+                | (0x00, 0x82) // read serial number
                 | (0x07, 0x80) // read battery level
                 | (0x07, 0x84) // read charging state
         ) && !(self.class == 0x0F && self.id == 0x02 && self.args.first() != Some(&NOSTORE))
@@ -145,6 +146,17 @@ pub fn get_brightness() -> Command {
 /// Reads the firmware version (`00/81`, OpenRazer). Reply: args[0] major, args[1] minor.
 pub fn get_firmware() -> Command {
     Command { class: 0x00, id: 0x81, size: 2, args: vec![0, 0] }
+}
+
+/// The unit's serial number (`00/82`, documented by OpenRazer): up to 22 ASCII characters. Read
+/// only to recognise one device on several connections.
+pub fn get_serial() -> Command {
+    Command { class: 0x00, id: 0x82, size: 0x16, args: Vec::new() }
+}
+
+pub fn parse_serial(args: &[u8]) -> Option<String> {
+    let s: String = args.iter().take(22).take_while(|b| **b != 0).map(|b| char::from(*b)).collect();
+    (!s.is_empty() && s.chars().all(|c| c.is_ascii_graphic())).then_some(s)
 }
 
 /// Battery level (`07/80`, OpenRazer). Reply: args[1] 0–255.

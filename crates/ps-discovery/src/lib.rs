@@ -61,6 +61,28 @@ pub fn set_separate(models: Vec<String>) {
     RESCAN.store(true, Ordering::Relaxed);
 }
 
+/// What the identity registry says about the connections present now.
+#[derive(Debug, Clone, Default)]
+pub struct Identified {
+    /// Connection id → physical device.
+    pub physical: BTreeMap<String, String>,
+    /// Connections waiting for the owner's answer whose possible device is present: not listed
+    /// and not used meanwhile. Connection id → id of that device's connection.
+    pub waiting: BTreeMap<String, String>,
+}
+
+/// Tells connections of one physical device apart from those of two (`ps-identity`).
+pub type Identify = Arc<dyn Fn(&[&DeviceInfo]) -> Identified + Send + Sync>;
+
+static IDENTIFY: Mutex<Option<Identify>> = Mutex::new(None);
+
+/// Installs the identity registry. Without it, connections are matched by [`same_device`].
+pub fn set_identify(f: Identify) {
+    if let Ok(mut i) = IDENTIFY.lock() {
+        *i = Some(f);
+    }
+}
+
 /// Sets the keyboard arrangements the owner chose and asks the watcher for a fresh scan.
 pub fn set_arrangements(c: BTreeMap<String, String>) {
     ps_devices::regional::set_chosen(c);
@@ -74,6 +96,7 @@ fn chosen() -> Vec<(String, String)> {
 pub mod detect;
 pub mod generic;
 pub mod lamps;
+pub mod pages;
 pub mod receivers;
 
 
@@ -152,6 +175,7 @@ pub struct Discovery {
     pub ask_receiver: AskReceiver,
     pub read_lamps: ReadLamps,
     pub read_laptop: ReadLaptop,
+    pub identify: Option<Identify>,
     adapters: Vec<Arc<dyn Adapter>>,
     cache: HashMap<String, Cached>,
     /// The computer's model strings, read once (built-in devices such as the ASUS keyboard).
@@ -180,7 +204,7 @@ fn summary(cols: &[Collection]) -> Vec<String> {
 
 impl Discovery {
     pub fn new(adapters: Vec<Arc<dyn Adapter>>) -> Self {
-        Self { behind: HashMap::new(), ask_receiver: ps_drivers::receivers::ask, read_lamps: ps_drivers::lamparray::describe, read_laptop: ps_drivers::laptop::describe, adapters, cache: HashMap::new(), model: None, platform: true, decisions: Vec::new() }
+        Self { behind: HashMap::new(), ask_receiver: ps_drivers::receivers::ask, read_lamps: ps_drivers::lamparray::describe, read_laptop: ps_drivers::laptop::describe, identify: None, adapters, cache: HashMap::new(), model: None, platform: true, decisions: Vec::new() }
     }
 
     /// Discovery over given collections only (tests and fixtures): no platform devices.
@@ -209,6 +233,7 @@ impl Discovery {
             }
         };
         let ctx = ProbeContext { processes: running_watched(), allow_probe: true, permitted: permitted(), chosen: chosen(), separate: SEPARATE.lock().map(|s| s.clone()).unwrap_or_default() };
+        self.identify = IDENTIFY.lock().ok().and_then(|i| i.clone());
         let out = self.scan_collections(collections, &ctx);
         if let Ok(mut r) = LAST_REPORT.lock() {
             *r = self.decisions.clone();
@@ -365,13 +390,19 @@ impl Discovery {
         self.behind.retain(|k, _| seen.contains(k));
         // A receiver that named its devices is listed as those devices.
         let known: Vec<&DeviceInfo> = self.cache.values().filter(|c| self.behind.get(&c.info.id).is_none_or(Vec::is_empty)).map(|c| &c.info).chain(self.behind.values().flatten()).collect();
-        let same = same_device(&known, &ctx.separate);
+        let same = match &self.identify {
+            Some(f) => {
+                let supported: Vec<&DeviceInfo> = known.iter().copied().filter(|d| d.adapter.is_some()).collect();
+                by_identity(&supported, f(&supported))
+            }
+            None => same_device(&known, &ctx.separate),
+        };
         for d in decisions.iter_mut() {
             if let Some(certain) = same.hidden.get(&d.id) {
                 d.outcome = "duplicate".into();
                 d.shown_as = None;
                 d.reason = if *certain {
-                    "The same device is connected in a better way (both connections report one serial number), so it is not listed a second time.".into()
+                    "The same device is connected in a better way, so it is not listed a second time.".into()
                 } else {
                     "A device of this model is connected in a better way, and its receiver usually stays plugged in, so this is taken for the same device. If you own two of them, use \"I have two\" on the device's page.".into()
                 };
@@ -382,7 +413,11 @@ impl Discovery {
         let mut out: Vec<DeviceInfo> = known
             .into_iter()
             .filter(|d| !same.hidden.contains_key(&d.id))
-            .map(|d| DeviceInfo { twin: same.twins.get(&d.id).cloned(), ..d.clone() })
+            .map(|d| {
+                let mut d = DeviceInfo { twin: same.twins.get(&d.id).cloned(), physical: same.physical.get(&d.id).cloned(), standby: same.standby.get(&d.id).cloned().unwrap_or_default(), ..d.clone() };
+                pages::complete(&mut d);
+                d
+            })
             .collect();
         out.sort_by(|a, b| a.name.cmp(&b.name).then(a.id.cmp(&b.id)));
         out
@@ -415,6 +450,41 @@ struct Same {
     hidden: HashMap<String, bool>,
     /// Listed device id → the other connection it may or may not be.
     twins: HashMap<String, ps_core::Twin>,
+    /// Listed device id → physical device.
+    physical: HashMap<String, String>,
+    /// Listed device id → its other connections present now.
+    standby: HashMap<String, Vec<ps_core::Connection>>,
+}
+
+/// Lists each physical device once, on its best connection: the cable, a receiver whose device
+/// answers, Bluetooth, then a receiver on its own. Only the listed one is ever used, so a device
+/// is never sent two sets of settings.
+fn by_identity(list: &[&DeviceInfo], ids: Identified) -> Same {
+    use ps_core::Connection::*;
+    let mut out = Same::default();
+    let mut groups: BTreeMap<&String, Vec<&DeviceInfo>> = BTreeMap::new();
+    for d in list {
+        if ids.waiting.contains_key(&d.id) {
+            out.hidden.insert(d.id.clone(), false);
+        } else if let Some(p) = ids.physical.get(&d.id) {
+            groups.entry(p).or_default().push(d);
+        }
+    }
+    for (p, mut group) in groups {
+        group.sort_by_key(|d| (match d.connection {
+            Wired => 0,
+            Receiver if !d.offline() => 1,
+            Bluetooth => 2,
+            Receiver => 3,
+        }, d.id.clone()));
+        let best = group[0];
+        out.physical.insert(best.id.clone(), p.clone());
+        for d in &group[1..] {
+            out.hidden.insert(d.id.clone(), true);
+        }
+        out.standby.insert(best.id.clone(), group[1..].iter().map(|d| d.connection).collect());
+    }
+    out
 }
 
 /// One device can be present twice: plugging in the cable of a wireless mouse leaves its receiver
@@ -555,7 +625,9 @@ where
                         on_change(list);
                     }
                     pending = false;
-                    next_full = std::time::Instant::now() + fallback;
+                    // A sleeping mouse gives no sign when it wakes: look again sooner.
+                    let soon = d.cache.values().any(|c| c.info.offline());
+                    next_full = std::time::Instant::now() + if soon { fallback.min(Duration::from_secs(8)) } else { fallback };
                 }
                 match rx.recv_timeout(poll) {
                     Ok(()) => pending = true,

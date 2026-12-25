@@ -72,6 +72,44 @@ pub enum KeySource {
     Internal,
 }
 
+/// Buttons that open programs: the mouse sends F13–F24 and only that mouse's key counts.
+static LAUNCHES: std::sync::Mutex<Vec<crate::peripherals::Launch>> = std::sync::Mutex::new(Vec::new());
+
+pub fn set_launches(l: Vec<crate::peripherals::Launch>) {
+    if let Ok(mut x) = LAUNCHES.lock() {
+        *x = l;
+    }
+}
+
+/// The connected device a raw input path belongs to. Both kinds of path differ only in the
+/// interface class at their end.
+#[cfg(windows)]
+fn unit_of(path: &str) -> Option<String> {
+    let head = |p: &str| p.to_ascii_uppercase().split("#{").next().unwrap_or_default().to_string();
+    let want = head(path);
+    ps_hid::snapshot().ok()?.into_iter().find(|c| head(&c.path) == want).map(|c| c.physical_id)
+}
+
+/// The program for a key of the device behind a raw input path.
+fn launch_for(list: &[crate::peripherals::Launch], vk: u16, path: impl FnOnce() -> String, unit: impl FnOnce(&str) -> Option<String>) -> Option<(String, String)> {
+    let of_key: Vec<_> = list.iter().filter(|l| l.vk == vk).collect();
+    if of_key.is_empty() {
+        return None;
+    }
+    let path = path().to_ascii_uppercase();
+    let same: Vec<_> = of_key.into_iter().filter(|l| path.contains(&format!("VID_{:04X}&PID_{:04X}", l.vid, l.pid))).collect();
+    let l = match same.as_slice() {
+        [one] => Some(*one),
+        [] => None,
+        // Several mice of one model: which one was it? Unclear means none.
+        many => {
+            let id = unit(&path)?;
+            many.iter().copied().find(|l| l.device == id)
+        }
+    }?;
+    Some((l.path.clone(), l.args.clone()))
+}
+
 /// Windows virtual-key → F75 layout key id. Shift/Ctrl/Alt are split by make code / E0 flag.
 fn key_id(vk: u16, make: u16, e0: bool) -> Option<&'static str> {
     Some(match vk {
@@ -195,6 +233,36 @@ mod win {
         })
     }
 
+    fn device_path(h: usize) -> String {
+        let mut len: u32 = 0;
+        // SAFETY: the first call asks for the length, the second fills a buffer of that length.
+        unsafe {
+            GetRawInputDeviceInfoW(h as _, RIDI_DEVICENAME, std::ptr::null_mut(), &mut len);
+            let mut buf = vec![0u16; len as usize + 1];
+            if GetRawInputDeviceInfoW(h as _, RIDI_DEVICENAME, buf.as_mut_ptr().cast(), &mut len) == u32::MAX {
+                return String::new();
+            }
+            String::from_utf16_lossy(&buf)
+        }
+    }
+
+    /// Opens the program once per press; a held button repeats its key.
+    fn launch_key(vk: u16, down: bool, device: usize) {
+        static HELD: std::sync::atomic::AtomicU16 = std::sync::atomic::AtomicU16::new(0);
+        let bit = 1u16 << (vk - 0x7C);
+        if !down {
+            HELD.fetch_and(!bit, std::sync::atomic::Ordering::Relaxed);
+            return;
+        }
+        if HELD.fetch_or(bit, std::sync::atomic::Ordering::Relaxed) & bit != 0 {
+            return;
+        }
+        let found = super::LAUNCHES.lock().ok().and_then(|l| super::launch_for(&l, vk, || device_path(device), super::unit_of));
+        if let Some((path, args)) = found {
+            std::thread::spawn(move || crate::peripherals::launch(&path, &args));
+        }
+    }
+
     fn same_guid(a: &windows_sys::core::GUID, b: &windows_sys::core::GUID) -> bool {
         a.data1 == b.data1 && a.data2 == b.data2 && a.data3 == b.data3 && a.data4 == b.data4
     }
@@ -224,6 +292,9 @@ mod win {
                 let key_down = kb.Flags & 1 == 0;
                 if kb.VKey == VK_CAPITAL {
                     caps_key(key_down);
+                }
+                if (0x7C..=0x87).contains(&kb.VKey) {
+                    launch_key(kb.VKey, key_down, raw.header.hDevice as usize);
                 }
                 if key_down && let Some(sink) = SINK.get() {
                     match device_kind(raw.header.hDevice as usize) {
@@ -287,6 +358,19 @@ fn classify(path: &str) -> Option<bool> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn only_the_assigned_mouse_opens_a_program() {
+        let l = vec![crate::peripherals::Launch { vid: 0x1532, pid: 0x90, device: "a".into(), vk: 0x7C, path: "x.exe".into(), args: String::new() }];
+        let from = |vk, p: &str| super::launch_for(&l, vk, || p.to_string(), |_| None).is_some();
+        assert!(from(0x7C, r"\\?\HID#VID_1532&PID_0090&MI_01&Col01#8&1&0&0000#{884b96c3}"));
+        assert!(!from(0x7D, r"\\?\HID#VID_1532&PID_0090&MI_01#8#{884b96c3}"));
+        assert!(!from(0x7C, r"\\?\HID#VID_258A&PID_010C&MI_00#7#{884b96c3}"), "the same key on a keyboard does nothing");
+        let mut two = l.clone();
+        two.push(crate::peripherals::Launch { device: "b".into(), path: "y.exe".into(), ..l[0].clone() });
+        let which = |u: Option<&str>| super::launch_for(&two, 0x7C, || "VID_1532&PID_0090".into(), |_| u.map(Into::into)).map(|x| x.0);
+        assert_eq!((which(Some("b")).as_deref(), which(None)), (Some("y.exe"), None));
+    }
+
     #[test]
     fn keyboards_are_classified_by_path() {
         assert_eq!(super::classify(r"\\?\HID#VID_258A&PID_010C&MI_00#7&1&0&0000#{884b96c3}"), Some(true));

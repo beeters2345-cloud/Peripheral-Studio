@@ -17,6 +17,7 @@ mod diagnostics;
 mod host;
 mod keyinput;
 mod lighting;
+mod peripherals;
 mod reference;
 mod shell;
 mod shortcuts;
@@ -242,8 +243,62 @@ fn device_database() -> Vec<serde_json::Value> {
 }
 
 #[tauri::command]
-fn naga_side_plate_set(svc: Svc<'_>, plate: razer_naga_pro::SidePlate) -> Result<Settings, String> {
+fn naga_side_plate_set(svc: Svc<'_>, per: State<'_, Arc<peripherals::Peripherals>>, plate: razer_naga_pro::SidePlate) -> Result<Settings, String> {
+    // A choice made here is a choice for the buttons too, and wins over what the mouse reports.
+    for (id, adapter, _) in svc.lighting_devices() {
+        if adapter == razer_naga_pro::ADAPTER {
+            let _ = per.choose_panel(&id, Some(panel_of(plate)));
+        }
+    }
     svc.set_side_plate(plate)
+}
+
+fn panel_of(p: razer_naga_pro::SidePlate) -> ps_remap::Panel {
+    match p {
+        razer_naga_pro::SidePlate::Two => ps_remap::Panel::Two,
+        razer_naga_pro::SidePlate::Six => ps_remap::Panel::Six,
+        razer_naga_pro::SidePlate::Twelve => ps_remap::Panel::Twelve,
+    }
+}
+
+#[tauri::command]
+fn connection_brightness_set(svc: Svc<'_>, adapter: String, connection: ps_core::Connection, limit: Option<u8>) -> Result<Settings, String> {
+    svc.set_connection_brightness(&adapter, connection, limit)
+}
+
+/// The button and identity service on real devices.
+fn peripherals_service(app: &AppHandle, svc: Arc<Lighting>, store: lighting::SharedDevices) -> Arc<peripherals::Peripherals> {
+    let (a, b, c, h) = (svc.clone(), svc.clone(), svc, app.clone());
+    peripherals::Peripherals::new(
+        peripherals::Ports {
+            open: Box::new(|d| if cfg!(feature = "simulation") { Err("No devices in this build.".into()) } else { peripherals::open_real(d) }),
+            // Reading and explicit assignments need permission and a verified identity, not Sync,
+            // like the sensitivity settings.
+            access: Box::new(move |d| a.check_access(d, false)),
+            changed: Box::new(move |()| {
+                let _ = h.emit("peripherals", ());
+            }),
+            triggers: Box::new(keyinput::set_launches),
+            plate: Box::new(move |p| {
+                let plate = match p {
+                    ps_remap::Panel::Two => razer_naga_pro::SidePlate::Two,
+                    ps_remap::Panel::Six => razer_naga_pro::SidePlate::Six,
+                    ps_remap::Panel::Twelve => razer_naga_pro::SidePlate::Twelve,
+                };
+                if b.settings().naga_side_plate != plate
+                    && let Err(e) = b.set_side_plate(plate)
+                {
+                    log::warn!("side plate: {e}");
+                }
+            }),
+            auto: Box::new(|| shell::prefs().restore_lighting),
+            separate: Box::new(move || c.settings().separate_models.iter().cloned().collect()),
+            rescan: Box::new(ps_discovery::rescan),
+            root: ps_profiles::paths::data_root(),
+            trial: Duration::from_secs(15),
+        },
+        store,
+    )
 }
 
 #[tauri::command]
@@ -498,6 +553,26 @@ fn main() {
             hardware_permission_set,
             device_diagnostics,
             naga_side_plate_set,
+            connection_brightness_set,
+            peripherals::peripheral_state,
+            peripherals::peripheral_read,
+            peripherals::peripheral_plate,
+            peripherals::buttons_save,
+            peripherals::buttons_duplicate,
+            peripherals::buttons_delete,
+            peripherals::buttons_activate,
+            peripherals::buttons_keep,
+            peripherals::buttons_revert,
+            peripherals::buttons_restore,
+            peripherals::buttons_panel,
+            peripherals::buttons_onboard,
+            peripherals::buttons_experimental,
+            peripherals::buttons_export,
+            peripherals::buttons_import,
+            peripherals::peripheral_settings_save,
+            peripherals::identity_state,
+            peripherals::identity_later,
+            peripherals::identity_change,
             device_model_set,
             device_separate_set,
             device_arrangement_set,
@@ -596,6 +671,13 @@ fn main() {
             let store = app.state::<Devices>().0.clone();
             let svc = Lighting::new(service_host(&handle), store.clone(), ambient::CaptureHub::new());
             app.manage(svc.clone());
+            let per = peripherals_service(&handle, svc.clone(), store.clone());
+            app.manage(per.clone());
+            #[cfg(not(feature = "simulation"))]
+            {
+                let per = per.clone();
+                ps_discovery::set_identify(Arc::new(move |list| per.identify(list)));
+            }
             {
                 let svc = svc.clone();
                 let h = handle.clone();
@@ -632,6 +714,7 @@ fn main() {
                 }
                 let _ = handle.emit("devices", list);
                 svc2.devices_changed();
+                per.devices_changed();
                 shell::refresh_tray(&h2);
                 if !shell::startup_metrics().iter().any(|m| m.what == "first device scan") {
                     shell::mark("first device scan");
@@ -688,6 +771,9 @@ fn main() {
             // Stop live output so the keyboard returns to its own stored effect.
             if let Some(svc) = app.try_state::<Arc<Lighting>>() {
                 svc.stop_all();
+            }
+            if let Some(p) = app.try_state::<Arc<peripherals::Peripherals>>() {
+                p.stop();
             }
             // After "Later": finish the staged update now that the user quit from the tray.
             if let Some(u) = app.try_state::<Arc<Updates>>() {
