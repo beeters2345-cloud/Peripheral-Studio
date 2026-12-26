@@ -23,6 +23,15 @@ semver). GitHub keeps all three lines, branches, workflows and download categori
 
 ## Every completed change is published
 
+**Permanent rule from the owner (2026-12-26).** Every completed update is committed, pushed, built
+and published to GitHub without being asked again. Experimental updates are published as
+prereleases (`alpha` or `beta`); Stable stays protected from experimental builds, as described above.
+An update is **not complete** until its publication has been verified on GitHub (step 7), and
+publication is never reported as successful without checking the remote repository. Preserve
+existing functionality, design, styling and user settings. Work in the background and continue
+without asking, unless authentication, an authorisation required in this file or a genuine blocker
+needs the owner.
+
 The owner has standing authorisation to push completed project changes and to publish alpha and
 beta prereleases. New and experimental work (new drivers, unverified hardware support, engine
 changes) goes to `alpha` first; work that has passed testing is promoted to `beta` by merging
@@ -49,7 +58,16 @@ integration or optimisation:
    builds and signs the Windows installer and update packages, writes the release notes, publishes
    the prerelease and updates that channel's feed. Do not build installers locally just to publish.
 6. After pushing, check the run (`gh run list --workflow prerelease.yml`). If it fails, read the log, fix
-   the cause, and push the fix; a failed run publishes nothing.
+   the cause, and push the fix; a failed run publishes nothing. Pushes that change only documents
+   do not start it; use `gh workflow run prerelease.yml --ref alpha` when a build is still needed.
+7. **Verify the publication**, from the public addresses and without signing in:
+   - the remote branch holds the pushed commit, and the release page opens, is marked as a
+     prerelease and has the installer attached; `v0.2.1` or the current stable is still "latest";
+   - the installer downloads completely and matches `SHA256SUMS.txt`;
+   - `alpha-windows.json` (or `beta-windows.json`) on the `update-feed` release names the new
+     version, and its update package downloads; `stable-windows.json` is unchanged.
+   Then tell the owner the version, the commit hash, the release URL and the download URL, and what
+   has not been tested on a physical device.
 
 Signing credentials live only in GitHub Actions secrets (`TAURI_SIGNING_PRIVATE_KEY`,
 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`). The local backup of the update key is outside the

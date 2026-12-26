@@ -1,6 +1,6 @@
 # Mouse buttons and device identity: progress
 
-Read this first to continue this work. Branch `feature/remapping-identity`, local only. **Do not push it to `alpha` or `beta`: that publishes.**
+Read this first to continue this work. Published on the `alpha` branch as an experimental prerelease (2026-12-26, at the owner's request), before any test on a real mouse.
 
 ## State (2026-12-25)
 

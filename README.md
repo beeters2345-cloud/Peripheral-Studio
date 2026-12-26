@@ -82,6 +82,8 @@ Packages live in the [Peripheral-Studio-Community](https://github.com/beeters234
 | **Chroma Studio** | Layered effects you can paint across devices, and desk scenes that span your whole setup. |
 | **Ambient Awareness** | Lighting that follows what is on your screen. On a single-colour backlight it follows how bright the screen is. *(Windows)* |
 | **Audio reactive** | Audio meter and visualiser effects driven by what your PC is playing. *(Windows)* |
+| **Mouse buttons** | Assign keys, combinations, media, sensitivity and more to the buttons of 43 Razer mice, with profiles per program. *(Alpha, not tested on a real mouse yet)* |
+| **One card per device** | A device used by cable, receiver or Bluetooth is one device with one set of settings; link, merge or undo on the Connections page. *(Alpha)* |
 | **Calibration** | Colour calibration per device, and adaptive calibration per lighting zone for LEDs that misbehave at some colours. |
 | **Automatic updates** | Updates download in the background, are verified with a signature, and install when you choose Restart now. |
 
